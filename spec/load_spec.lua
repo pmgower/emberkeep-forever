@@ -1755,6 +1755,26 @@ describe("the addon in a stand-in client", function()
       assert.is_false(ns.LegacyPopup.IsShown())
     end)
 
+    it("opens an alt's Character tab from their row, and the Legacy focus from its button", function()
+      wow.fire("PLAYER_ENTERING_WORLD", true, false)
+      local quill
+      for _, f in ipairs(wow.frames) do
+        if rawget(f, "points") and f._shown and f.key == "Quill-Nightfall" then
+          quill = f
+        end
+      end
+      assert.truthy(quill, "a row for Quill")
+      assert.are.equal("! 5", quill.points._text)
+      quill._scripts.OnClick(quill)
+      assert.is_false(ns.LegacyPopup.IsShown())
+      assert.are.equal("Quill-Nightfall", ns.CharacterView.Key())
+      SlashCmdList.EMBERKEEP("legacy")
+      ns.LegacyPopup.openButton._scripts.OnClick(ns.LegacyPopup.openButton)
+      assert.is_false(ns.LegacyPopup.IsShown())
+      assert.are.equal("legacy", EmberkeepDB.settings.focus)
+      assert.is_true(ns.MainWindow.IsShown())
+    end)
+
     it("stays away once told not to show again, until the options turn it back on", function()
       wow.fire("PLAYER_ENTERING_WORLD", true, false)
       local box = ns.LegacyPopup.dontShow

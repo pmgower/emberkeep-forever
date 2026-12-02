@@ -2,7 +2,7 @@
 
 - Overview tab: a Legacy column shows how many Legacy points each alt has left to spend, in gold while there are some. Log in on each alt once to read it
 - The row tooltip shows Legacy points spent of the total
-- A popup at login when the character you're on has Legacy points to spend, listing your other alts with points too. Tick "Don't show again" to stop it, and turn it back on in the options. /emberkeep legacy shows it any time
+- A popup at login when the character you're on has Legacy points to spend, listing your other alts with points too. Click an alt in it to open their Character tab, or the button to open the Legacy focus. Tick "Don't show again" to stop it, and turn it back on in the options. /emberkeep legacy shows it any time
 - Buff buttons: a small row of buttons for XP buffs you're missing. Click one to eat food that makes you Well Fed (+5% XP from kills), or to lie down in your Cozy Sleeping Bag until its XP buff has 3 stacks
 - Class buffs on the same row: a button for each buff your class gives (Mark of the Wild, Arcane Intellect, Power Word: Fortitude, armors, shields, Battle Shout and more) that you or someone in your party is missing. Each click buffs the next one who needs it, and the number shows how many still do
 - Ask for buffs: when someone in your party can give a buff you don't have (a mage, but no Arcane Intellect), a button shows it. Click it to whisper them a polite ask. It won't offer to ask the same person for the same buff again for 5 minutes
