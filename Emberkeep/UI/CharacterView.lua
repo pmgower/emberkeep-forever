@@ -1,5 +1,5 @@
 -- CharacterView: the Character tab. One alt up close: their gear on a
--- paper doll around their model (or the Emberkeep crest), their key numbers
+-- paper doll around their model (or their race's portrait), their key numbers
 -- under it, and their bags, bank or mail in a list beside it. MainWindow lists the
 -- alts down the left and places this view in the window's body.
 local _, ns = ...
@@ -201,6 +201,122 @@ local function modelFrame(kind)
   return m
 end
 
+-- The card that stands in for a model: a dimmed picture of the zone they
+-- logged out in behind their round face, level, when and where they were
+-- last seen, their professions, and their level and rested bars while they
+-- are still levelling.
+local CARD_PAD, ROW_H_SMALL, BAR_H = 10, 20, 4
+local MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+
+local function masked(t)
+  pcall(t.SetMask, t, MASK)
+end
+
+local function bar(parent, rgb)
+  local back = parent:CreateTexture(nil, "ARTWORK")
+  back:SetHeight(BAR_H)
+  back:SetColorTexture(0.1, 0.16, 0.21, 0.9)
+  local fill = parent:CreateTexture(nil, "OVERLAY")
+  fill:SetHeight(BAR_H)
+  fill:SetPoint("TOPLEFT", back, "TOPLEFT")
+  fill:SetColorTexture(rgb[1], rgb[2], rgb[3], 1)
+  back.fill = fill
+  return back
+end
+
+local function setBar(b, fraction, width)
+  b.fill:SetWidth(math.max(1, width * fraction))
+end
+
+-- A label on the left and a value on the right, across the card.
+local function pair(parent, font)
+  local left = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlightSmall")
+  local right = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlightSmall")
+  left:SetJustifyH("LEFT")
+  right:SetJustifyH("RIGHT")
+  right:SetWordWrap(false)
+  return left, right
+end
+
+local function buildCard(stageW)
+  local card = CreateFrame("Frame", nil, doll.stage)
+  card:SetAllPoints(doll.stage)
+  pcall(card.SetClipsChildren, card, true)
+  doll.crest = card
+  local innerW = stageW - 2 * CARD_PAD
+  card.innerW = innerW
+
+  card.tiles = {}
+  card.wash = card:CreateTexture(nil, "BACKGROUND", nil, 7)
+  card.wash:SetAllPoints()
+  card.dim = card:CreateTexture(nil, "BORDER")
+  card.dim:SetAllPoints()
+  card.dim:SetColorTexture(0.035, 0.055, 0.08, 0.62)
+
+  card.ring = card:CreateTexture(nil, "ARTWORK")
+  card.ring:SetSize(52, 52)
+  card.ring:SetPoint("TOP", 0, -6)
+  masked(card.ring)
+  card.icon = card:CreateTexture(nil, "OVERLAY")
+  card.icon:SetSize(46, 46)
+  card.icon:SetPoint("CENTER", card.ring)
+  masked(card.icon)
+
+  card.level = card:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  card.level:SetPoint("TOP", card.ring, "BOTTOM", 0, -4)
+  card.level:SetWidth(innerW)
+  card.level:SetWordWrap(false)
+  card.who = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  card.who:SetPoint("TOP", card.level, "BOTTOM", 0, -2)
+
+  local y = -98
+  card.seenL, card.seenR = pair(card)
+  card.whereL, card.whereR = pair(card)
+  for _, row in ipairs({ { card.seenL, card.seenR }, { card.whereL, card.whereR } }) do
+    row[1]:SetPoint("TOPLEFT", CARD_PAD, y)
+    row[2]:SetPoint("TOPRIGHT", -CARD_PAD, y)
+    row[2]:SetWidth(innerW - 60)
+    y = y - 14
+  end
+  card.seenL:SetText(DIM .. "Last seen|r")
+  card.whereL:SetText(DIM .. "Where|r")
+
+  card.profs = {}
+  y = y - 6
+  for i = 1, ns.AltCard.MAX_PROFESSIONS do
+    local r = {}
+    r.icon = card:CreateTexture(nil, "OVERLAY")
+    r.icon:SetSize(16, 16)
+    r.icon:SetPoint("TOPLEFT", CARD_PAD, y - (i - 1) * ROW_H_SMALL)
+    r.name, r.value = pair(card)
+    r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 5, 1)
+    r.value:SetPoint("TOPRIGHT", card, "TOPLEFT", stageW - CARD_PAD, y - (i - 1) * ROW_H_SMALL + 1)
+    r.bar = bar(card, { 0.79, 0.65, 0.29 })
+    r.bar:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 5, -12)
+    r.bar:SetWidth(innerW - 21)
+    card.profs[i] = r
+  end
+
+  -- From the bottom up: the hint, the rested bar, the level bar.
+  card.race = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  card.race:SetPoint("BOTTOM", 0, 4)
+  card.race:SetWidth(innerW)
+  card.race:SetSpacing(2)
+  card.restBar = bar(card, { 0.31, 0.56, 0.84 })
+  card.restBar:SetPoint("BOTTOMLEFT", CARD_PAD, 20)
+  card.restBar:SetWidth(innerW)
+  card.restL, card.restR = pair(card)
+  card.restL:SetPoint("BOTTOMLEFT", card.restBar, "TOPLEFT", 0, 3)
+  card.restR:SetPoint("BOTTOMRIGHT", card.restBar, "TOPRIGHT", 0, 3)
+  card.levelBar = bar(card, { 0.54, 0.36, 0.84 })
+  card.levelBar:SetPoint("BOTTOMLEFT", card.restL, "TOPLEFT", 0, 5)
+  card.levelBar:SetWidth(innerW)
+  card.levelL, card.levelR = pair(card)
+  card.levelL:SetPoint("BOTTOMLEFT", card.levelBar, "TOPLEFT", 0, 3)
+  card.levelR:SetPoint("BOTTOMRIGHT", card.levelBar, "TOPRIGHT", 0, 3)
+  card.restL:SetText(DIM .. "Rested|r")
+end
+
 local function build(window)
   win = window
   view = CreateFrame("Frame", "EmberkeepCharacterView", win.frame)
@@ -233,24 +349,7 @@ local function build(window)
   doll.stage = CreateFrame("Frame", nil, doll)
   doll.stage:SetPoint("TOPLEFT", doll, "TOPLEFT", EDGE + SLOT + 6, -NAME_H)
   doll.stage:SetSize(stageW, COLUMN_H)
-  doll.crest = CreateFrame("Frame", nil, doll.stage, "BackdropTemplate")
-  doll.crest:SetSize(92, 92)
-  doll.crest:SetPoint("CENTER", 0, 10)
-  if doll.crest.SetBackdrop then
-    doll.crest:SetBackdrop({
-      bgFile = "Interface\\Buttons\\WHITE8x8",
-      edgeFile = "Interface\\Buttons\\WHITE8x8",
-      edgeSize = 2,
-    })
-  end
-  doll.crest.icon = doll.crest:CreateTexture(nil, "ARTWORK")
-  doll.crest.icon:SetSize(72, 72)
-  doll.crest.icon:SetPoint("CENTER")
-  doll.crest.icon:SetTexture(MEDIA .. "emberkeep")
-  doll.crest.race = doll.crest:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  doll.crest.race:SetPoint("TOP", doll.crest, "BOTTOM", 0, -8)
-  doll.crest.race:SetWidth(stageW)
-  doll.crest.race:SetSpacing(3)
+  buildCard(stageW)
   doll.live = modelFrame("PlayerModel")
   doll.dressed = modelFrame("DressUpModel")
 
@@ -658,9 +757,9 @@ local function paintCrest(c, modelShown)
   end
   local hint = ""
   if settings().characterModels and not (c.raceId and c.sex) then
-    hint = DIM .. "Log in on them once\nto show their model|r"
+    hint = DIM .. "Log in on them once to show their model|r"
   elseif settings().characterModels and modelOnlyLive then
-    hint = DIM .. "Their model shows when\nyou're logged in on them|r"
+    hint = DIM .. "Log in on them to see their model|r"
   elseif settings().characterModels and modelError then
     hint = DIM .. "Can't show their model here|r"
   end
@@ -679,13 +778,141 @@ local function paintCrest(c, modelShown)
   end
 end
 
+-- Each race's portrait icon name, for alts whose model can't show.
+local RACE_ICONS = {
+  [1] = "Human",
+  [2] = "Orc",
+  [3] = "Dwarf",
+  [4] = "Nightelf",
+  [5] = "Undead",
+  [6] = "Tauren",
+  [7] = "Gnome",
+  [8] = "Troll",
+}
+
+-- The game's icon for each profession.
+local PROFESSION_ICONS = {
+  Alchemy = "Trade_Alchemy",
+  Blacksmithing = "Trade_BlackSmithing",
+  Enchanting = "Trade_Engraving",
+  Engineering = "Trade_Engineering",
+  Herbalism = "Trade_Herbalism",
+  Leatherworking = "Trade_LeatherWorking",
+  Mining = "Trade_Mining",
+  Skinning = "INV_Misc_Pelt_Wolf_01",
+  Tailoring = "Trade_Tailoring",
+  Cooking = "INV_Misc_Food_15",
+  Fishing = "Trade_Fishing",
+  ["First Aid"] = "Spell_Holy_SealOfSacrifice",
+}
+
+-- The zone's map behind the card, filling it and cut to fit; false when the
+-- game has no map art for it.
+local function paintArt(card, mapId)
+  local art = mapId and ns.Game.MapArt(mapId)
+  for _, t in ipairs(card.tiles) do
+    t:Hide()
+  end
+  if not art then
+    return false
+  end
+  local w, h = doll.stage:GetWidth(), doll.stage:GetHeight()
+  local scale = math.max(w / art.w, h / art.h)
+  local cols = math.ceil(art.w / art.tileW)
+  local x0, y0 = (w - art.w * scale) / 2, (h - art.h * scale) / 2
+  for i, file in ipairs(art.tiles) do
+    local t = card.tiles[i]
+    if not t then
+      t = card:CreateTexture(nil, "BACKGROUND")
+      card.tiles[i] = t
+    end
+    local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+    t:SetTexture(file)
+    t:SetSize(art.tileW * scale, art.tileH * scale)
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT", card, "TOPLEFT", x0 + col * art.tileW * scale, -(y0 + row * art.tileH * scale))
+    t:Show()
+  end
+  return true
+end
+
+-- Instead of a model: their card.
+local function paintCard(c, r, g, b)
+  local card = doll.crest
+  local hasArt = paintArt(card, c.mapId)
+  card.wash:SetColorTexture(r, g, b, hasArt and 0 or 0.12)
+  card.ring:SetColorTexture(r, g, b, 1)
+  local race = RACE_ICONS[c.raceId]
+  local sexWord = c.sex == 3 and "female" or (c.sex == 2 and "male" or nil)
+  if race and sexWord then
+    local sex = c.sex == 3 and "Female" or "Male"
+    card.icon:SetTexture("Interface\\Icons\\Achievement_Character_" .. race .. "_" .. sex)
+  else
+    card.icon:SetTexture(MEDIA .. "emberkeep")
+  end
+  local classIcon = c.classFile and ("|TInterface\\Icons\\ClassIcon_" .. c.classFile .. ":14:14|t ") or ""
+  card.level:SetText(
+    classIcon .. classColored("Level " .. tostring(c.level or "?") .. " " .. (c.class or ""), c.classFile)
+  )
+  card.who:SetText(table.concat({ c.race or "", sexWord or "" }, " "))
+
+  local info = ns.AltCard.Build(c, ns.Game.Now(), {
+    Rest = ns.Rest,
+    Format = ns.Format,
+    Professions = ns.Professions,
+    maxLevel = ns.Game.MaxLevel(),
+  })
+  card.seenR:SetText(info.seen)
+  card.whereR:SetText(info.where or (DIM .. "unknown|r"))
+  for i, row in ipairs(card.profs) do
+    local p = info.professions[i]
+    local parts = { row.icon, row.name, row.value, row.bar, row.bar.fill }
+    for _, part in ipairs(parts) do
+      if p then
+        part:Show()
+      else
+        part:Hide()
+      end
+    end
+    if p then
+      row.icon:SetTexture("Interface\\Icons\\" .. (PROFESSION_ICONS[p.title] or "INV_Misc_QuestionMark"))
+      row.name:SetText(p.name)
+      row.value:SetText(p.max and (p.skill .. " of " .. p.max) or tostring(p.skill))
+      setBar(row.bar, p.fraction or 0, card.innerW - 21)
+    end
+  end
+
+  local levelling = { card.levelBar, card.levelBar.fill, card.levelL, card.levelR }
+  for _, part in ipairs(levelling) do
+    if info.levelFraction then
+      part:Show()
+    else
+      part:Hide()
+    end
+  end
+  if info.levelFraction then
+    card.levelL:SetText(DIM .. "Level " .. tostring(info.level) .. "|r")
+    card.levelR:SetText(math.floor(info.levelFraction * 100) .. "% to " .. tostring(info.nextLevel))
+    setBar(card.levelBar, info.levelFraction, card.innerW)
+  end
+  local rested = { card.restBar, card.restBar.fill, card.restL, card.restR }
+  for _, part in ipairs(rested) do
+    if info.restedText then
+      part:Show()
+    else
+      part:Hide()
+    end
+  end
+  if info.restedText then
+    card.restR:SetText(info.restedText)
+    setBar(card.restBar, info.restedFraction, card.innerW)
+  end
+end
+
 local function paintDoll(c)
   local r, g, b = classRgb(c.classFile)
   doll.tint:SetColorTexture(r, g, b, 0.07)
-  if doll.crest.SetBackdropColor then
-    doll.crest:SetBackdropColor(0.03, 0.04, 0.07, 0.9)
-    doll.crest:SetBackdropBorderColor(r, g, b, 1)
-  end
+  paintCard(c, r, g, b)
   local shown = ns.Roster.DisplayName(c, settings().hideSurnames)
   local who = string.format("  Level %s %s %s", tostring(c.level or "?"), c.race or "", c.class or "")
   doll.name:SetText(classColored(shown, c.classFile) .. DIM .. who .. "|r")

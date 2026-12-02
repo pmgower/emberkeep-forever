@@ -65,6 +65,9 @@ function Roster.Observe(store, sighting, now, opts)
   if type(sighting.raceId) == "number" and sighting.raceId > 0 then
     c.raceId = sighting.raceId
   end
+  if type(sighting.mapId) == "number" and sighting.mapId > 0 then
+    c.mapId = sighting.mapId
+  end
   if sighting.sex == 2 or sighting.sex == 3 then
     c.sex = sighting.sex
   end

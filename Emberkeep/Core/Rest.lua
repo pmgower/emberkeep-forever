@@ -19,7 +19,8 @@ Rest.AWAY = 0.25
 Rest.WELL_RESTED_STEP = 0.04
 Rest.WELL_RESTED_MAX = 5
 
--- observation: { rested, xpMax, resting, bag, at }. bag is true while lying
+-- observation: { rested, xp, xpMax, resting, bag, at }. xp is how far into
+-- the level they are. bag is true while lying
 -- in a Cozy Sleeping Bag, which rests you like an inn wherever it's unrolled.
 -- Saves it on the character unless it's a bad read: XP to level reads 0
 -- while logging out, and that must not replace a good observation.
@@ -29,6 +30,7 @@ function Rest.Observe(c, obs)
   end
   c.rest = {
     rested = math.max(0, tonumber(obs.rested) or 0),
+    xp = (type(obs.xp) == "number" and obs.xp >= 0) and obs.xp or nil,
     xpMax = obs.xpMax,
     resting = obs.resting and true or false,
     bag = (obs.resting and obs.bag) and true or nil,

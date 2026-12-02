@@ -32,6 +32,7 @@ Core\Mail.lua
 Core\Professions.lua
 Core\Legacy.lua
 Core\Attention.lua
+Core\AltCard.lua
 Core\XpBuffs.lua
 Core\ClassBuffs.lua
 Adapters\Game.lua
