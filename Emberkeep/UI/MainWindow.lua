@@ -1363,6 +1363,21 @@ function MainWindow.ShowCharacter(key, tab)
   end
 end
 
+-- Opens the window on one focus ("legacy", "overview", ...).
+function MainWindow.ShowFocus(key)
+  if not win then
+    build()
+  end
+  for _, focus in ipairs(focuses) do
+    if focus.key == key then
+      setFocus(focus)
+    end
+  end
+  if not win.frame:IsShown() then
+    win.frame:Show()
+  end
+end
+
 -- The game's Character window button: opens the Character tab on this alt,
 -- or closes the window when it's already showing them.
 function MainWindow.ShowAlt(key)
