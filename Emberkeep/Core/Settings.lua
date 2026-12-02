@@ -15,6 +15,9 @@ Settings.DEFAULTS = {
   mailWarning = true, -- a chat line at login for mail about to expire
   panelTab = "gear", -- the alt panel's open tab
   gearList = false, -- gear as one list instead of two columns
+  buffButtons = true, -- the row of buttons for missing buffs
+  foodButton = true, -- on it: XP food
+  bagButton = true, -- on it: the sleeping bag
 }
 
 Settings.SCALE_MIN, Settings.SCALE_MAX = 0.7, 1.5

@@ -42,4 +42,6 @@ UI\FeedbackWindow.lua
 UI\MinimapButton.lua
 UI\CharactersPage.lua
 UI\OptionsPage.lua
+UI\BuffBar.lua
+UI\XpBuffButtons.lua
 Adapters\Commands.lua

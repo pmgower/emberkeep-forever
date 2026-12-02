@@ -17,3 +17,5 @@
 | Profession skills | Each profession a character has, with its skill and current limit, and when they were read. |
 | Mail to collect | Mail with items or gold in a character's mailbox when they last opened it, plus what you have mailed them since. It expires. |
 | Stale | A snapshot that can only be refreshed at the bank or mailbox, shown "as of" its time. |
+| XP buffs | Buffs that add XP while levelling: Well Fed (any cooked food, +5% XP from kills) and the bag buff. |
+| Buff buttons | A movable row with one click-to-use button for each buff the character is missing. Sources add buttons to it. |

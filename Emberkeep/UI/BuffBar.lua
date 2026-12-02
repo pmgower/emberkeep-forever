@@ -1,0 +1,264 @@
+-- BuffBar: a movable row of buff buttons, one for each buff the character is
+-- missing. Click one to eat, use or cast what gives it back. Shift-drag a
+-- button to move the row. Empty when nothing is missing.
+--
+-- The buttons are secure action buttons, so a click can use an item or cast
+-- a spell. The game won't let addons change those during combat, so the row
+-- hides when combat starts and comes back, updated, when it ends.
+--
+-- What goes on the row comes from sources (BuffBar.AddSource). Each returns a
+-- list of buttons: { key, icon, badge, macro, empty, tooltip = { title, lines } },
+-- or nil when it can't tell right now, which keeps its buttons as they are.
+local _, ns = ...
+local BuffBar = {}
+ns.BuffBar = BuffBar
+
+local SIZE, GAP = 36, 4
+local REFRESH_DELAY = 0.3
+local FALLBACK_ICON = 134400 -- the question mark
+
+local bar
+local buttons = {} -- the pool, reused in order
+local sources = {}
+local last = {} -- each source's last answer, kept when it can't tell
+local queued = false
+
+local function settings()
+  return ns.db and ns.db.settings
+end
+
+local function inCombat()
+  return ns.Game.InCombat()
+end
+
+-- Adds a source of buttons. Sources are drawn in the order they're added.
+function BuffBar.AddSource(fn)
+  sources[#sources + 1] = fn
+end
+
+local function savePosition()
+  local p, _, rp, x, y = bar:GetPoint()
+  settings().buffBar = { p, rp, x, y }
+end
+
+local function place()
+  bar:ClearAllPoints()
+  local p = settings() and settings().buffBar
+  if type(p) == "table" and p[1] then
+    bar:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+  else
+    bar:SetPoint("CENTER", UIParent, "CENTER", 0, 180)
+  end
+end
+
+local function showTooltip(button)
+  local b = button.reminder
+  if not b then
+    return
+  end
+  GameTooltip:SetOwner(button, "ANCHOR_BOTTOM")
+  GameTooltip:AddLine(b.tooltip and b.tooltip.title or "Emberkeep")
+  for _, line in ipairs(b.tooltip and b.tooltip.lines or {}) do
+    GameTooltip:AddLine(line, 1, 1, 1, true)
+  end
+  GameTooltip:AddLine("Shift-drag to move.", 0.6, 0.6, 0.6)
+  GameTooltip:Show()
+end
+
+local function newButton(i)
+  local b =
+    CreateFrame("Button", "EmberkeepBuffButton" .. i, bar, "SecureActionButtonTemplate,BackdropTemplate")
+  b:SetSize(SIZE, SIZE)
+  -- Both, so it works whichever way the "cast on key down" option is set.
+  b:RegisterForClicks("AnyUp", "AnyDown")
+  b:SetAttribute("type", "macro")
+  if b.SetBackdrop then
+    b:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+  end
+  b.icon = b:CreateTexture(nil, "ARTWORK")
+  b.icon:SetPoint("TOPLEFT", 1, -1)
+  b.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+  b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  b.cooldown = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
+  b.cooldown:SetAllPoints(b.icon)
+  b.badge = b:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+  b.badge:SetPoint("BOTTOMRIGHT", -2, 2)
+  b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+  b:RegisterForDrag("LeftButton")
+  b:SetScript("OnDragStart", function()
+    local s = settings()
+    if IsShiftKeyDown() and not (s and s.locked) and not inCombat() then
+      bar:StartMoving()
+    end
+  end)
+  b:SetScript("OnDragStop", function()
+    bar:StopMovingOrSizing()
+    savePosition()
+  end)
+  b:SetScript("OnEnter", showTooltip)
+  b:SetScript("OnLeave", function()
+    GameTooltip:Hide()
+  end)
+  return b
+end
+
+local function create()
+  bar = CreateFrame("Frame", "EmberkeepBuffBar", UIParent)
+  bar:SetSize(SIZE, SIZE)
+  bar:SetMovable(true)
+  bar:SetClampedToScreen(true)
+  bar:SetFrameStrata("MEDIUM")
+  place()
+  bar:Hide()
+end
+
+local function paint(b, reminder)
+  local edge = ns.Window.Current().edge
+  if b.SetBackdropBorderColor then
+    b:SetBackdropBorderColor(edge[1], edge[2], edge[3], 1)
+  end
+  b.reminder = reminder
+  b.icon:SetTexture(reminder.icon or FALLBACK_ICON)
+  b.icon:SetDesaturated(reminder.empty and true or false)
+  b.badge:SetText(reminder.badge or "")
+  b:SetAttribute("macrotext", reminder.macro or "")
+  local start, duration = 0, 0
+  if reminder.cooldown then
+    start, duration = reminder.cooldown()
+  end
+  if duration > 0 then
+    b.cooldown:SetCooldown(start, duration)
+  else
+    b.cooldown:SetCooldown(0, 0)
+  end
+end
+
+-- Everything the sources want shown, in order.
+local function collect()
+  local list = {}
+  for i, source in ipairs(sources) do
+    local ok, answer = pcall(source)
+    if not ok then
+      ns.App.NoteError(ns.Feedback.ShortError("buff buttons: " .. tostring(answer)))
+      answer = nil
+    end
+    if answer then
+      last[i] = answer
+    end
+    for _, b in ipairs(last[i] or {}) do
+      list[#list + 1] = b
+    end
+  end
+  return list
+end
+
+-- Redraws the row from the sources. Only out of combat.
+function BuffBar.Refresh()
+  queued = false
+  if not (bar and settings()) or inCombat() then
+    return
+  end
+  local list = settings().buffButtons and collect() or {}
+  for i, reminder in ipairs(list) do
+    local b = buttons[i] or newButton(i)
+    buttons[i] = b
+    b:ClearAllPoints()
+    b:SetPoint("LEFT", bar, "LEFT", (i - 1) * (SIZE + GAP), 0)
+    paint(b, reminder)
+    b:Show()
+  end
+  for i = #list + 1, #buttons do
+    buttons[i].reminder = nil
+    buttons[i]:SetAttribute("macrotext", "")
+    buttons[i]:Hide()
+  end
+  if #list == 0 then
+    bar:Hide()
+    return
+  end
+  bar:SetWidth(#list * SIZE + (#list - 1) * GAP)
+  bar:Show()
+end
+
+-- Several changes close together make one redraw.
+function BuffBar.Queue()
+  local s = settings()
+  if queued or not (s and s.buffButtons) then
+    return
+  end
+  queued = true
+  if C_Timer and C_Timer.After then
+    C_Timer.After(REFRESH_DELAY, BuffBar.Refresh)
+  else
+    BuffBar.Refresh()
+  end
+end
+
+-- /emberkeep reset: back to its default spot.
+function BuffBar.Reset()
+  if bar and settings() and not inCombat() then
+    settings().buffBar = nil
+    place()
+  end
+end
+
+local EVENTS = {
+  "PLAYER_ENTERING_WORLD",
+  "PLAYER_LEVEL_UP",
+  "BAG_UPDATE_DELAYED",
+  "BAG_UPDATE_COOLDOWN",
+  "GET_ITEM_INFO_RECEIVED",
+  "PLAYER_DEAD",
+  "PLAYER_ALIVE",
+  "PLAYER_UNGHOST",
+  "PLAYER_REGEN_DISABLED",
+  "PLAYER_REGEN_ENABLED",
+}
+
+local function handle(event)
+  if event == "PLAYER_REGEN_DISABLED" then
+    -- The last moment before combat locks the buttons.
+    if bar then
+      bar:Hide()
+    end
+    return
+  end
+  BuffBar.Queue()
+end
+
+function BuffBar.Init()
+  if bar then
+    return
+  end
+  create()
+  local events = CreateFrame("Frame")
+  for _, e in ipairs(EVENTS) do
+    events:RegisterEvent(e)
+  end
+  if events.RegisterUnitEvent then
+    events:RegisterUnitEvent("UNIT_AURA", "player")
+  end
+  events:SetScript("OnEvent", function(_, event)
+    local ok, err = pcall(handle, event)
+    if not ok then
+      ns.App.NoteError(ns.Feedback.ShortError(event .. ": " .. tostring(err)))
+    end
+  end)
+  BuffBar.Queue()
+end
+
+-- Turns the row on or off (the option and /emberkeep buffs).
+function BuffBar.Apply()
+  BuffBar.Refresh()
+end
+
+-- For the specs: the buttons now on the row.
+function BuffBar.Shown()
+  local list = {}
+  for _, b in ipairs(buttons) do
+    if b.reminder and b:IsShown() then
+      list[#list + 1] = b.reminder
+    end
+  end
+  return list
+end

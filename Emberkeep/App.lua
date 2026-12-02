@@ -502,6 +502,7 @@ local function handle(event, arg1)
       ns.versionText = ns.Version.Short(metadata("Version"))
       ns.MinimapButton.Init(ns.db)
       ns.OptionsPage.Init()
+      ns.BuffBar.Init()
     end
     if ns.db then
       ns.CharacterButton.Init()
