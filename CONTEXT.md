@@ -19,3 +19,4 @@
 | Stale | A snapshot that can only be refreshed at the bank or mailbox, shown "as of" its time. |
 | XP buffs | Buffs that add XP while levelling: Well Fed (any cooked food, +5% XP from kills) and the bag buff. |
 | Buff buttons | A movable row with one click-to-use button for each buff the character is missing. Sources add buttons to it. |
+| Ask button | A buff button for a buff the character lacks that a party member's class gives; a click whispers them. One per buff, then quiet for 5 minutes. |
