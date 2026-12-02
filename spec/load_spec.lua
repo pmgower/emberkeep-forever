@@ -892,11 +892,20 @@ describe("the addon in a stand-in client", function()
 
         EmberkeepDB.settings.characterModels = true
         quill.raceId = 5 -- a new look to build
-        rawset(kind("DressUpModel"), "SetCustomRace", function()
+        local model = kind("DressUpModel")
+        rawset(model, "SetCustomRace", false) -- as on Forever
+        ns.MainWindow.Render()
+        assert.is_true(crest()._shown, "the crest where race can't change")
+        assert.is_true(drawn("logged in on them"))
+        rawset(model, "SetCustomRace", nil)
+
+        quill.raceId = 6 -- a new look to build
+        rawset(model, "SetCustomRace", function()
           error("not on this client")
         end)
         ns.MainWindow.Render()
         assert.is_true(crest()._shown, "the crest when the client refuses")
+        assert.is_true(drawn("show their model here"), "says why")
       end
     )
 
