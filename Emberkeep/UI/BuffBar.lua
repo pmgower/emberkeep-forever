@@ -7,7 +7,9 @@
 -- hides when combat starts and comes back, updated, when it ends.
 --
 -- What goes on the row comes from sources (BuffBar.AddSource). Each returns a
--- list of buttons: { key, icon, badge, macro, empty, tooltip = { title, lines } },
+-- list of buttons: { key, icon, badge, macro, empty, onClick, tooltip = { title, lines } },
+-- where macro is what a click runs (securely) and onClick a plain function
+-- run after it (for what needs no secure button, like a whisper).
 -- or nil when it can't tell right now, which keeps its buttons as they are.
 local _, ns = ...
 local BuffBar = {}
@@ -106,6 +108,13 @@ local function newButton(i)
   b:SetScript("OnDragStop", function()
     bar:StopMovingOrSizing()
     savePosition()
+  end)
+  -- Registered for down and up, so run onClick once, on the release.
+  b:SetScript("PostClick", function(self, button, down)
+    local r = self.reminder
+    if r and r.onClick and not down and not (IsShiftKeyDown and IsShiftKeyDown()) then
+      r.onClick()
+    end
   end)
   b:SetScript("OnEnter", showTooltip)
   b:SetScript("OnLeave", function()
