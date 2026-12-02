@@ -63,6 +63,12 @@ local CHECKBOXES = {
     "   Sleeping bag",
     "A button to lie down in your Cozy Sleeping Bag until its XP buff has 3 stacks. Below max level only.",
   },
+  {
+    "classBuffButtons",
+    "   Class buffs",
+    "A button for each buff your class gives (Mark of the Wild, Arcane Intellect, armors and the like)"
+      .. " that you or someone in your party is missing. Click to cast it on them.",
+  },
 }
 
 local LEFT, CONTROL_X, ROW_H, TOP = 20, 260, 30, 60
