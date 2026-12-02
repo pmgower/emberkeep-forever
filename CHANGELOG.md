@@ -6,7 +6,7 @@
 - Buff buttons: a small row of buttons for XP buffs you're missing. Click one to eat food that makes you Well Fed (+5% XP from kills), or to lie down in your Cozy Sleeping Bag until its XP buff has 3 stacks
 - Class buffs on the same row: a button for each buff your class gives (Mark of the Wild, Arcane Intellect, Power Word: Fortitude, armors, shields, Battle Shout and more) that you or someone in your party is missing. Each click buffs the next one who needs it, and the number shows how many still do
 - Ask for buffs: when someone in your party can give a buff you don't have (a mage, but no Arcane Intellect), a button shows it. Click it to whisper them a polite ask. It won't offer to ask the same person for the same buff again for 5 minutes
-- Shift-drag a button to move the row. It hides in combat and at max level, and each button can be turned off in the options (or all of them with /emberkeep buffs)
+- Shift-drag a button to move the row. It hides in combat, the XP buttons only show below max level, and each button can be turned off in the options (or all of them with /emberkeep buffs)
 
 ## 0.5.1
 
