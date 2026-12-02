@@ -91,6 +91,10 @@ local function unitEntry(unit, spell)
   end
   local _, class = UnitClass(unit)
   local power = UnitPowerType and plain((UnitPowerType(unit)))
+  local usesMana = nil -- unknown counts as having mana
+  if power ~= nil then
+    usesMana = power == 0
+  end
   return {
     unit = unit,
     name = name,
@@ -99,7 +103,7 @@ local function unitEntry(unit, spell)
     dead = plain(UnitIsDeadOrGhost and UnitIsDeadOrGhost(unit)) and true or false,
     offline = unit ~= "player" and UnitIsConnected and not plain(UnitIsConnected(unit)) or false,
     inRange = inRange(unit, spell),
-    usesMana = power == nil and nil or power == 0,
+    usesMana = usesMana,
   }
 end
 
