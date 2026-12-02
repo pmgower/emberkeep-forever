@@ -282,35 +282,10 @@ function Game.RestContext(db, now)
   }
 end
 
--- The Cozy Sleeping Bag's XP buff, "Well-Rested": up to 3 stacks of +1% XP,
--- for 2 hours. It isn't the bag's Resting aura, nor the Legacy perk of the
--- same name (that one never runs out). Spell 429959 on Forever (/emberkeep
--- debug, 2026-11-27); found by name too, in case another client numbers it
--- differently.
-local BAG_XP_AURA = 429959
-
-local function isBagXpBuff(name, duration, spellId)
-  if spellId == BAG_XP_AURA then
-    return true
-  end
-  local plainName = tostring(name or ""):lower():gsub("[^%a]", "")
-  return plainName == "wellrested" and (tonumber(duration) or 0) > 0
-end
-
--- How many stacks: the aura's count (3 at 3 stacks on Forever, 2026-11-27),
--- or its first value when that says more, in case a client keeps the +1 to 3%
--- there instead.
-local function stacksOf(count, points)
-  local stacks = tonumber(count) or 0
-  local value = tonumber(points)
-  if value and value >= 1 and value <= 3 then
-    stacks = math.max(stacks, math.floor(value + 0.5))
-  end
-  return math.max(1, stacks)
-end
-
-local function readBagXpBuff()
-  local now = GetTime and GetTime() or 0
+-- The player's buffs, as { name, spellId, count, duration, expires, points }.
+-- Asks whichever aura API this client has.
+local function readBuffs()
+  local list = {}
   for i = 1, 40 do
     local name, count, duration, expires, spellId, points
     if C_UnitAuras and C_UnitAuras.GetBuffDataByIndex then
@@ -325,29 +300,58 @@ local function readBagXpBuff()
       name, count, duration, expires, spellId = plain(n), plain(c), plain(d), plain(e), plain(id)
     end
     if not name then
-      return nil
+      return list
     end
-    if isBagXpBuff(name, duration, spellId) and tonumber(expires) then
-      return {
-        stacks = stacksOf(count, points),
-        left = math.max(0, expires - now),
-        spellId = spellId,
-        count = count,
-        points = points,
-      }
-    end
+    list[#list + 1] = {
+      name = name,
+      spellId = spellId,
+      count = count,
+      duration = duration,
+      expires = expires,
+      points = points,
+    }
   end
-  return nil
+  return list
 end
 
+-- The player's buffs, or nil when the game wouldn't say: it hides auras from
+-- addons in combat, and asking then throws an error.
+function Game.PlayerBuffs()
+  local ok, list = pcall(readBuffs)
+  return ok and list or nil
+end
+
+-- The Cozy Sleeping Bag's XP buff, "Well-Rested" (see Core/XpBuffs.lua):
 -- { stacks, left (seconds), spellId, count, points } while the player has
--- that buff, else nil. count and points are what the game said, for
--- /emberkeep debug. The second value is true when the game wouldn't say:
--- it hides auras from addons in combat, and asking then throws an error.
+-- it, else nil. count and points are what the game said, for /emberkeep
+-- debug. The second value is true when the game wouldn't say.
 function Game.BagXpBuff()
-  local ok, buff = pcall(readBagXpBuff)
-  if not ok then
+  local list = Game.PlayerBuffs()
+  if not list then
     return nil, true
   end
-  return buff, false
+  local now = GetTime and GetTime() or 0
+  for _, b in ipairs(list) do
+    if ns.XpBuffs.IsBagXpBuff(b.name, b.duration, b.spellId) and tonumber(b.expires) then
+      return {
+        stacks = ns.XpBuffs.BagStacks(b.count, b.points),
+        left = math.max(0, b.expires - now),
+        spellId = b.spellId,
+        count = b.count,
+        points = b.points,
+      },
+        false
+    end
+  end
+  return nil, false
+end
+
+-- Dead or a ghost: no buffs to remind of.
+function Game.IsDead()
+  return plain(UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) and true or false
+end
+
+-- True while combat locks protected frames, like the buff buttons.
+function Game.InCombat()
+  return InCombatLockdown and InCombatLockdown() and true or false
 end
