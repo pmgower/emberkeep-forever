@@ -94,6 +94,12 @@ commands = {
   options = function()
     ns.OptionsPage.Open()
   end,
+  -- The Legacy popup on demand, even when it's turned off.
+  legacy = function()
+    if not ns.LegacyPopup.Show(true) then
+      say("no Legacy points to spend on this character (or not read yet)")
+    end
+  end,
   search = function(text)
     ns.MainWindow.Search(text)
   end,
@@ -114,5 +120,8 @@ SlashCmdList.EMBERKEEP = function(input)
   if fn then
     return fn(rest)
   end
-  say("/emberkeep opens the window. Also: search <item>, options, feedback, version, remove <name>, reset")
+  say(
+    "/emberkeep opens the window. Also: search <item>, legacy, options, feedback, version,"
+      .. " remove <name>, reset"
+  )
 end

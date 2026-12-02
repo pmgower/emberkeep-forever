@@ -36,6 +36,12 @@ local CHECKBOXES = {
     "Warn about expiring mail",
     "When you log in, one chat line for each alt with items or gold in the mail that expires within 3 days.",
   },
+  {
+    "legacyPopup",
+    "Remind me about Legacy points",
+    "When you log in on a character with Legacy points to spend, a small window says so"
+      .. " and lists your other alts that have points too.",
+  },
 }
 
 local LEFT, CONTROL_X, ROW_H, TOP = 20, 260, 30, 60
