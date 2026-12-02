@@ -1,3 +1,8 @@
+## Unreleased
+
+- Overview tab: a Legacy column shows how many Legacy points each alt has left to spend, in gold while there are some. Log in on each alt once to read it
+- The row tooltip shows Legacy points spent of the total
+
 ## 0.5.1
 
 - Fixed: an error in combat ("Auras cannot be accessed when secret") when Emberkeep checked the sleeping bag buff. It now waits until combat ends
