@@ -8,6 +8,7 @@
 | Rest projection | Rested XP now, the cap, and time until full, computed from the last rest observation. |
 | Capped | Projected rested XP has reached the cap; further rest is wasted. |
 | Well Rested | Forever Legacy perk, 0 to 5 ranks per character: +4% rested rate and +4% cap per rank. |
+| Legacy points | Forever points earned by the account and spent by each character on the Legacy trees, up to a cap (16 at launch). Points left = the account's pool less what that character has spent. |
 | Bag buff | The Cozy Sleeping Bag's XP buff: +1% XP per stack, up to 3, for 2 hours. Saved with its time left; not the Legacy perk of the same name. |
 | Play-next ranking | Characters below max level: capped first (longest capped first), then by rested XP as a share of the cap. |
 | Focus | One way of reading or ranking the roster, shown as a view. Play next is the first; later ones (cooldowns, lockouts, gold) plug in without changing the roster. |
