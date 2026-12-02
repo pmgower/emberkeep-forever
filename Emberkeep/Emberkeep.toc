@@ -47,4 +47,5 @@ UI\OptionsPage.lua
 UI\BuffBar.lua
 UI\XpBuffButtons.lua
 UI\ClassBuffButtons.lua
+UI\AskBuffButtons.lua
 Adapters\Commands.lua

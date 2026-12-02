@@ -19,6 +19,7 @@ Settings.DEFAULTS = {
   foodButton = true, -- on it: XP food
   bagButton = true, -- on it: the sleeping bag
   classBuffButtons = true, -- on it: your class buffs, for you and your party
+  askBuffButtons = true, -- on it: buffs a party member could give you, to ask for
 }
 
 Settings.SCALE_MIN, Settings.SCALE_MAX = 0.7, 1.5

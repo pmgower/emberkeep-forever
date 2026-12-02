@@ -58,6 +58,12 @@ local CHECKBOXES = {
     "A button for each buff your class gives (Mark of the Wild, Arcane Intellect, armors and the like)"
       .. " that you or someone in your party is missing. Click to cast it on them.",
   },
+  {
+    "askBuffButtons",
+    "   Ask for buffs",
+    "A button when someone in your party can give a buff you don't have, like a mage and Arcane Intellect."
+      .. " Click to whisper them a polite ask; you can ask them again after 5 minutes.",
+  },
 }
 
 local LEFT, CONTROL_X, ROW_H, TOP = 20, 260, 30, 60
