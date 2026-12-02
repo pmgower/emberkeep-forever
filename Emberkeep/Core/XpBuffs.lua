@@ -1,0 +1,149 @@
+-- XpBuffs: which XP buffs the character is missing, and what to click to get
+-- each one back. Pure Lua: the adapters read the buffs and bags, the buff
+-- buttons draw what this returns.
+--
+-- Two buffs so far, both for levelling:
+--   XP food: any Well Fed buff. On Forever all cooked food gives +5% XP from
+--     kills while Well Fed (Well Fed XP Boost, spell 1243969).
+--   Sleeping bag: the Cozy Sleeping Bag's "Well-Rested", +1% XP a stack, up
+--     to 3 stacks, for 2 hours. Lying in the bag adds the stacks.
+local _, ns = ...
+ns = ns or {}
+local XpBuffs = {}
+ns.XpBuffs = XpBuffs
+
+XpBuffs.BAG_ITEM = 211527 -- Cozy Sleeping Bag
+XpBuffs.BAG_XP_AURA = 429959 -- its "Well-Rested" (/emberkeep debug, 2026-11-27)
+XpBuffs.BAG_MAX_STACKS = 3
+XpBuffs.FOOD_XP_AURA = 1243969 -- Well Fed XP Boost
+
+-- The buttons, in the order they're drawn.
+XpBuffs.KEYS = { "food", "bag" }
+
+local function squash(name)
+  return tostring(name or ""):lower():gsub("[^%a]", "")
+end
+
+-- The bag's XP buff, by spell ID or by name. A "Well Rested" without a timer
+-- is the Legacy perk of the same name, which never runs out.
+function XpBuffs.IsBagXpBuff(name, duration, spellId)
+  if spellId == XpBuffs.BAG_XP_AURA then
+    return true
+  end
+  return squash(name) == "wellrested" and (tonumber(duration) or 0) > 0
+end
+
+-- How many stacks: the aura's count (3 at 3 stacks on Forever, 2026-11-27),
+-- or its first value when that says more, in case a client keeps the +1 to 3%
+-- there instead.
+function XpBuffs.BagStacks(count, points)
+  local stacks = tonumber(count) or 0
+  local value = tonumber(points)
+  if value and value >= 1 and value <= 3 then
+    stacks = math.max(stacks, math.floor(value + 0.5))
+  end
+  return math.max(1, stacks)
+end
+
+-- Any Well Fed buff counts: the stat one and the XP one come from the same food.
+function XpBuffs.IsWellFed(name, spellId)
+  return spellId == XpBuffs.FOOD_XP_AURA or squash(name):sub(1, 7) == "wellfed"
+end
+
+-- Whether an item's tooltip says eating it makes you Well Fed ("...you will
+-- become well fed and gain..."). lines is the tooltip's text, line by line.
+function XpBuffs.MentionsWellFed(lines)
+  for _, line in ipairs(lines or {}) do
+    if tostring(line):lower():find("well fed", 1, true) then
+      return true
+    end
+  end
+  return false
+end
+
+-- The food to eat: the highest-level well-fed food the character can eat,
+-- then the bigger stack, then the lower item ID so the pick doesn't flicker.
+-- foods is a list of { id, count, minLevel }.
+function XpBuffs.PickFood(foods, level)
+  local best
+  for _, f in ipairs(foods or {}) do
+    local need = tonumber(f.minLevel) or 0
+    if need <= (tonumber(level) or 0) and (tonumber(f.count) or 0) > 0 then
+      local bestNeed = best and (tonumber(best.minLevel) or 0)
+      if
+        not best
+        or need > bestNeed
+        or (need == bestNeed and f.count > best.count)
+        or (need == bestNeed and f.count == best.count and f.id < best.id)
+      then
+        best = f
+      end
+    end
+  end
+  return best
+end
+
+-- The buffs a list of auras ({ name, spellId, count, duration, points }) holds.
+function XpBuffs.Find(auras)
+  local found = {}
+  for _, a in ipairs(auras or {}) do
+    if XpBuffs.IsWellFed(a.name, a.spellId) then
+      found.food = a
+    elseif XpBuffs.IsBagXpBuff(a.name, a.duration, a.spellId) then
+      found.bag = a
+    end
+  end
+  return found
+end
+
+-- What to remind the character of, as a list of buttons:
+--   { key = "food", item = id, count = n } eat this,
+--   { key = "food", empty = true } not Well Fed, and no well-fed food carried,
+--   { key = "bag", item = BAG_ITEM, stacks = s } lie down in the bag.
+-- r: { level, maxLevel, dead, auras, foods, bagCount, inBag, show = { food, bag } }.
+-- Nothing at max level or while dead. nil when the auras couldn't be read
+-- (the game hides them in combat), so the caller keeps what it shows.
+function XpBuffs.Reminders(r)
+  if r.auras == nil then
+    return nil
+  end
+  local list = {}
+  if r.dead or (tonumber(r.level) or 0) >= (tonumber(r.maxLevel) or 60) then
+    return list
+  end
+  local show = r.show or {}
+  local found = XpBuffs.Find(r.auras)
+  if show.food ~= false and not found.food then
+    local food = XpBuffs.PickFood(r.foods, r.level)
+    if food then
+      list[#list + 1] = { key = "food", item = food.id, count = food.count }
+    else
+      list[#list + 1] = { key = "food", empty = true }
+    end
+  end
+  -- Only for a character carrying the bag, and not while lying in it: the
+  -- stacks are on their way.
+  if show.bag ~= false and (tonumber(r.bagCount) or 0) > 0 and not r.inBag then
+    local stacks = found.bag and XpBuffs.BagStacks(found.bag.count, found.bag.points) or 0
+    if stacks < XpBuffs.BAG_MAX_STACKS then
+      list[#list + 1] = { key = "bag", item = XpBuffs.BAG_ITEM, stacks = stacks }
+    end
+  end
+  return list
+end
+
+-- The macro a button runs. Not in combat, where food can't be eaten anyway,
+-- and not with shift held, which moves the buttons instead.
+function XpBuffs.Macro(item)
+  return "/use [nocombat,nomod:shift] item:" .. tostring(item)
+end
+
+-- The small text on a button: how many foods, or the bag's stacks.
+function XpBuffs.Badge(reminder)
+  if reminder.key == "bag" then
+    return reminder.stacks .. "/" .. XpBuffs.BAG_MAX_STACKS
+  end
+  return reminder.count and tostring(reminder.count) or ""
+end
+
+return XpBuffs
