@@ -51,6 +51,27 @@ local function mailCell(c, now)
   return color .. ns.Mail.Short(left) .. (color ~= "" and "|r" or "")
 end
 
+-- The Overview tab's Legacy column: points left to spend, gold while there
+-- are some. A dash for an alt never read.
+local function legacyCell(c)
+  local left = ns.Legacy.Left(ns.db, c)
+  if not left then
+    return DIM .. "-|r"
+  end
+  return left > 0 and (GOLD .. left .. "|r") or (DIM .. "0|r")
+end
+
+-- The tooltip's Legacy line: "3 to spend (13 of 16 spent)".
+local function legacyText(c)
+  local left, pool = ns.Legacy.Left(ns.db, c), ns.Legacy.Pool(ns.db)
+  if not left then
+    return "not read yet"
+  elseif left == 0 then
+    return "all " .. pool .. " spent"
+  end
+  return string.format("%s%d to spend|r (%d of %d spent)", GOLD, left, c.legacySpent, pool)
+end
+
 -- Who the last Rested build said to play next, for the row tooltips.
 local nextKey
 
@@ -119,6 +140,7 @@ local focuses = {
     columns = {
       { "Character", 150, grow = 2 },
       { "Lvl", 34 },
+      { "Legacy", 52 },
       { "Played", 70 },
       { "Gold", 100 },
       { "Zone", 130, grow = 1 },
@@ -141,6 +163,7 @@ local focuses = {
           cells = {
             classColored(r.name, r.classFile),
             r.level,
+            legacyCell(db.characters[r.key]),
             r.played,
             moneyText(r.money),
             r.zone,
@@ -153,7 +176,7 @@ local focuses = {
       -- can't be read as one character's gold.
       if #rows > 0 then
         grid[#grid + 1] = {
-          cells = { DIM .. "All characters|r", "", summary.played, moneyText(summary.money), "", "", "" },
+          cells = { DIM .. "All characters|r", "", "", summary.played, moneyText(summary.money), "", "", "" },
         }
       end
       return grid, summary.count == 1 and "1 alt" or (summary.count .. " alts")
@@ -362,6 +385,7 @@ local function tooltip(owner, key)
       end
     end
   end
+  GameTooltip:AddDoubleLine("Legacy points", legacyText(c), 1, 0.82, 0, 1, 1, 1)
   GameTooltip:AddDoubleLine("Gold", moneyText(ns.Format.Money(c.money)), 1, 0.82, 0)
   local played = ns.Played.Total(c, now, key == ns.Game.CurrentKey())
   if played then
