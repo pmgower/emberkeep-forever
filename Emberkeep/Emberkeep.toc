@@ -30,6 +30,7 @@ Core\Gear.lua
 Core\Bags.lua
 Core\Mail.lua
 Core\Professions.lua
+Core\Legacy.lua
 Adapters\Game.lua
 Adapters\Items.lua
 App.lua
