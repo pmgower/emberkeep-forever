@@ -408,6 +408,32 @@ describe("the addon in a stand-in client", function()
       state.level = 34
     end)
 
+    it("offers a warrior Battle Shout once they know it, and not while it's on", function()
+      state.buffs = { { id = 19705, name = "Well Fed", duration = 900, expires = 1000 } }
+      ns.BuffBar.Refresh()
+      assert.are.same({}, keys(), "a spell the warrior doesn't know isn't offered")
+      _G.C_Spell = {
+        GetSpellInfo = function(name)
+          if name == "Battle Shout" then
+            return { name = name, iconID = 132333, spellID = 6673 }
+          end
+        end,
+      }
+      wow.fire("SPELLS_CHANGED")
+      ns.BuffBar.Refresh()
+      assert.are.same({ "battleShout" }, keys())
+      assert.are.equal("/cast [@player,nomod:shift] Battle Shout", ns.BuffBar.Shown()[1].macro)
+      table.insert(state.buffs, { id = 6673, name = "Battle Shout", duration = 120, expires = 200 })
+      wow.fire("UNIT_AURA", "player")
+      ns.BuffBar.Refresh()
+      assert.are.same({}, keys())
+      EmberkeepDB.settings.classBuffButtons = false
+      state.buffs = { state.buffs[1] }
+      ns.BuffBar.Refresh()
+      assert.are.same({}, keys(), "turned off in the options")
+      _G.C_Spell = nil
+    end)
+
     it("leaves the buttons alone in combat, and turns off with /emberkeep buffs", function()
       state.buffs = {}
       ns.BuffBar.Refresh()

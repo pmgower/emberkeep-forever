@@ -213,9 +213,20 @@ local EVENTS = {
   "PLAYER_UNGHOST",
   "PLAYER_REGEN_DISABLED",
   "PLAYER_REGEN_ENABLED",
+  "GROUP_ROSTER_UPDATE",
+  "SPELLS_CHANGED",
+  "UNIT_CONNECTION",
+  "UNIT_AURA",
 }
 
-local function handle(event)
+-- Party members walk in and out of range without an event, so in a group
+-- the row is redrawn every few seconds as well.
+local GROUP_TICK = 5
+
+local function handle(event, unit)
+  if event == "UNIT_AURA" and not (unit == "player" or tostring(unit):find("^party%d$")) then
+    return -- target, nameplates, raid members outside the party
+  end
   if event == "PLAYER_REGEN_DISABLED" then
     -- The last moment before combat locks the buttons.
     if bar then
@@ -235,15 +246,19 @@ function BuffBar.Init()
   for _, e in ipairs(EVENTS) do
     events:RegisterEvent(e)
   end
-  if events.RegisterUnitEvent then
-    events:RegisterUnitEvent("UNIT_AURA", "player")
-  end
-  events:SetScript("OnEvent", function(_, event)
-    local ok, err = pcall(handle, event)
+  events:SetScript("OnEvent", function(_, event, unit)
+    local ok, err = pcall(handle, event, unit)
     if not ok then
       ns.App.NoteError(ns.Feedback.ShortError(event .. ": " .. tostring(err)))
     end
   end)
+  if C_Timer and C_Timer.NewTicker then
+    C_Timer.NewTicker(GROUP_TICK, function()
+      if IsInGroup and IsInGroup() then
+        BuffBar.Queue()
+      end
+    end)
+  end
   BuffBar.Queue()
 end
 

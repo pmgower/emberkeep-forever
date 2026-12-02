@@ -32,8 +32,10 @@ Core\Mail.lua
 Core\Professions.lua
 Core\Legacy.lua
 Core\XpBuffs.lua
+Core\ClassBuffs.lua
 Adapters\Game.lua
 Adapters\Items.lua
+Adapters\Group.lua
 App.lua
 UI\Window.lua
 UI\MainWindow.lua
@@ -45,4 +47,5 @@ UI\CharactersPage.lua
 UI\OptionsPage.lua
 UI\BuffBar.lua
 UI\XpBuffButtons.lua
+UI\ClassBuffButtons.lua
 Adapters\Commands.lua

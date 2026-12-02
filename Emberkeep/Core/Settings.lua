@@ -18,6 +18,7 @@ Settings.DEFAULTS = {
   buffButtons = true, -- the row of buttons for missing buffs
   foodButton = true, -- on it: XP food
   bagButton = true, -- on it: the sleeping bag
+  classBuffButtons = true, -- on it: your class buffs, for you and your party
 }
 
 Settings.SCALE_MIN, Settings.SCALE_MAX = 0.7, 1.5
