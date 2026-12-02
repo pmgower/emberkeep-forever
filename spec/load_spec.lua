@@ -34,13 +34,16 @@ describe("the addon in a stand-in client", function()
     assert.are.equal("v0.1.0", ns.versionText)
   end)
 
-  it("saves the character's rested XP, and keeps it when logout reads XP to level as 0", function()
-    local r = EmberkeepDB.characters["Brakka-Nightfall"].rest
-    assert.are.same({ rested = 2500, xpMax = 10000, resting = true, at = 1000 }, r)
-    state.xpMax, state.rested = 0, nil
-    wow.fire("PLAYER_LOGOUT")
-    assert.are.equal(2500, EmberkeepDB.characters["Brakka-Nightfall"].rest.rested)
-  end)
+  it(
+    "saves the character's rested XP and XP into the level, and keeps it when logout reads XP to level as 0",
+    function()
+      local r = EmberkeepDB.characters["Brakka-Nightfall"].rest
+      assert.are.same({ rested = 2500, xp = 0, xpMax = 10000, resting = true, at = 1000 }, r)
+      state.xpMax, state.rested = 0, nil
+      wow.fire("PLAYER_LOGOUT")
+      assert.are.equal(2500, EmberkeepDB.characters["Brakka-Nightfall"].rest.rested)
+    end
+  )
 
   it("says who to play next on login, skipping the character you're on", function()
     -- You're on Brakka, who is full; Quill is next at 60%.
@@ -896,7 +899,9 @@ describe("the addon in a stand-in client", function()
         rawset(model, "SetCustomRace", false) -- as on Forever
         ns.MainWindow.Render()
         assert.is_true(crest()._shown, "the crest where race can't change")
-        assert.is_true(drawn("logged in on them"))
+        assert.is_true(drawn("to see their model"))
+        assert.is_true(drawn("Last seen"), "their card")
+        assert.is_true(drawn("Level " .. quill.level), "their level on the card")
         rawset(model, "SetCustomRace", nil)
 
         quill.raceId = 6 -- a new look to build

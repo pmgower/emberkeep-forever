@@ -19,7 +19,7 @@ read_globals = {
   "UnitFactionGroup", "UnitLevel", "UnitName", "UnitRace", "UnitSex", "issecretvalue", "time", "tinsert",
   -- Rested XP (slice 2)
   "C_Traits", "Enum", "GetMaxPlayerLevel", "GetXPExhaustion", "IsResting", "UnitXPMax", "geterrorhandler",
-  "GetNormalizedRealmName", "UnitFullName",
+  "GetNormalizedRealmName", "UnitFullName", "UnitXP", "C_Map",
   -- Bug reports
   "seterrorhandler", "debugstack", "GetBuildInfo", "GetLocale", "IsControlKeyDown", "C_Timer", "BugSack", "BugGrabber",
   -- Right-click menu

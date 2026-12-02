@@ -54,7 +54,32 @@ function Game.Sighting()
     money = plain(GetMoney()),
     zone = plain(GetRealZoneText()),
     subzone = plain(GetSubZoneText and GetSubZoneText()),
+    mapId = plain(C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")),
   }
+end
+
+-- The world map's art for a zone, for the Character tab's card: its tiles'
+-- files in rows, the tile size and the whole map's size. nil when the game
+-- has none for that map.
+function Game.MapArt(mapId)
+  local M = C_Map
+  if not (M and M.GetMapArtLayers and M.GetMapArtLayerTextures) then
+    return nil
+  end
+  local ok, layers = pcall(M.GetMapArtLayers, mapId)
+  local layer = ok and type(layers) == "table" and layers[1]
+  if not (layer and plain(layer.tileWidth) and plain(layer.layerWidth)) then
+    return nil
+  end
+  local ok2, tiles = pcall(M.GetMapArtLayerTextures, mapId, 1)
+  if not (ok2 and type(tiles) == "table" and #tiles > 0) then
+    return nil
+  end
+  local w, h, tileW, tileH = layer.layerWidth, layer.layerHeight, layer.tileWidth, layer.tileHeight
+  if not (w > 0 and h > 0 and tileW > 0 and tileH > 0) then
+    return nil
+  end
+  return { tiles = tiles, tileW = tileW, tileH = tileH, w = w, h = h }
 end
 
 -- The roster key of the character you're logged in on.
@@ -199,6 +224,7 @@ function Game.RestObservation()
   end
   return {
     rested = plain(GetXPExhaustion()),
+    xp = plain(UnitXP and UnitXP("player")),
     xpMax = plain(UnitXPMax("player")),
     resting = resting,
     bag = bag,

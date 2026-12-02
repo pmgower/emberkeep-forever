@@ -11,7 +11,8 @@
 - Roster: a Legacy focus lists each alt's points to spend and spent, marked with ! while any alt has points
 - Character tab: replaces the panel that docked beside the window. Your alts are listed down the left with a mail icon when they have mail to collect (green, orange within a week of expiring, red within 3 days) and their Legacy points to spend in gold. Hover an alt for the details. Their gear sits on a paper doll like the game's character sheet, coloured by quality with item level on each slot and an amber corner on gear they've outgrown, around a crest in their class color. Under it: rested, item level, gold, Legacy points, played and where they are. Bags, Bank and Mail are a list beside it, and the status line says when each was last saved
 - Clicking an alt anywhere (a Roster row, a search result, the button on the game's Character window) opens their Character tab
-- Character tab: your alt's 3D model stands between the gear slots. Left-drag it to turn it. The character you're on is the real thing; other alts are a model of their race wearing their saved gear, with the default face and hair. Log in on each alt once so Emberkeep knows their race. Turn models off in the options to see the Emberkeep crest instead, which also shows if the game can't draw an alt
+- Character tab: the character you're on stands between the gear slots as their 3D model. Left-drag it to turn it
+- Other alts get a card there instead, over a dimmed map of the zone they logged out in: their face in a ring of their class color, level and class, when and where they were last seen, up to four professions with skill bars, and while levelling how far into the level and how rested they are
 
 ## 0.5.1
 

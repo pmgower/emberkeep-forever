@@ -252,6 +252,9 @@ function W.install(state)
   _G.UnitXPMax = function()
     return state.xpMax or 0
   end
+  _G.UnitXP = function()
+    return state.xp or 0
+  end
   _G.GetXPExhaustion = function()
     return state.rested
   end

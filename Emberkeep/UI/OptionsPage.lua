@@ -48,9 +48,9 @@ local CHECKBOXES = {
   },
   {
     "characterModels",
-    "Show alts' models",
-    "On the Character tab, show each alt as a 3D model wearing their saved gear. Alts you aren't logged in on"
-      .. " get their race's default face and hair. Turn off to show the Emberkeep crest instead.",
+    "Show your model",
+    "On the Character tab, show the character you're on as a 3D model between the gear slots."
+      .. " Other alts show their card there. Turn off to show your card instead.",
   },
   {
     "buffButtons",
