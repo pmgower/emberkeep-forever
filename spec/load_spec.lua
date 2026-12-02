@@ -1424,7 +1424,7 @@ describe("the addon in a stand-in client", function()
       assert.are.equal("120/150", lines.Mining)
       assert.is_nil(lines.Rested)
       for _, f in ipairs(wow.frames) do
-        if rawget(f, "label") and f.label._text == "Rested" then
+        if rawget(f, "label") and f.label._text == "Roster" then
           f._scripts.OnClick(f)
         end
       end
@@ -1719,6 +1719,60 @@ describe("the addon in a stand-in client", function()
       local before = #DEFAULT_CHAT_FRAME.lines
       SlashCmdList.EMBERKEEP("legacy")
       assert.truthy(DEFAULT_CHAT_FRAME.lines[before + 1]:find("no Legacy points", 1, true))
+    end)
+  end)
+
+  describe("the window's areas", function()
+    local function find(text)
+      for _, f in ipairs(wow.frames) do
+        if rawget(f, "label") and f.label._text == text and f._scripts.OnClick then
+          return f
+        end
+      end
+    end
+    local function drawn(text)
+      for _, f in ipairs(wow.frames) do
+        if f._shown and f._text and tostring(f._text):find(text, 1, true) then
+          return true
+        end
+      end
+      return false
+    end
+
+    before_each(function()
+      EmberkeepDB.legacyPool = 16
+      EmberkeepDB.characters["Quill-Nightfall"] =
+        { name = "Quill", realm = "Nightfall", level = 18, classFile = "ROGUE", legacySpent = 11 }
+      SlashCmdList.EMBERKEEP("")
+    end)
+
+    it("lists the Roster's focuses down the left, with Legacy marked while an alt has points", function()
+      local legacy = find("Legacy")
+      assert.truthy(legacy, "a Legacy row in the section list")
+      assert.are.equal("!", legacy.badge._text)
+      legacy._scripts.OnClick(legacy, "LeftButton")
+      assert.are.equal("legacy", EmberkeepDB.settings.focus)
+      assert.is_true(drawn("1 alt with points to spend"))
+      assert.is_true(drawn("11 of 16"))
+    end)
+
+    it("hides the section list on an area without sections, and goes back to the last focus", function()
+      find("Overview")._scripts.OnClick(find("Overview"), "LeftButton")
+      find("Professions")._scripts.OnClick(find("Professions"))
+      assert.are.equal("professions", EmberkeepDB.settings.focus)
+      assert.is_false(find("Overview")._shown, "no Roster sections on Professions")
+      find("Roster")._scripts.OnClick(find("Roster"))
+      assert.are.equal("overview", EmberkeepDB.settings.focus)
+    end)
+
+    it("opens the options page from the button beside the tabs", function()
+      for _, f in ipairs(wow.frames) do
+        if rawget(f, "tip") == "Options" then
+          f._scripts.OnEnter(f)
+          f._scripts.OnClick(f)
+        end
+      end
+      assert.truthy(wow.settings.opened, "the options page opened")
     end)
   end)
 end)

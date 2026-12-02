@@ -1,11 +1,25 @@
--- MainWindow: the Emberkeep window. A tab per focus along the top, and the
--- active focus's table below. Each focus says what its columns are and builds
--- its rows from Core, so a new focus is a new entry in `focuses`, nothing else.
+-- MainWindow: the Emberkeep window. Icon tabs along the top for each area
+-- (Roster, Professions, Search), a section list down the left for an area
+-- with more than one focus, the active focus's table in the middle and a
+-- status line along the bottom. Each focus says which area it's in, what its
+-- columns are and builds its rows from Core, so a new focus is a new entry in
+-- `focuses`, nothing else.
 local _, ns = ...
 local MainWindow = {}
 ns.MainWindow = MainWindow
 
-local ROW_H, TAB_H, TAB_GAP = 18, 20, 4
+local ROW_H, TAB_H, TAB_GAP = 18, 22, 4
+-- The section list's width, the status line's height, and where the body
+-- starts under the title bar and tabs.
+local SIDE_W, SIDE_ROW, FOOT_H = 132, 20, 22
+local BODY_TOP = 24 + 4 + TAB_H + 8
+local ICONS = "Interface\\Icons\\"
+-- The areas, in tab order. An area's sections are the focuses that name it.
+local AREAS = {
+  { key = "roster", title = "Roster", icon = ICONS .. "INV_Misc_Book_09" },
+  { key = "professions", title = "Professions", icon = ICONS .. "Trade_BlackSmithing" },
+  { key = "search", title = "Search", icon = ICONS .. "INV_Misc_Spyglass_03" },
+}
 -- A bar column keeps BAR_TEXT px for its "149.9%" text; the rest is bar, up to BAR_MAX.
 local BAR_TEXT, BAR_MAX = 60, 220
 local GOLD, SILVER, COPPER, DIM = "|cffffd100", "|cffc7c7cf", "|cffeda55f", "|cff8f98a5"
@@ -93,6 +107,8 @@ local focuses = {
   {
     key = "rested",
     title = "Rested",
+    area = "roster",
+    footer = "Click an alt to see their gear, bags, bank and mail",
     columns = {
       { "", 20 },
       { "Character", 140, grow = 2 },
@@ -137,6 +153,8 @@ local focuses = {
   {
     key = "overview",
     title = "Overview",
+    area = "roster",
+    footer = "Click an alt to see their gear, bags, bank and mail",
     columns = {
       { "Character", 150, grow = 2 },
       { "Lvl", 34 },
@@ -183,8 +201,62 @@ local focuses = {
     end,
   },
   {
+    key = "legacy",
+    title = "Legacy",
+    area = "roster",
+    footer = "Legacy points are earned by the account and spent by each alt",
+    columns = {
+      { "Character", 150, grow = 2 },
+      { "Lvl", 34 },
+      { "To spend", 70 },
+      { "Spent", 80 },
+      { "Well Rested", 88, grow = 1 },
+    },
+    build = function(db, now)
+      local rows = ns.Overview.Build(
+        db.characters,
+        ns.Roster,
+        ns.Format,
+        now,
+        { hideSurnames = db.settings.hideSurnames, currentKey = ns.Game.CurrentKey() },
+        ns.Played
+      )
+      local grid, waiting, pool = {}, 0, ns.Legacy.Pool(db)
+      for _, r in ipairs(rows) do
+        local c = db.characters[r.key]
+        local left = ns.Legacy.Left(db, c)
+        if left and left > 0 then
+          waiting = waiting + 1
+        end
+        local spent = c.legacySpent and (c.legacySpent .. " of " .. pool) or (DIM .. "-|r")
+        grid[#grid + 1] = {
+          key = r.key,
+          cells = {
+            classColored(r.name, r.classFile),
+            r.level,
+            left and legacyCell(c) or (DIM .. "Not read yet|r"),
+            spent,
+            c.wellRested and (c.wellRested .. " / 5") or (DIM .. "-|r"),
+          },
+        }
+      end
+      return grid, waiting == 1 and "1 alt with points to spend" or (waiting .. " alts with points to spend")
+    end,
+    -- The section list marks it while any alt has points to spend.
+    badge = function(db)
+      for _, c in pairs(db.characters) do
+        local left = ns.Legacy.Left(db, c)
+        if left and left > 0 then
+          return "!"
+        end
+      end
+    end,
+  },
+  {
     key = "professions",
     title = "Professions",
+    area = "professions",
+    footer = "Click a profession's title to sort by it",
     columns = {}, -- set by build: a column per profession
   },
 }
@@ -192,7 +264,9 @@ local focuses = {
 -- The Professions tab's sorted column, for this session: nil is by level.
 local professionSort
 
-focuses[3].build = function(db)
+local PROFESSIONS = focuses[4]
+
+PROFESSIONS.build = function(db)
   local opts = { hideSurnames = db.settings.hideSurnames, sort = professionSort }
   local columns, rows = ns.Professions.Build(db.characters, ns.Roster, opts)
   local shown = { { "Character", 130, grow = 1 }, { "Lvl", 34 } }
@@ -211,7 +285,7 @@ focuses[3].build = function(db)
       sorted = sorted,
     }
   end
-  focuses[3].columns = shown
+  PROFESSIONS.columns = shown
   local grid = {}
   for _, r in ipairs(rows) do
     local line = { key = r.key, cells = { classColored(r.name, r.classFile), r.level } }
@@ -229,7 +303,7 @@ focuses[3].build = function(db)
 end
 
 -- The row tooltip on this tab: the character's professions.
-focuses[3].tooltip = function(c)
+PROFESSIONS.tooltip = function(c)
   local saved = c.professions
   if not saved then
     GameTooltip:AddLine("Professions not read yet", 1, 1, 1)
@@ -279,6 +353,8 @@ end
 focuses[#focuses + 1] = {
   key = "search",
   title = "Search",
+  area = "search",
+  footer = "Shift-click an item to link it; click an alt to see where it is",
   columns = { { "Item", 200, grow = 2 }, { "Count", 50 }, { "Where", 150, grow = 1 } },
   build = function(db, now)
     if searchText:match("^%s*$") then
@@ -319,6 +395,8 @@ focuses[#focuses + 1] = {
 }
 
 local win, tabs, cells, stripes, headerLine, hovers, bars = nil, {}, {}, {}, nil, {}, {}
+-- Where the body starts, from the window's left edge.
+local bodyLeft = 10
 local pips = {}
 local PIP, PIP_GAP, PIPS = 7, 2, 5
 local active = focuses[1]
@@ -588,45 +666,108 @@ local function titleButton(i)
   return b
 end
 
-local function buildTabs()
-  local x = 0
-  for i, focus in ipairs(focuses) do
-    local t = tabs[i]
-    if not t then
-      t = CreateFrame("Button", nil, win.frame, "BackdropTemplate")
-      t:SetHeight(TAB_H)
-      t.label = t:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-      t.label:SetPoint("CENTER")
-      if t.SetBackdrop then
-        t:SetBackdrop({
-          edgeFile = "Interface\\Buttons\\WHITE8x8",
-          bgFile = "Interface\\Buttons\\WHITE8x8",
-          edgeSize = 1,
-        })
-      end
-      t:SetScript("OnClick", function()
-        active = focus
-        settings().focus = focus.key
-        MainWindow.Render()
-      end)
-      tabs[i] = t
-    end
-    t.label:SetText(focus.title)
-    t:SetWidth(math.max(70, (t.label:GetStringWidth() or 50) + 24))
-    t:ClearAllPoints()
-    t:SetPoint("TOPLEFT", win.frame, "TOPLEFT", ns.Window.PAD + x, -(ns.Window.HEADER_H + 4))
-    -- Above the scrolling rows, so a row scrolled under the strip can't take the click.
-    t:SetFrameLevel((win.frame:GetFrameLevel() or 1) + 10)
-    x = x + t:GetWidth() + TAB_GAP
-  end
+-- The focus last shown in each area, so a tab goes back where it was.
+local lastFocus = {}
+
+local function areaOf(focus)
+  return focus.area or "roster"
 end
 
--- The search box, to the right of the tabs, shown on the Search tab only.
+local function setFocus(focus)
+  active = focus
+  lastFocus[areaOf(focus)] = focus
+  settings().focus = focus.key
+  MainWindow.Render()
+end
+
+local function focusesIn(area)
+  local list = {}
+  for _, focus in ipairs(focuses) do
+    if areaOf(focus) == area then
+      list[#list + 1] = focus
+    end
+  end
+  return list
+end
+
+local function tabTooltip(self)
+  GameTooltip:SetOwner(self, "ANCHOR_TOP")
+  GameTooltip:AddLine(self.tip)
+  GameTooltip:Show()
+end
+
+local function hideTooltip()
+  GameTooltip:Hide()
+end
+
+-- A tab: an icon and a title, framed in the theme's edge color.
+local function tabButton(icon, text)
+  local t = CreateFrame("Button", nil, win.frame, "BackdropTemplate")
+  t:SetHeight(TAB_H)
+  t.icon = t:CreateTexture(nil, "ARTWORK")
+  t.icon:SetSize(14, 14)
+  t.icon:SetPoint("LEFT", 8, 0)
+  t.icon:SetTexture(icon)
+  t.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  t.label = t:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  t.label:SetPoint("LEFT", t.icon, "RIGHT", 5, 0)
+  t.label:SetText(text or "")
+  -- A line along the top of the open tab, in the title color.
+  t.accent = t:CreateTexture(nil, "OVERLAY")
+  t.accent:SetPoint("TOPLEFT", 1, -1)
+  t.accent:SetPoint("TOPRIGHT", -1, -1)
+  t.accent:SetHeight(2)
+  if t.SetBackdrop then
+    t:SetBackdrop({
+      edgeFile = "Interface\\Buttons\\WHITE8x8",
+      bgFile = "Interface\\Buttons\\WHITE8x8",
+      edgeSize = 1,
+    })
+  end
+  -- Above the scrolling rows, so a row scrolled under the strip can't take the click.
+  t:SetFrameLevel((win.frame:GetFrameLevel() or 1) + 10)
+  return t
+end
+
+local optionsButton, tabLine
+
+local function buildTabs()
+  local x = 0
+  for i, area in ipairs(AREAS) do
+    local t = tabButton(area.icon, area.title)
+    t.area = area.key
+    t:SetScript("OnClick", function()
+      setFocus(lastFocus[area.key] or focusesIn(area.key)[1])
+    end)
+    t:SetWidth(math.max(70, (t.label:GetStringWidth() or 50) + 41))
+    t:SetPoint("TOPLEFT", win.frame, "TOPLEFT", ns.Window.PAD + x, -(ns.Window.HEADER_H + 4))
+    x = x + t:GetWidth() + TAB_GAP
+    tabs[i] = t
+  end
+  optionsButton = tabButton(ICONS .. "INV_Misc_Gear_01")
+  optionsButton:SetWidth(TAB_H + 8)
+  optionsButton.icon:ClearAllPoints()
+  optionsButton.icon:SetPoint("CENTER")
+  optionsButton:SetPoint("TOPRIGHT", win.frame, "TOPRIGHT", -ns.Window.PAD, -(ns.Window.HEADER_H + 4))
+  optionsButton.tip = "Options"
+  optionsButton:SetScript("OnEnter", tabTooltip)
+  optionsButton:SetScript("OnLeave", hideTooltip)
+  optionsButton:SetScript("OnClick", function()
+    ns.OptionsPage.Open()
+  end)
+  tabLine = win.frame:CreateTexture(nil, "ARTWORK")
+  tabLine:SetPoint("TOPLEFT", win.frame, "TOPLEFT", 4, -(ns.Window.HEADER_H + 4 + TAB_H))
+  tabLine:SetPoint("TOPRIGHT", win.frame, "TOPRIGHT", -4, -(ns.Window.HEADER_H + 4 + TAB_H))
+  tabLine:SetHeight(1)
+end
+
+-- The search box, between the tabs and the options button, shown on the
+-- Search tab only.
 local searchBox
 
 local function buildSearchBox()
   searchBox = CreateFrame("EditBox", "EmberkeepSearchBox", win.frame, "SearchBoxTemplate")
-  searchBox:SetHeight(TAB_H)
+  searchBox:SetHeight(TAB_H - 2)
   searchBox:SetAutoFocus(false)
   searchBox:SetFrameLevel((win.frame:GetFrameLevel() or 1) + 10)
   local inherited = searchBox:GetScript("OnTextChanged") -- the template's clear button
@@ -650,35 +791,217 @@ local function placeSearchBox()
     return searchBox:Hide()
   end
   searchBox:ClearAllPoints()
-  searchBox:SetPoint("TOPLEFT", tabs[#tabs], "TOPRIGHT", 14, 0)
-  searchBox:SetPoint("TOPRIGHT", win.frame, "TOPRIGHT", -ns.Window.PAD, -(ns.Window.HEADER_H + 4))
+  searchBox:SetPoint("TOPLEFT", tabs[#tabs], "TOPRIGHT", 14, -1)
+  searchBox:SetPoint("TOPRIGHT", optionsButton, "TOPLEFT", -10, -1)
   searchBox:Show()
 end
 
-local function paintTabs()
+local function paintTab(t, on)
   local e = ns.Window.Current().edge
-  for i, focus in ipairs(focuses) do
-    local t, on = tabs[i], focus == active
-    if t.SetBackdropColor then
-      t:SetBackdropColor(e[1], e[2], e[3], on and 0.22 or 0)
-      t:SetBackdropBorderColor(e[1], e[2], e[3], on and 1 or 0.35)
-    end
-    if on then
-      t.label:SetTextColor(0.9, 0.94, 1)
-    else
-      t.label:SetTextColor(0.56, 0.6, 0.65)
-    end
+  if t.SetBackdropColor then
+    t:SetBackdropColor(e[1], e[2], e[3], on and 0.22 or 0.06)
+    t:SetBackdropBorderColor(e[1], e[2], e[3], on and 1 or 0.35)
+  end
+  local r, g, b = ns.Window.Rgb(ns.Window.Current().title)
+  t.accent:SetColorTexture(r, g, b, on and 1 or 0)
+  if on then
+    t.label:SetTextColor(0.9, 0.94, 1)
+    t.icon:SetDesaturated(false)
+    t.icon:SetAlpha(1)
+  else
+    t.label:SetTextColor(0.56, 0.6, 0.65)
+    t.icon:SetDesaturated(true)
+    t.icon:SetAlpha(0.7)
   end
 end
 
--- Room the columns can stretch into: none until the player resizes the
--- window (it fits the table until then), after that the inner width (the
--- vertical scroll bar sits in the window's padding, outside it).
-local function stretchWidth()
-  if not win.store.size then
-    return 0
+local function paintTabs()
+  for _, t in ipairs(tabs) do
+    paintTab(t, t.area == areaOf(active))
   end
-  return win:ContentWidth() - 4
+  paintTab(optionsButton, false)
+  local e = ns.Window.Current().edge
+  tabLine:SetColorTexture(e[1], e[2], e[3], 0.55)
+end
+
+-- The section list down the left: a frame with its own scrolling list of
+-- headers and rows. Each row has a title, an optional amber badge and a dim
+-- note on the right; the open one is marked.
+local side
+local sideRows, sideHeads = {}, {}
+
+local function buildSide()
+  side = CreateFrame("Frame", nil, win.frame)
+  side:SetPoint("TOPLEFT", win.frame, "TOPLEFT", ns.Window.PAD, -BODY_TOP)
+  side:SetPoint("BOTTOMLEFT", win.frame, "BOTTOMLEFT", ns.Window.PAD, FOOT_H + 4)
+  side:SetWidth(SIDE_W)
+  side:SetFrameLevel((win.frame:GetFrameLevel() or 1) + 10)
+  side.bg = side:CreateTexture(nil, "BACKGROUND")
+  side.bg:SetAllPoints()
+  side.bg:SetColorTexture(1, 1, 1, 0.03)
+  side.edge = side:CreateTexture(nil, "ARTWORK")
+  side.edge:SetPoint("TOPRIGHT")
+  side.edge:SetPoint("BOTTOMRIGHT")
+  side.edge:SetWidth(1)
+  side.scroll = CreateFrame("ScrollFrame", nil, side)
+  side.scroll:SetPoint("TOPLEFT", 0, -4)
+  side.scroll:SetPoint("BOTTOMRIGHT", -2, 4)
+  side.list = CreateFrame("Frame", nil, side.scroll)
+  side.list:SetSize(SIDE_W - 2, 10)
+  side.scroll:SetScrollChild(side.list)
+  side.scroll:EnableMouseWheel(true)
+  side.scroll:SetScript("OnMouseWheel", function(s, delta)
+    local max = ns.Window.Num(s:GetVerticalScrollRange(), 0)
+    local at = ns.Window.Num(s:GetVerticalScroll(), 0) - delta * SIDE_ROW * 2
+    s:SetVerticalScroll(math.max(0, math.min(max, at)))
+  end)
+  win:ForwardDrag(side)
+end
+
+local function sideHead(i)
+  local fs = sideHeads[i]
+  if not fs then
+    fs = side.list:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    fs:SetJustifyH("LEFT")
+    sideHeads[i] = fs
+  end
+  return fs
+end
+
+local function sideRow(i)
+  local b = sideRows[i]
+  if not b then
+    b = CreateFrame("Button", nil, side.list)
+    b:SetHeight(SIDE_ROW)
+    b.mark = b:CreateTexture(nil, "BACKGROUND")
+    b.mark:SetAllPoints()
+    b.bar = b:CreateTexture(nil, "ARTWORK")
+    b.bar:SetPoint("TOPLEFT")
+    b.bar:SetPoint("BOTTOMLEFT")
+    b.bar:SetWidth(2)
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    win:AddHighlight(hl)
+    b.note = b:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    b.note:SetPoint("RIGHT", -6, 0)
+    b.note:SetJustifyH("RIGHT")
+    b.badge = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    b.badge:SetPoint("RIGHT", b.note, "LEFT", -4, 0)
+    b.badge:SetTextColor(0.88, 0.63, 0.25)
+    b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.label:SetPoint("LEFT", 9, 0)
+    b.label:SetPoint("RIGHT", b.badge, "LEFT", -4, 0)
+    b.label:SetJustifyH("LEFT")
+    b.label:SetWordWrap(false)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b:SetScript("OnClick", function(self, button)
+      if self.entry and self.entry.onClick then
+        self.entry.onClick(self, button)
+      end
+    end)
+    b:SetScript("OnEnter", function(self)
+      if self.entry and self.entry.onEnter then
+        self.entry.onEnter(self)
+      end
+    end)
+    b:SetScript("OnLeave", hideTooltip)
+    win:ForwardDrag(b)
+    sideRows[i] = b
+  end
+  return b
+end
+
+-- Draws the list: entries are { head = "text" } or { text, badge, note,
+-- selected, key, onClick(self, button), onEnter(self) }.
+function MainWindow.SetSide(entries)
+  for _, b in pairs(sideRows) do
+    b:Hide()
+  end
+  for _, fs in pairs(sideHeads) do
+    fs:Hide()
+  end
+  local e = ns.Window.Current().edge
+  local tr, tg, tb = ns.Window.Rgb(ns.Window.Current().title)
+  side.edge:SetColorTexture(e[1], e[2], e[3], 0.3)
+  local y, rows, heads = 0, 0, 0
+  for _, entry in ipairs(entries) do
+    if entry.head then
+      heads = heads + 1
+      local fs = sideHead(heads)
+      fs:ClearAllPoints()
+      fs:SetPoint("TOPLEFT", side.list, "TOPLEFT", 8, -(y + 6))
+      fs:SetText(entry.head)
+      fs:Show()
+      y = y + SIDE_ROW
+    else
+      rows = rows + 1
+      local b = sideRow(rows)
+      -- false, not nil: a reused row must forget the last entry's key
+      b.entry, b.key = entry, entry.key or false
+      b.label:SetText(entry.text)
+      b.badge:SetText(entry.badge or "")
+      b.note:SetText(entry.note or "")
+      b.mark:SetColorTexture(e[1], e[2], e[3], entry.selected and 0.22 or 0)
+      b.bar:SetColorTexture(tr, tg, tb, entry.selected and 1 or 0)
+      b:ClearAllPoints()
+      b:SetPoint("TOPLEFT", side.list, "TOPLEFT", 2, -y)
+      b:SetWidth(SIDE_W - 6)
+      b:Show()
+      y = y + SIDE_ROW + 1
+    end
+  end
+  side.list:SetHeight(math.max(10, y))
+end
+
+-- The Roster area's sections: one row per focus in it.
+local function rosterSide()
+  local entries = { { head = "Roster" } }
+  for _, focus in ipairs(focusesIn("roster")) do
+    entries[#entries + 1] = {
+      text = focus.title,
+      badge = focus.badge and focus.badge(ns.db) or nil,
+      selected = focus == active,
+      onClick = function()
+        setFocus(focus)
+      end,
+    }
+  end
+  return entries
+end
+
+-- Shows the section list for an area that has one, and returns where the
+-- body starts from the window's left edge.
+local function placeSide()
+  if areaOf(active) == "roster" then
+    MainWindow.SetSide(rosterSide())
+    side:Show()
+    return ns.Window.PAD + SIDE_W + 8
+  end
+  MainWindow.SetSide({}) -- so no row of another area keeps its key
+  side:Hide()
+  return ns.Window.PAD
+end
+
+-- The table's scroll area sits right of the section list and above the
+-- status line; its bars follow it.
+local function placeBody(left)
+  win.scroll:ClearAllPoints()
+  win.scroll:SetPoint("TOPLEFT", win.frame, "TOPLEFT", left, -BODY_TOP)
+  win.scroll:SetPoint("BOTTOMRIGHT", win.frame, "BOTTOMRIGHT", -ns.Window.PAD, FOOT_H + 4)
+  win.vbar:ClearAllPoints()
+  win.vbar:SetPoint("TOPRIGHT", win.frame, "TOPRIGHT", -2, -BODY_TOP)
+  win.vbar:SetPoint("BOTTOMRIGHT", win.frame, "BOTTOMRIGHT", -2, FOOT_H + 4)
+  win.hbar:ClearAllPoints()
+  win.hbar:SetPoint("BOTTOMLEFT", win.frame, "BOTTOMLEFT", left, FOOT_H - 5)
+  win.hbar:SetPoint("BOTTOMRIGHT", win.frame, "BOTTOMRIGHT", -20, FOOT_H - 5)
+  bodyLeft = left
+end
+
+-- Room the columns can stretch into: the body's width, less a little so
+-- the vertical scroll bar never covers the last column.
+local function stretchWidth()
+  local w = ns.Window.Num(win.frame:GetWidth(), 0)
+  return math.max(0, w - bodyLeft - ns.Window.PAD - 4)
 end
 
 -- Marks the row of the alt the panel is showing.
@@ -831,14 +1154,23 @@ local function layout(grid)
   return width + 4, height
 end
 
+-- The window opens at this size, big enough for every area, and can be
+-- resized from there. Sizes saved by the old auto-fitting window can be
+-- too small for it, so those start over.
+local SIZE, MIN = { 820, 480 }, { 600, 340 }
+
 local function build()
+  local store = settings().window
+  if store.size and ((store.size[1] or 0) < MIN[1] or (store.size[2] or 0) < MIN[2]) then
+    store.size = nil
+  end
   win = ns.Window.New({
     name = "EmberkeepMainWindow",
     title = "Emberkeep",
-    store = settings().window,
+    store = store,
     defaultPoint = { "CENTER", "CENTER", 0, 80 },
-    defaultSize = { 520, 220 },
-    bounds = { 300, 120, 1200, 900 },
+    defaultSize = SIZE,
+    bounds = { MIN[1], MIN[2], 1600, 1100 },
     isLocked = function()
       return settings().locked
     end,
@@ -858,10 +1190,12 @@ local function build()
     end,
   })
   MainWindow.ApplySettings()
-  -- Room for the tab strip between the title bar and the table.
-  local top = -(ns.Window.HEADER_H + 4 + TAB_H + 6)
-  win.scroll:SetPoint("TOPLEFT", ns.Window.PAD, top)
-  win.vbar:SetPoint("TOPRIGHT", -2, top) -- same inset as Window.lua's bars
+  -- The status line along the bottom, left of the size grip.
+  win.footer = win.frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  win.footer:SetPoint("BOTTOMLEFT", win.frame, "BOTTOMLEFT", ns.Window.PAD + 2, 7)
+  win.footer:SetPoint("BOTTOMRIGHT", win.frame, "BOTTOMRIGHT", -24, 7)
+  win.footer:SetJustifyH("LEFT")
+  win.footer:SetWordWrap(false)
   tinsert(UISpecialFrames, "EmberkeepMainWindow") -- Esc closes it
   win.frame:Hide()
   for _, focus in ipairs(focuses) do
@@ -869,8 +1203,10 @@ local function build()
       active = focus
     end
   end
+  lastFocus[areaOf(active)] = active
   buildTabs()
   buildSearchBox()
+  buildSide()
 end
 
 local function render()
@@ -879,8 +1215,10 @@ local function render()
   win:SetRightText(right)
   paintTabs()
   placeSearchBox()
-  local w, h = layout(grid)
-  win:AutoFit(w, h + TAB_H + 6)
+  placeBody(placeSide())
+  win.footer:SetText(active.footer or "")
+  layout(grid)
+  win:UpdateScrollBars()
   ns.AltPanel.Refresh()
   MainWindow.PaintSelected()
 end
@@ -966,6 +1304,7 @@ function MainWindow.Search(text)
   for _, focus in ipairs(focuses) do
     if focus.key == "search" then
       active = focus
+      lastFocus.search = focus
     end
   end
   settings().focus = "search"
