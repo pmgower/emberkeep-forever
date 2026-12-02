@@ -49,8 +49,8 @@ local function close()
   win.frame:Hide()
 end
 
--- An alt in the list: like a row of the main window's list, with the points
--- where the ! goes there.
+-- An alt in the list: like a row of the main window's list, with their
+-- points to spend in gold.
 local function row(i)
   local b = rows[i]
   if not b then
@@ -199,7 +199,7 @@ local function layout(reminder, name, width)
       local b = row(i)
       b.key = o.key
       b.label:SetText(classColored(o.name, o.classFile))
-      b.points:SetText("! " .. o.left)
+      b.points:SetText(GOLD .. o.left .. " to spend|r")
       b:ClearAllPoints()
       b:SetPoint("TOPLEFT", win.content, "TOPLEFT", 0, -y)
       b:SetWidth(width)
