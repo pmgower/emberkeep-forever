@@ -77,8 +77,10 @@ end
 -- Alts Forever (MIT). Returns nil when it can't be read.
 local WELL_RESTED_NODE = 110301
 
--- Several trees are Generic (Skyriding is one), so look in each for the node.
-function Game.WellRestedRank()
+-- Several trees are Generic (Skyriding is one), so the Legacy config is the
+-- one that has the Well Rested node. Returns the config and that node's info,
+-- or nil when the game can't say.
+local function legacyConfig()
   local T = C_Traits
   if not (T and T.GetConfigsByType and T.GetNodeInfo) then
     return nil
@@ -93,13 +95,49 @@ function Game.WellRestedRank()
     if config then
       local ok2, info = pcall(T.GetNodeInfo, config, WELL_RESTED_NODE)
       if ok2 and type(info) == "table" and plain(info.ID) == WELL_RESTED_NODE then
-        -- activeRank is what's committed; currentRank can include points
-        -- placed in the window but not applied.
-        local rank = plain(info.activeRank)
-        if type(rank) ~= "number" then
-          rank = plain(info.currentRank)
-        end
-        return type(rank) == "number" and rank or nil
+        return config, info
+      end
+    end
+  end
+  return nil
+end
+
+function Game.WellRestedRank()
+  local _, info = legacyConfig()
+  if not info then
+    return nil
+  end
+  -- activeRank is what's committed; currentRank can include points
+  -- placed in the window but not applied.
+  local rank = plain(info.activeRank)
+  if type(rank) ~= "number" then
+    rank = plain(info.currentRank)
+  end
+  return type(rank) == "number" and rank or nil
+end
+
+-- This character's Legacy points: left to spend, and spent. The Legacy trees
+-- share one currency; the first tree has none, so it's the first currency any
+-- of them reports (checked in game by Alts Forever's author, 2026-10-12).
+-- Returns nil when it can't be read.
+function Game.LegacyPoints()
+  local T = C_Traits
+  local config = legacyConfig()
+  if not (config and T.GetConfigInfo and T.GetTreeCurrencyInfo) then
+    return nil
+  end
+  local ok, cinfo = pcall(T.GetConfigInfo, config)
+  local trees = ok and type(cinfo) == "table" and cinfo.treeIDs
+  if type(trees) ~= "table" then
+    return nil
+  end
+  for _, tree in ipairs(trees) do
+    local ok2, list = pcall(T.GetTreeCurrencyInfo, config, plain(tree), false)
+    local cur = ok2 and type(list) == "table" and list[1]
+    if type(cur) == "table" then
+      local left, spent = plain(cur.quantity), plain(cur.spent)
+      if type(left) == "number" and type(spent) == "number" then
+        return left, spent
       end
     end
   end
