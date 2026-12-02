@@ -93,3 +93,47 @@ describe("ClassBuffs.CastMacro", function()
     )
   end)
 end)
+
+describe("ClassBuffs.ToAsk", function()
+  local me = unit("player", "Me", "HUNTER", {})
+  local party = {
+    unit("party1", "Frosty", "MAGE", {}),
+    unit("party2", "Holy", "PRIEST", {}),
+    unit("party3", "Tree", "DRUID", {}, { offline = true }),
+  }
+
+  it("asks whoever in the party can give a buff you lack", function()
+    local list = ClassBuffs.ToAsk("HUNTER", me, party, {}, 1000)
+    assert.are.same({
+      { key = "intellect", from = "Frosty", class = "MAGE" },
+      { key = "fortitude", from = "Holy", class = "PRIEST" },
+      { key = "spirit", from = "Holy", class = "PRIEST" },
+    }, list)
+  end)
+
+  it("doesn't ask for a buff you have, or one your own class gives", function()
+    local buffed = unit("player", "Me", "PRIEST", { "Arcane Brilliance" })
+    assert.are.same({}, ClassBuffs.ToAsk("PRIEST", buffed, party, {}, 1000))
+  end)
+
+  it("doesn't ask for mana buffs when you have no mana", function()
+    local warrior = unit("player", "Me", "WARRIOR", {}, { usesMana = false })
+    local list = ClassBuffs.ToAsk("WARRIOR", warrior, party, {}, 1000)
+    assert.are.same({ { key = "fortitude", from = "Holy", class = "PRIEST" } }, list)
+  end)
+
+  it("waits five minutes before asking the same person for the same buff", function()
+    local asked = { ["Frosty:intellect"] = 900 }
+    local list = ClassBuffs.ToAsk("HUNTER", me, { party[1] }, asked, 1000)
+    assert.are.same({}, list)
+    list = ClassBuffs.ToAsk("HUNTER", me, { party[1] }, asked, 1200)
+    assert.are.equal("intellect", list[1].key)
+  end)
+
+  it("asks politely, naming the buff", function()
+    assert.are.equal(
+      "Hi! Could I get Arcane Intellect when you have a moment? Thank you!",
+      ClassBuffs.AskText("intellect")
+    )
+  end)
+end)
