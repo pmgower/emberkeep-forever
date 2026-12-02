@@ -1,7 +1,8 @@
 -- MainWindow: the Emberkeep window. Icon tabs along the top for each area
--- (Roster, Professions, Search), a section list down the left for an area
--- with more than one focus, the active focus's table in the middle and a
--- status line along the bottom. Each focus says which area it's in, what its
+-- (Roster, Character, Professions, Search), a list down the left for an area
+-- that has one (the Roster's focuses, the Character tab's alts), the active
+-- focus's table or the Character view in the middle and a status line along
+-- the bottom. Each focus says which area it's in, what its
 -- columns are and builds its rows from Core, so a new focus is a new entry in
 -- `focuses`, nothing else.
 local _, ns = ...
@@ -17,6 +18,7 @@ local ICONS = "Interface\\Icons\\"
 -- The areas, in tab order. An area's sections are the focuses that name it.
 local AREAS = {
   { key = "roster", title = "Roster", icon = ICONS .. "INV_Misc_Book_09" },
+  { key = "character", title = "Character", icon = ICONS .. "INV_Shirt_White_01" },
   { key = "professions", title = "Professions", icon = ICONS .. "Trade_BlackSmithing" },
   { key = "search", title = "Search", icon = ICONS .. "INV_Misc_Spyglass_03" },
 }
@@ -108,7 +110,7 @@ local focuses = {
     key = "rested",
     title = "Rested",
     area = "roster",
-    footer = "Click an alt to see their gear, bags, bank and mail",
+    footer = "Click an alt to open their character",
     columns = {
       { "", 20 },
       { "Character", 140, grow = 2 },
@@ -154,7 +156,7 @@ local focuses = {
     key = "overview",
     title = "Overview",
     area = "roster",
-    footer = "Click an alt to see their gear, bags, bank and mail",
+    footer = "Click an alt to open their character",
     columns = {
       { "Character", 150, grow = 2 },
       { "Lvl", 34 },
@@ -228,7 +230,10 @@ local focuses = {
         if left and left > 0 then
           waiting = waiting + 1
         end
-        local spent = c.legacySpent and (c.legacySpent .. " of " .. pool) or (DIM .. "-|r")
+        local spent = DIM .. "-|r"
+        if c.legacySpent then
+          spent = pool and (c.legacySpent .. " of " .. pool) or tostring(c.legacySpent)
+        end
         grid[#grid + 1] = {
           key = r.key,
           cells = {
@@ -394,14 +399,23 @@ focuses[#focuses + 1] = {
   end,
 }
 
+-- The Character tab: not a table but CharacterView, beside a list of alts.
+local CHARACTER = { key = "character", title = "Character", area = "character", view = true, columns = {} }
+CHARACTER.build = function()
+  return {}, ""
+end
+focuses[#focuses + 1] = CHARACTER
+
 local win, tabs, cells, stripes, headerLine, hovers, bars = nil, {}, {}, {}, nil, {}, {}
 -- Where the body starts, from the window's left edge.
 local bodyLeft = 10
 local pips = {}
 local PIP, PIP_GAP, PIPS = 7, 2, 5
 local active = focuses[1]
--- The rows on screen, top to bottom, as character keys, and the selected row's mark.
-local keys, selected = {}, nil
+-- The rows on screen, top to bottom, as character keys.
+local keys = {}
+-- The alts in the Character tab's list, top to bottom.
+local altKeys = {}
 
 local function settings()
   return ns.db.settings
@@ -419,7 +433,7 @@ local function tooltip(owner, key)
   GameTooltip:AddLine(who, 0.79, 0.81, 0.84)
   if active.tooltip then
     active.tooltip(c)
-    GameTooltip:AddLine("Click to see gear", 0.56, 0.6, 0.65)
+    GameTooltip:AddLine("Click to open their character", 0.56, 0.6, 0.65)
     if MenuUtil and key ~= ns.Game.CurrentKey() then
       GameTooltip:AddLine("Right-click to remove", 0.56, 0.6, 0.65)
     end
@@ -481,7 +495,7 @@ local function tooltip(owner, key)
   if levelling and key == nextKey and ns.Rest.Project(c.rest, now, c.wellRested).full then
     GameTooltip:AddLine("Rested XP past full is wasted: play " .. shown .. " next.", 0.62, 0.82, 1, true)
   end
-  GameTooltip:AddLine("Click to see gear", 0.56, 0.6, 0.65)
+  GameTooltip:AddLine("Click to open their character", 0.56, 0.6, 0.65)
   if MenuUtil and key ~= ns.Game.CurrentKey() then
     GameTooltip:AddLine("Right-click to remove", 0.56, 0.6, 0.65)
   end
@@ -504,7 +518,7 @@ local function itemTooltip(owner)
       GameTooltip:AddDoubleLine(name, ns.Search.Places(alt), 1, 1, 1, 0.79, 0.81, 0.84)
     end
   elseif owner.key then
-    GameTooltip:AddLine("Click to see it in the alt panel", 0.56, 0.6, 0.65)
+    GameTooltip:AddLine("Click to see it on their character", 0.56, 0.6, 0.65)
   end
   GameTooltip:AddLine("Shift-click to link it", 0.56, 0.6, 0.65)
   GameTooltip:Show()
@@ -597,7 +611,7 @@ local function rowMenu(owner)
   end)
 end
 
--- An invisible button per row for the hover tooltip, the alt panel (left-click)
+-- An invisible button per row for the hover tooltip, their Character tab (left-click)
 -- and the right-click menu; it forwards drags so the window still moves when
 -- grabbed by a row.
 local function hover(r)
@@ -622,12 +636,12 @@ local function hover(r)
         if IsModifiedClick and IsModifiedClick() then
           ns.Items.ModifiedClick(self.link)
         elseif button == "LeftButton" and self.key and ns.db.characters[self.key] then
-          ns.AltPanel.Open(win, self.key, self.tab or nil)
+          MainWindow.ShowCharacter(self.key, self.tab or nil)
         end
       elseif button == "RightButton" then
         rowMenu(self)
       elseif self.key and ns.db.characters[self.key] then
-        ns.AltPanel.Toggle(win, self.key)
+        MainWindow.ShowCharacter(self.key)
       end
     end)
     win:ForwardDrag(b)
@@ -969,11 +983,78 @@ local function rosterSide()
   return entries
 end
 
--- Shows the section list for an area that has one, and returns where the
--- body starts from the window's left edge.
+local WARN_RGB = { 0.88, 0.63, 0.25 }
+
+-- An alt's row tooltip in the Character tab's list: who they are and what's
+-- waiting for them.
+local function altTooltip(self)
+  local c = ns.db.characters[self.key]
+  if not c then
+    return
+  end
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:AddLine(classColored(ns.Roster.DisplayName(c, settings().hideSurnames), c.classFile))
+  local who = string.format("Level %s %s %s", tostring(c.level or "?"), c.race or "", c.class or "")
+  GameTooltip:AddLine(who, 0.79, 0.81, 0.84)
+  for _, reason in ipairs(self.entry.reasons or {}) do
+    GameTooltip:AddLine(reason, WARN_RGB[1], WARN_RGB[2], WARN_RGB[3])
+  end
+  if MenuUtil and self.key ~= ns.Game.CurrentKey() then
+    GameTooltip:AddLine("Right-click to remove", 0.56, 0.6, 0.65)
+  end
+  GameTooltip:Show()
+end
+
+-- The Character tab's list: levelling alts, then max level, each with an
+-- amber ! when something waits for them (Attention).
+local function characterSide()
+  local db, now, max = ns.db, ns.Game.Now(), ns.Game.MaxLevel()
+  local levelling, top = {}, {}
+  for _, c in ipairs(ns.Roster.Characters(db.characters)) do
+    table.insert((c.level or 0) >= max and top or levelling, c)
+  end
+  altKeys = {}
+  local entries = {}
+  local function add(head, group)
+    if #group == 0 then
+      return
+    end
+    entries[#entries + 1] = { head = head }
+    for _, c in ipairs(group) do
+      altKeys[#altKeys + 1] = c.key
+      local reasons = ns.Attention.Reasons(db, db.characters[c.key], now, ns.Legacy, ns.Mail, ns.Format)
+      entries[#entries + 1] = {
+        key = c.key,
+        text = classColored(ns.Roster.DisplayName(c, settings().hideSurnames), c.classFile),
+        badge = #reasons > 0 and "!" or nil,
+        reasons = reasons,
+        note = tostring(c.level or "?"),
+        selected = c.key == ns.CharacterView.Shown(),
+        onClick = function(self, button)
+          if button == "RightButton" then
+            return rowMenu(self)
+          end
+          ns.CharacterView.Select(c.key)
+          MainWindow.Render()
+        end,
+        onEnter = altTooltip,
+      }
+    end
+  end
+  add("Levelling", levelling)
+  add("Max level", top)
+  return entries
+end
+
+-- Shows the list down the left for an area that has one, and returns where
+-- the body starts from the window's left edge.
 local function placeSide()
-  if areaOf(active) == "roster" then
-    MainWindow.SetSide(rosterSide())
+  local area = areaOf(active)
+  if area == "roster" or area == "character" then
+    if area == "character" and not ns.CharacterView.Shown() then
+      ns.CharacterView.Select(ns.Game.CurrentKey())
+    end
+    MainWindow.SetSide(area == "roster" and rosterSide() or characterSide())
     side:Show()
     return ns.Window.PAD + SIDE_W + 8
   end
@@ -1004,30 +1085,12 @@ local function stretchWidth()
   return math.max(0, w - bodyLeft - ns.Window.PAD - 4)
 end
 
--- Marks the row of the alt the panel is showing.
-function MainWindow.PaintSelected()
-  if selected then
-    selected:Hide()
-  end
-  local key = ns.AltPanel.Key()
-  if not (win and key) then
-    return
-  end
-  for _, b in pairs(hovers) do
-    if b:IsShown() and b.key == key then
-      selected = selected or win.content:CreateTexture(nil, "BACKGROUND")
-      local e = ns.Window.Current().edge
-      selected:SetColorTexture(e[1], e[2], e[3], 0.25)
-      selected:ClearAllPoints()
-      selected:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
-      selected:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
-      selected:Show()
-    end
-  end
-end
-
 function MainWindow.Keys()
   return keys
+end
+
+function MainWindow.AltKeys()
+  return altKeys
 end
 
 local function layout(grid)
@@ -1157,7 +1220,7 @@ end
 -- The window opens at this size, big enough for every area, and can be
 -- resized from there. Sizes saved by the old auto-fitting window can be
 -- too small for it, so those start over.
-local SIZE, MIN = { 820, 480 }, { 600, 340 }
+local SIZE, MIN = { 840, 520 }, { 680, 460 }
 
 local function build()
   local store = settings().window
@@ -1179,11 +1242,8 @@ local function build()
         MainWindow.Render()
       end
     end,
-    onMove = function()
-      ns.AltPanel.Dock()
-    end,
     onTheme = function()
-      ns.AltPanel.ApplyTheme()
+      ns.CharacterView.ApplyTheme()
       if tabs[1] then
         paintTabs()
       end
@@ -1215,12 +1275,20 @@ local function render()
   win:SetRightText(right)
   paintTabs()
   placeSearchBox()
-  placeBody(placeSide())
-  win.footer:SetText(active.footer or "")
+  local left = placeSide()
+  placeBody(left)
   layout(grid)
+  if active.view then
+    -- The empty table above leaves nothing to scroll, so its bars hide.
+    win.scroll:Hide()
+    ns.CharacterView.Show(win, left, BODY_TOP, FOOT_H + 4)
+    win.footer:SetText(ns.CharacterView.Footer())
+  else
+    ns.CharacterView.Hide()
+    win.scroll:Show()
+    win.footer:SetText(active.footer or "")
+  end
   win:UpdateScrollBars()
-  ns.AltPanel.Refresh()
-  MainWindow.PaintSelected()
 end
 
 -- Resizing calls back into Render while it lays out; the flag stops that
@@ -1279,21 +1347,32 @@ function MainWindow.Toggle()
   end
 end
 
--- Opens the window with the alt panel on one character. If the panel is
--- already open, closes the window instead.
+-- Opens the window on the Character tab showing one alt, and on one of
+-- the lists beside their gear ("bags", "bank", "mail") if given.
+function MainWindow.ShowCharacter(key, tab)
+  if not (key and ns.db.characters[key]) then
+    return
+  end
+  if not win then
+    build()
+  end
+  ns.CharacterView.Select(key, tab)
+  setFocus(CHARACTER)
+  if not win.frame:IsShown() then
+    win.frame:Show()
+  end
+end
+
+-- The game's Character window button: opens the Character tab on this alt,
+-- or closes the window when it's already showing them.
 function MainWindow.ShowAlt(key)
   if not (key and ns.db.characters[key]) then
     return
   end
-  if MainWindow.IsShown() and ns.AltPanel.Key() then
+  if MainWindow.IsShown() and ns.CharacterView.Key() == key then
     return MainWindow.Toggle()
   end
-  if not MainWindow.IsShown() then
-    MainWindow.Toggle()
-  end
-  if ns.AltPanel.Key() ~= key then
-    ns.AltPanel.Toggle(win, key)
-  end
+  MainWindow.ShowCharacter(key)
 end
 
 -- Opens the window on the Search tab with this text in the box (/emberkeep search).

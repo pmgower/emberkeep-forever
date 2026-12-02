@@ -96,9 +96,9 @@ describe("Gear.View", function()
     assert.are.equal(15, view.empty)
   end)
 
-  it("places every slot once in the two columns", function()
+  it("places every slot once on the paper doll", function()
     local seen = {}
-    for _, side in ipairs({ Gear.LEFT, Gear.RIGHT }) do
+    for _, side in ipairs({ Gear.LEFT, Gear.RIGHT, Gear.BOTTOM }) do
       for _, id in ipairs(side) do
         assert.is_nil(seen[id])
         seen[id] = true
@@ -128,5 +128,18 @@ describe("Gear.Step", function()
   it("starts at the top when the key isn't listed, and copes with no rows", function()
     assert.are.equal("a", Gear.Step({ "a" }, "gone", 1))
     assert.is_nil(Gear.Step({}, "gone", 1))
+  end)
+
+  it("averages the item levels it knows, rounded", function()
+    local view = {
+      slots = {
+        [1] = { link = "a", itemLevel = 20 },
+        [2] = { link = "b", itemLevel = 25 },
+        [3] = { link = "c" }, -- not loaded yet
+        [5] = {}, -- empty
+      },
+    }
+    assert.are.equal(23, Gear.AverageLevel(view))
+    assert.is_nil(Gear.AverageLevel({ slots = { [1] = {} } }))
   end)
 end)

@@ -9,6 +9,8 @@
 - Right-click a button to unlock the row, drag it where you like (Ctrl + mouse wheel resizes it), then right-click to lock it. It hides in combat, the XP buttons only show below max level, and each button can be turned off in the options (or all of them with /emberkeep buffs)
 - A new window layout: icon tabs along the top (Roster, Professions, Search), the Roster's focuses listed down the left, a status line along the bottom and an options button beside the tabs. The window now opens at one size for every tab and can still be resized
 - Roster: a Legacy focus lists each alt's points to spend and spent, marked with ! while any alt has points
+- Character tab: replaces the panel that docked beside the window. Your alts are listed down the left, with an amber ! when mail is about to expire or Legacy points are waiting. Their gear sits on a paper doll like the game's character sheet, coloured by quality with item level on each slot and an amber corner on gear they've outgrown, around a crest in their class color. Under it: rested, item level, gold, Legacy points, played and where they are. Bags, Bank and Mail are a list beside it, and the status line says when each was last saved
+- Clicking an alt anywhere (a Roster row, a search result, the button on the game's Character window) opens their Character tab
 
 ## 0.5.1
 

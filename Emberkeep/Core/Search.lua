@@ -345,7 +345,7 @@ function Search.Places(alt)
   return table.concat(parts, ", ")
 end
 
--- Where to look for it in the alt panel: the tab with the most of it.
+-- Where to look for it on the Character tab: the tab with the most of it.
 function Search.Tab(alt)
   local best, most = "bags", -1
   for _, place in ipairs(Search.PLACES) do

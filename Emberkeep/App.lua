@@ -285,7 +285,7 @@ local function readInto(field, reading, tries, queue)
     return
   end
   if ns.Bags.Observe(c, reading, ns.Game.Now(), field) then
-    ns.AltPanel.RefreshIfShowing(key)
+    ns.CharacterView.RefreshIfShowing(key)
   end
   if reading and reading.missing and tries > 0 then
     queue(RETRY_SECONDS, tries - 1)
@@ -315,7 +315,7 @@ local queueMail = readQueue(function(tries, queue)
   end
   local reading = ns.Items.Inbox()
   if ns.Mail.Observe(c, reading, ns.Game.Now()) then
-    ns.AltPanel.RefreshIfShowing(key)
+    ns.CharacterView.RefreshIfShowing(key)
     ns.MainWindow.RefreshIfShown()
   end
   if reading and reading.missing and tries > 0 then
@@ -395,7 +395,7 @@ local function mailSent()
   sent.mail.from = ns.Roster.DisplayName(me, ns.db.settings.hideSurnames)
   sent.mail.fromName = me.name
   if ns.Mail.Sent(ns.db.characters[sent.key], sent.mail, ns.Game.Now()) then
-    ns.AltPanel.RefreshIfShowing(sent.key)
+    ns.CharacterView.RefreshIfShowing(sent.key)
     ns.MainWindow.RefreshIfShown()
   end
 end
