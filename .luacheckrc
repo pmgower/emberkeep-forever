@@ -29,7 +29,8 @@ read_globals = {
   -- Location column
   "GetSubZoneText",
   -- Gear
-  "C_Item", "GetInventoryItemID", "GetInventoryItemLink", "HandleModifiedItemClick", "IsModifiedClick",
+  "C_Item", "GetInventoryItemID", "GetInventoryItemLink",
+  "GetInventorySlotInfo", "HandleModifiedItemClick", "IsModifiedClick",
   "ITEM_QUALITY_COLORS",
   -- Professions
   "GetProfessions", "GetProfessionInfo", "strlenutf8",

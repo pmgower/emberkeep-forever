@@ -28,9 +28,11 @@ Gear.SLOTS = {
   { id = 18, label = "Ranged" },
 }
 
--- The character panel's two sides, as slot ids.
-Gear.LEFT = { 1, 2, 3, 15, 5, 9, 16, 17, 18 }
-Gear.RIGHT = { 10, 6, 7, 8, 11, 12, 13, 14 }
+-- The paper doll: two columns of seven around the character, and the
+-- weapons in a row beneath, as slot ids.
+Gear.LEFT = { 1, 2, 3, 15, 5, 9, 10 }
+Gear.RIGHT = { 6, 7, 8, 11, 12, 13, 14 }
+Gear.BOTTOM = { 16, 17, 18 }
 
 local MAIN_HAND, OFF_HAND = 16, 17
 
@@ -118,6 +120,21 @@ function Gear.Summary(view)
     text = text .. ", " .. view.outleveled .. " outleveled"
   end
   return text
+end
+
+-- The average item level of what's worn, rounded, or nil when no item's
+-- level is known yet.
+function Gear.AverageLevel(view)
+  local sum, n = 0, 0
+  for _, row in pairs(view.slots) do
+    if row.link and (row.itemLevel or 0) > 0 then
+      sum, n = sum + row.itemLevel, n + 1
+    end
+  end
+  if n == 0 then
+    return nil
+  end
+  return math.floor(sum / n + 0.5)
 end
 
 -- The key `step` places after `key` in a list of keys, wrapping round. The

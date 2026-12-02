@@ -31,6 +31,7 @@ Core\Bags.lua
 Core\Mail.lua
 Core\Professions.lua
 Core\Legacy.lua
+Core\Attention.lua
 Core\XpBuffs.lua
 Core\ClassBuffs.lua
 Adapters\Game.lua
@@ -39,7 +40,7 @@ Adapters\Group.lua
 App.lua
 UI\Window.lua
 UI\MainWindow.lua
-UI\AltPanel.lua
+UI\CharacterView.lua
 UI\CharacterButton.lua
 UI\FeedbackWindow.lua
 UI\LegacyPopup.lua

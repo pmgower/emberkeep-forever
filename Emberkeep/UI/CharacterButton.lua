@@ -1,5 +1,5 @@
 -- CharacterButton: a small Emberkeep button on the game's own Character window
--- that opens the alt panel. Skipped quietly if the client has no such window.
+-- that opens the Character tab. Skipped quietly if the client has no such window.
 local _, ns = ...
 local CharacterButton = {}
 ns.CharacterButton = CharacterButton

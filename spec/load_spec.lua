@@ -734,7 +734,7 @@ describe("the addon in a stand-in client", function()
     assert.is_nil(EmberkeepDB.characters["Quill-Nightfall"])
   end)
 
-  describe("the alt panel", function()
+  describe("the Character tab", function()
     after_each(function()
       _G.C_Timer, _G.C_Bank = nil, nil
       if _G.Enum then
@@ -787,35 +787,54 @@ describe("the addon in a stand-in client", function()
       assert.are.equal(saved, EmberkeepDB.characters["Brakka-Nightfall"].gear.slots[1])
     end)
 
-    it("opens on a clicked row with its gear, and closes on a second click", function()
+    -- The doll's slot holding an item, by part of its link.
+    local function slot(name)
+      for _, f in ipairs(wow.frames) do
+        if rawget(f, "link") and rawget(f, "flag") and tostring(f.link):find(name, 1, true) then
+          return f
+        end
+      end
+    end
+
+    it("opens the Character tab on a clicked row, with its gear on the doll", function()
       click("Brakka-Nightfall")
-      assert.are.equal("Brakka-Nightfall", ns.AltPanel.Key())
-      assert.is_true(ns.AltPanel.IsShown())
-      assert.is_true(drawn("Old Cap"))
+      assert.are.equal("character", EmberkeepDB.settings.focus)
+      assert.are.equal("Brakka-Nightfall", ns.CharacterView.Key())
+      assert.is_true(ns.CharacterView.IsShown())
+      assert.truthy(slot("Old Cap"), "the cap is on the doll")
+      assert.is_true(slot("Old Cap").flag._shown, "marked as outleveled")
       assert.is_true(drawn("16 empty slots, 1 outleveled"))
-      click("Brakka-Nightfall")
-      assert.is_nil(ns.AltPanel.Key())
-      assert.is_false(ns.AltPanel.IsShown())
+      SlashCmdList.EMBERKEEP("")
+      assert.is_nil(ns.CharacterView.Key())
+      assert.is_false(ns.CharacterView.IsShown())
     end)
 
     it("steps through the alts in row order, and says when no gear is saved", function()
       click("Brakka-Nightfall")
-      ns.AltPanel.Step(1)
-      assert.are.equal("Quill-Nightfall", ns.AltPanel.Key())
+      ns.CharacterView.Step(1)
+      assert.are.equal("Quill-Nightfall", ns.CharacterView.Key())
       assert.is_true(drawn("No gear saved yet"))
-      ns.AltPanel.Step(1)
-      assert.are.equal("Brakka-Nightfall", ns.AltPanel.Key())
+      ns.CharacterView.Step(1)
+      assert.are.equal("Brakka-Nightfall", ns.CharacterView.Key())
     end)
 
-    it("switches to a list and remembers it", function()
+    it("lists the alts down the left, and shows the one clicked", function()
+      EmberkeepDB.legacyPool = 16
+      EmberkeepDB.characters["Quill-Nightfall"].legacySpent = 13
       click("Brakka-Nightfall")
+      local quill
       for _, f in ipairs(wow.frames) do
-        if rawget(f, "label") and f.label._text == "List" then
-          f._scripts.OnClick(f)
+        if rawget(f, "entry") and f._shown and f.key == "Quill-Nightfall" then
+          quill = f
         end
       end
-      assert.is_true(EmberkeepDB.settings.gearList)
-      assert.is_true(drawn("Two columns"))
+      assert.truthy(quill, "Quill is in the list")
+      assert.are.equal("!", quill.badge._text, "Legacy points to spend")
+      quill._scripts.OnEnter(quill)
+      local tip = table.concat(GameTooltip._lines or {}, " | ")
+      assert.truthy(tip:find("3 Legacy points to spend", 1, true), tip)
+      quill._scripts.OnClick(quill, "LeftButton")
+      assert.are.equal("Quill-Nightfall", ns.CharacterView.Key())
     end)
 
     it("links an item on shift-click, and does nothing on a plain click", function()
@@ -831,20 +850,19 @@ describe("the addon in a stand-in client", function()
       assert.are.equal(1, #wow.linked)
     end)
 
-    it("closes when the alt it shows is removed", function()
+    it("goes back to the character you're on when the alt it shows is removed", function()
       click("Quill-Nightfall")
       ns.CharactersPage.Remove("Quill-Nightfall")
-      assert.is_nil(ns.AltPanel.Key())
-      assert.is_false(ns.AltPanel.IsShown())
+      assert.are.equal("Brakka-Nightfall", ns.CharacterView.Key())
     end)
 
     it("redraws when an item loads, but not when a load fails", function()
       click("Brakka-Nightfall")
       state.worn[1].level = 33
       wow.fire("GET_ITEM_INFO_RECEIVED", 10, false)
-      assert.is_false(drawn("Head  33"))
+      assert.are_not.equal(33, slot("Old Cap").level._text)
       wow.fire("GET_ITEM_INFO_RECEIVED", 10, true)
-      assert.is_true(drawn("Head  33"))
+      assert.are.equal(33, slot("Old Cap").level._text)
     end)
 
     it("opens from a button on the game's Character window, and closes from it", function()
@@ -871,7 +889,7 @@ describe("the addon in a stand-in client", function()
       made[1]._scripts.OnEnter(made[1])
       made[1]._scripts.OnClick(made[1])
       assert.is_true(ns.MainWindow.IsShown())
-      assert.are.equal("Brakka-Nightfall", ns.AltPanel.Key())
+      assert.are.equal("Brakka-Nightfall", ns.CharacterView.Key())
       made[1]._scripts.OnClick(made[1])
       assert.is_false(ns.MainWindow.IsShown())
     end)
@@ -899,10 +917,10 @@ describe("the addon in a stand-in client", function()
       end
       assert.is_true(drawn("187"))
       assert.are.equal(2, shownLinks(), "the quiver's arrows are listed, its slots aren't counted")
-      ns.AltPanel.Step(1)
+      ns.CharacterView.Step(1)
       assert.is_true(drawn("No bags saved yet"))
       assert.are.equal(0, shownLinks())
-      ns.AltPanel.Step(1)
+      ns.CharacterView.Step(1)
       state.bag[2] = { id = 51, name = "Wool", count = 4 }
       wow.fire("BAG_UPDATE_DELAYED")
       assert.is_true(drawn("14 of 16 slots free"), "the open panel follows the bags")
@@ -932,7 +950,7 @@ describe("the addon in a stand-in client", function()
       end
       assert.is_true(drawn("26 of 28 slots free"))
       assert.is_true(drawn("19"))
-      ns.AltPanel.Step(1)
+      ns.CharacterView.Step(1)
       assert.is_true(drawn("No bank saved yet"))
       assert.is_true(drawn("Open the bank once on them to save it."))
     end)
@@ -1157,7 +1175,7 @@ describe("the addon in a stand-in client", function()
       assert.truthy(tip:find("Linen Cloth", 1, true), tip)
       assert.truthy(tip:find("x20", 1, true), tip)
       assert.truthy(tip:find("then it's deleted", 1, true), tip)
-      ns.AltPanel.Step(1)
+      ns.CharacterView.Step(1)
       assert.is_true(drawn("No mail saved yet"))
     end)
 
@@ -1272,9 +1290,9 @@ describe("the addon in a stand-in client", function()
       assert.are.equal(1, #EmberkeepDB.characters["Quill-Elsewhere"].mail.sent)
     end)
 
-    it("shows at most 14 mails on the Mail tab, with how many more", function()
+    it("shows at most 30 mails on the Mail tab, with how many more", function()
       state.inbox = {}
-      for i = 1, 20 do
+      for i = 1, 36 do
         state.inbox[i] = { sender = "Gamon", subject = "Loan " .. i, days = i, money = 100 }
       end
       wow.fire("MAIL_SHOW")
@@ -1293,7 +1311,7 @@ describe("the addon in a stand-in client", function()
           rows = rows + 1
         end
       end
-      assert.are.equal(14, rows)
+      assert.are.equal(30, rows)
     end)
 
     it("warns at login about mail that's about to expire, unless that's turned off", function()
@@ -1593,9 +1611,9 @@ describe("the addon in a stand-in client", function()
       assert.are.equal(lines, #DEFAULT_CHAT_FRAME.lines, "nothing printed")
       local quill = row("Quill-Nightfall")
       quill._scripts.OnEnter(quill)
-      assert.truthy(table.concat(GameTooltip._lines or {}, " "):find("alt panel", 1, true))
+      assert.truthy(table.concat(GameTooltip._lines or {}, " "):find("on their character", 1, true))
       quill._scripts.OnClick(quill, "LeftButton")
-      assert.are.equal("Quill-Nightfall", ns.AltPanel.Key())
+      assert.are.equal("Quill-Nightfall", ns.CharacterView.Key())
       assert.are.equal("bank", EmberkeepDB.settings.panelTab, "opens where the item is")
     end)
 
