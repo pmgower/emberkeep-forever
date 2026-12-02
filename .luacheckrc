@@ -42,7 +42,9 @@ read_globals = {
   -- Bank
   "BANK_CONTAINER", "NUM_BAG_SLOTS", "NUM_BANKBAGSLOTS", "C_Bank",
   -- Sleeping bag rest
-  "C_UnitAuras", "UnitBuff", "GetTime", "InCombatLockdown", "UnitIsDeadOrGhost",
+  "C_UnitAuras", "UnitBuff", "GetTime", "InCombatLockdown",
+  -- Buff buttons
+  "UnitIsDeadOrGhost", "C_TooltipInfo",
   -- Button on the Character window
   "CharacterFrame",
 }
