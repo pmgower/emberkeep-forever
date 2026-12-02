@@ -42,9 +42,16 @@ local RANK_DELAY = 3
 -- out), when readings can come back empty.
 local leaving = true
 
+-- The Legacy trees: this character's Well Rested rank and Legacy points.
+local function observeLegacy(c)
+  local rank = ns.Rest.ObserveRank(c, ns.Game.WellRestedRank())
+  local points = ns.Legacy.Observe(ns.db, c, ns.Game.LegacyPoints())
+  return rank or points
+end
+
 local function readRank()
   local c = not leaving and ns.db.characters[ns.Game.CurrentKey() or ""]
-  if c and ns.Rest.ObserveRank(c, ns.Game.WellRestedRank()) then
+  if c and observeLegacy(c) then
     ns.MainWindow.RefreshIfShown()
   end
 end
@@ -100,7 +107,7 @@ local function observe(event, arg1)
     C_Timer.After(RANK_DELAY, readRank)
     C_Timer.After(RANK_DELAY, settle)
   elseif key and event == "TRAIT_CONFIG_UPDATED" then
-    ns.Rest.ObserveRank(ns.db.characters[key], ns.Game.WellRestedRank())
+    observeLegacy(ns.db.characters[key])
   end
   -- Not on level-up (XP to level can still be the old level's) or logout
   -- (reads can come back empty); the readings just before are good.
@@ -153,6 +160,8 @@ if frame.RegisterUnitEvent then
 end
 frame:RegisterEvent("PLAYER_REGEN_ENABLED") -- combat ended: read auras that changed during it
 frame:RegisterEvent("TRAIT_CONFIG_UPDATED")
+-- Should fire when a Legacy point is earned or spent (not yet seen in game).
+frame:RegisterEvent("TRAIT_TREE_CURRENCY_INFO_UPDATED")
 frame:RegisterEvent("TIME_PLAYED_MSG")
 frame:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 frame:RegisterEvent("BAG_UPDATE_DELAYED")
@@ -557,6 +566,8 @@ local function handle(event, arg1)
     return bankEvent(event, arg1)
   elseif event == "SKILL_LINES_CHANGED" then
     return skillsChanged()
+  elseif event == "TRAIT_TREE_CURRENCY_INFO_UPDATED" then
+    return readRank()
   elseif event == "PLAYER_LEAVING_WORLD" then
     leaving, settled, bankOpen, mailOpen = true, false, false, false
     return
