@@ -47,6 +47,8 @@ function Game.Sighting()
     class = plain(class),
     classFile = plain(classFile),
     race = plain(UnitRace("player")),
+    raceId = plain(select(3, UnitRace("player"))),
+    sex = plain(UnitSex and UnitSex("player")),
     faction = plain(UnitFactionGroup("player")),
     level = plain(UnitLevel("player")),
     money = plain(GetMoney()),

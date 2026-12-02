@@ -223,7 +223,10 @@ function W.install(state)
     return "Warrior", "WARRIOR"
   end
   _G.UnitRace = function()
-    return "Orc", "Orc" -- localized name, then the race token
+    return "Orc", "Orc", 2 -- localized name, the race token, then the race id
+  end
+  _G.UnitSex = function()
+    return 2
   end
   _G.UnitFactionGroup = function()
     return "Horde"

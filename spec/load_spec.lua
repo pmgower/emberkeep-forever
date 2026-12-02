@@ -850,6 +850,55 @@ describe("the addon in a stand-in client", function()
       assert.are.equal(1, #wow.linked)
     end)
 
+    it(
+      "shows the real model of the character you're on, and a dressed one or the crest for others",
+      function()
+        local function kind(k)
+          for _, f in ipairs(wow.frames) do
+            if f._kind == k then
+              return f
+            end
+          end
+        end
+        local function crest()
+          for _, f in ipairs(wow.frames) do
+            if rawget(f, "race") and rawget(f, "icon") then
+              return f
+            end
+          end
+        end
+        click("Brakka-Nightfall")
+        assert.is_true(kind("PlayerModel")._shown, "the real model")
+        assert.is_false(crest()._shown)
+        assert.are.equal(2, EmberkeepDB.characters["Brakka-Nightfall"].raceId, "race id saved at login")
+        assert.are.equal(2, EmberkeepDB.characters["Brakka-Nightfall"].sex)
+
+        ns.CharacterView.Step(1) -- Quill, never seen since race and sex were saved
+        assert.is_true(crest()._shown)
+        assert.is_true(drawn("to show their model"))
+
+        local quill = EmberkeepDB.characters["Quill-Nightfall"]
+        quill.raceId, quill.sex = 4, 3
+        ns.MainWindow.Render()
+        assert.is_true(kind("DressUpModel")._shown, "a model of their race and sex")
+        assert.is_false(kind("PlayerModel")._shown)
+        assert.is_false(crest()._shown)
+
+        EmberkeepDB.settings.characterModels = false
+        ns.MainWindow.Render()
+        assert.is_true(crest()._shown, "the crest when models are off")
+        assert.is_false(drawn("to show their model"))
+
+        EmberkeepDB.settings.characterModels = true
+        quill.raceId = 5 -- a new look to build
+        rawset(kind("DressUpModel"), "SetCustomRace", function()
+          error("not on this client")
+        end)
+        ns.MainWindow.Render()
+        assert.is_true(crest()._shown, "the crest when the client refuses")
+      end
+    )
+
     it("goes back to the character you're on when the alt it shows is removed", function()
       click("Quill-Nightfall")
       ns.CharactersPage.Remove("Quill-Nightfall")

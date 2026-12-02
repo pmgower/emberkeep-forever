@@ -47,6 +47,12 @@ local CHECKBOXES = {
       .. " and lists your other alts that have points too.",
   },
   {
+    "characterModels",
+    "Show alts' models",
+    "On the Character tab, show each alt as a 3D model wearing their saved gear. Alts you aren't logged in on"
+      .. " get their race's default face and hair. Turn off to show the Emberkeep crest instead.",
+  },
+  {
     "buffButtons",
     "Buff buttons",
     "A row of buttons for buffs you're missing. Click one to get the buff back."

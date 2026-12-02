@@ -1,6 +1,6 @@
 -- CharacterView: the Character tab. One alt up close: their gear on a
--- paper doll around a crest (later their model), their key numbers under
--- it, and their bags, bank or mail in a list beside it. MainWindow lists the
+-- paper doll around their model (or the Emberkeep crest), their key numbers
+-- under it, and their bags, bank or mail in a list beside it. MainWindow lists the
 -- alts down the left and places this view in the window's body.
 local _, ns = ...
 local CharacterView = {}
@@ -171,6 +171,36 @@ local function placeSlot(id, x, y)
   b:Show()
 end
 
+-- Left-drag on a model turns it.
+local function turn(self)
+  local x = GetCursorPosition()
+  self.facing = (self.facing or 0) + (x - (self.turnedAt or x)) * 0.02
+  self.turnedAt = x
+  pcall(self.SetFacing, self, self.facing)
+end
+
+-- A model frame filling the space between the slot columns, or nil if this
+-- client can't make one.
+local function modelFrame(kind)
+  local ok, m = pcall(CreateFrame, kind, nil, doll.stage)
+  if not (ok and m) then
+    return nil
+  end
+  m:SetAllPoints(doll.stage)
+  m:EnableMouse(true)
+  m:SetScript("OnMouseDown", function(self, button)
+    if button == "LeftButton" then
+      self.turnedAt = GetCursorPosition()
+      self:SetScript("OnUpdate", turn)
+    end
+  end)
+  m:SetScript("OnMouseUp", function(self)
+    self:SetScript("OnUpdate", nil)
+  end)
+  m:Hide()
+  return m
+end
+
 local function build(window)
   win = window
   view = CreateFrame("Frame", "EmberkeepCharacterView", win.frame)
@@ -197,7 +227,8 @@ local function build(window)
   doll.summary:SetWidth(DOLL_W - 12)
   doll.summary:SetWordWrap(false)
 
-  -- Between the two columns: the crest (the model, once it works).
+  -- Between the two columns: the alt's model, or the crest when there's no
+  -- model to show.
   local stageW = DOLL_W - 2 * (EDGE + SLOT + 6)
   doll.stage = CreateFrame("Frame", nil, doll)
   doll.stage:SetPoint("TOPLEFT", doll, "TOPLEFT", EDGE + SLOT + 6, -NAME_H)
@@ -216,9 +247,12 @@ local function build(window)
   doll.crest.icon:SetSize(72, 72)
   doll.crest.icon:SetPoint("CENTER")
   doll.crest.icon:SetTexture(MEDIA .. "emberkeep")
-  doll.crest.race = doll.stage:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  doll.crest.race = doll.crest:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   doll.crest.race:SetPoint("TOP", doll.crest, "BOTTOM", 0, -8)
   doll.crest.race:SetWidth(stageW)
+  doll.crest.race:SetSpacing(3)
+  doll.live = modelFrame("PlayerModel")
+  doll.dressed = modelFrame("DressUpModel")
 
   for i, id in ipairs(ns.Gear.LEFT) do
     placeSlot(id, EDGE, -NAME_H - (i - 1) * (SLOT + SLOT_GAP))
@@ -525,6 +559,94 @@ local function statsText(c, key, gearView)
   return table.concat(first, "    ") .. "\n" .. table.concat(second, "    ")
 end
 
+-- What the alt wears, as one string, so a model is only dressed again when
+-- it changes.
+local function gearSignature(gearView)
+  local links = {}
+  for _, slot in ipairs(ns.Gear.SLOTS) do
+    local row = gearView and gearView.slots[slot.id]
+    links[#links + 1] = row and row.link or ""
+  end
+  return table.concat(links, ";")
+end
+
+-- Puts the saved gear on the dressed model. It loads the race's body a
+-- moment after SetCustomRace, so this runs again shortly after.
+local function dress(m, gearView)
+  m:Undress()
+  for _, slot in ipairs(ns.Gear.SLOTS) do
+    local row = gearView and gearView.slots[slot.id]
+    if row and row.link then
+      m:TryOn(row.link)
+    end
+  end
+end
+
+-- Shows the alt's model and returns true, or returns false for the crest:
+-- models turned off, an alt not seen since race and sex were saved, or a
+-- client that refuses. The character you're on is the real one; the rest
+-- are their race and sex in their saved gear, with the default look.
+local function paintModel(c, key, gearView)
+  local live, dressed = doll.live, doll.dressed
+  if not settings().characterModels then
+    return false
+  end
+  local look = tostring(c.raceId) .. "|" .. tostring(c.sex)
+  local signature = key .. "|" .. look .. "|" .. gearSignature(gearView)
+  if key == ns.Game.CurrentKey() and live then
+    if live.shown == signature or pcall(live.SetUnit, live, "player") then
+      live.shown = signature
+      if dressed then
+        dressed:Hide()
+      end
+      live:Show()
+      return true
+    end
+  end
+  if not (dressed and c.raceId and c.sex) then
+    return false
+  end
+  if dressed.shown ~= signature then
+    local ok = pcall(function()
+      dressed:SetCustomRace(c.raceId, c.sex - 2)
+      dress(dressed, gearView)
+    end)
+    if not ok then
+      return false
+    end
+    dressed.shown = signature
+    if C_Timer and C_Timer.After then
+      C_Timer.After(0.3, function()
+        if dressed.shown == signature then
+          pcall(dress, dressed, gearView)
+        end
+      end)
+    end
+  end
+  if live then
+    live:Hide()
+  end
+  dressed:Show()
+  return true
+end
+
+local function paintCrest(c, modelShown)
+  if modelShown then
+    return doll.crest:Hide()
+  end
+  local hint = ""
+  if settings().characterModels and not (c.raceId and c.sex) then
+    hint = DIM .. "Log in on them once\nto show their model|r"
+  end
+  doll.crest.race:SetText(hint)
+  doll.crest:Show()
+  for _, m in ipairs({ doll.live or false, doll.dressed or false }) do
+    if m then
+      m:Hide()
+    end
+  end
+end
+
 local function paintDoll(c)
   local r, g, b = classRgb(c.classFile)
   doll.tint:SetColorTexture(r, g, b, 0.07)
@@ -533,9 +655,10 @@ local function paintDoll(c)
     doll.crest:SetBackdropBorderColor(r, g, b, 1)
   end
   local shown = ns.Roster.DisplayName(c, settings().hideSurnames)
-  doll.name:SetText(classColored(shown, c.classFile) .. DIM .. "  Level " .. tostring(c.level or "?") .. "|r")
-  doll.crest.race:SetText(DIM .. ((c.race or "") .. " " .. (c.class or "")) .. "|r")
+  local who = string.format("  Level %s %s %s", tostring(c.level or "?"), c.race or "", c.class or "")
+  doll.name:SetText(classColored(shown, c.classFile) .. DIM .. who .. "|r")
   local gearView = ns.Gear.View(c, ns.Items.Info)
+  paintCrest(c, paintModel(c, shownKey, gearView))
   if gearView then
     doll.summary:SetText(ns.Gear.Summary(gearView))
   else
