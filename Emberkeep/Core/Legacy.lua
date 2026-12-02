@@ -48,4 +48,38 @@ function Legacy.Pool(db)
   return type(db.legacyPool) == "number" and db.legacyPool or nil
 end
 
+-- What the login popup says, or nil when the character you're on has no
+-- points to spend (then there's nothing to do here, so no popup).
+-- Returns { left = this character's points, others = { { key, name, left } }
+-- for every other alt with points to spend (with classFile), most first,
+-- then by name }.
+-- deps: Roster (for Characters and DisplayName); opts.hideSurnames.
+function Legacy.Reminder(db, currentKey, deps, opts)
+  local me = db.characters[currentKey]
+  local left = Legacy.Left(db, me)
+  if not (left and left > 0) then
+    return nil
+  end
+  local others = {}
+  for _, c in ipairs(deps.Roster.Characters(db.characters)) do
+    local n = Legacy.Left(db, c)
+    if c.key ~= currentKey and n and n > 0 then
+      local name = deps.Roster.DisplayName(c, opts and opts.hideSurnames)
+      others[#others + 1] = { key = c.key, name = name, classFile = c.classFile, left = n }
+    end
+  end
+  table.sort(others, function(a, b)
+    if a.left ~= b.left then
+      return a.left > b.left
+    end
+    return a.name < b.name
+  end)
+  return { left = left, others = others }
+end
+
+-- "3 Legacy points" / "1 Legacy point".
+function Legacy.Points(n)
+  return n .. (n == 1 and " Legacy point" or " Legacy points")
+end
+
 return Legacy

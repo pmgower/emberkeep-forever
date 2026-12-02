@@ -47,3 +47,41 @@ describe("Legacy", function()
     assert.is_nil(Legacy.Left({}, { legacySpent = 3 }))
   end)
 end)
+
+describe("Legacy.Reminder", function()
+  local Roster = dofile("Emberkeep/Core/Roster.lua")
+
+  local function db()
+    local d = { characters = {} }
+    local function alt(name, spent)
+      d.characters[name .. "-R"] = { name = name, realm = "R", level = 20, legacySpent = spent }
+    end
+    d.legacyPool = 16
+    alt("Me", 13)
+    alt("Quill", 15)
+    alt("Brakka", 10)
+    alt("Saelra", 16)
+    alt("Unread", nil)
+    return d
+  end
+
+  it("lists the other alts with points to spend, most first", function()
+    local r = Legacy.Reminder(db(), "Me-R", { Roster = Roster })
+    assert.are.equal(3, r.left)
+    assert.are.equal(2, #r.others)
+    assert.are.equal("Brakka", r.others[1].name)
+    assert.are.equal(6, r.others[1].left)
+    assert.are.equal("Quill", r.others[2].name)
+  end)
+
+  it("says nothing when the character you're on has none to spend", function()
+    assert.is_nil(Legacy.Reminder(db(), "Saelra-R", { Roster = Roster }))
+    assert.is_nil(Legacy.Reminder(db(), "Unread-R", { Roster = Roster }))
+    assert.is_nil(Legacy.Reminder(db(), "Nobody-R", { Roster = Roster }))
+  end)
+
+  it("counts points in words", function()
+    assert.are.equal("1 Legacy point", Legacy.Points(1))
+    assert.are.equal("3 Legacy points", Legacy.Points(3))
+  end)
+end)
