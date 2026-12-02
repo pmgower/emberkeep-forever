@@ -1451,4 +1451,63 @@ describe("the addon in a stand-in client", function()
       assert.is_true(drawn("Where: bags, bank, mailbox, equipped"))
     end)
   end)
+
+  describe("Legacy points", function()
+    -- The Legacy trees as Forever has them: a Generic config holding Well
+    -- Rested, the first tree with no currency, the others sharing one.
+    before_each(function()
+      _G.Enum = { TraitConfigType = { Generic = 3 } }
+      _G.C_Traits = {
+        GetConfigsByType = function()
+          return { 7 }
+        end,
+        GetNodeInfo = function(_, node)
+          return { ID = node, activeRank = 2 }
+        end,
+        GetConfigInfo = function()
+          return { treeIDs = { 1118, 1119 } }
+        end,
+        GetTreeCurrencyInfo = function(_, tree)
+          if tree == 1118 then
+            return {}
+          end
+          return { { quantity = 3, spent = 13 } }
+        end,
+      }
+      EmberkeepDB.characters["Quill-Nightfall"] =
+        { name = "Quill", realm = "Nightfall", level = 18, classFile = "ROGUE", legacySpent = 11 }
+      wow.fire("TRAIT_CONFIG_UPDATED")
+    end)
+
+    after_each(function()
+      _G.C_Traits, _G.Enum = nil, nil
+    end)
+
+    local function drawn(text)
+      for _, f in ipairs(wow.frames) do
+        if f._shown and f._text == text then
+          return true
+        end
+      end
+      return false
+    end
+
+    it("reads the points and shows what each alt has left on Overview", function()
+      local c = EmberkeepDB.characters["Brakka-Nightfall"]
+      assert.are.equal(13, c.legacySpent)
+      assert.are.equal(16, EmberkeepDB.legacyPool)
+      assert.are.equal(2, c.wellRested)
+      EmberkeepDB.settings.focus = "overview"
+      SlashCmdList.EMBERKEEP("")
+      assert.is_true(drawn("|cffffd1003|r"), "Brakka has 3 left")
+      assert.is_true(drawn("|cffffd1005|r"), "Quill has 5 left")
+      for _, f in ipairs(wow.frames) do
+        if rawget(f, "key") == "Brakka-Nightfall" and f._scripts.OnEnter then
+          f._scripts.OnEnter(f)
+        end
+      end
+      local tip = table.concat(GameTooltip._lines or {}, " ")
+      assert.truthy(tip:find("3 to spend|r (13 of 16 spent)", 1, true), tip)
+    end)
+  end)
 end)

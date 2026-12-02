@@ -49,6 +49,10 @@ local function fakeObject(kind)
         elseif k == "AddLine" then
           self._lines = self._lines or {}
           table.insert(self._lines, (...))
+        elseif k == "AddDoubleLine" then
+          local left, right = ...
+          self._lines = self._lines or {}
+          table.insert(self._lines, tostring(left) .. " " .. tostring(right))
         elseif k == "ClearLines" then
           self._lines = {}
         elseif k == "GetText" then
