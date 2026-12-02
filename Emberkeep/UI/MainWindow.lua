@@ -15,6 +15,8 @@ local ROW_H, TAB_H, TAB_GAP = 18, 22, 4
 local SIDE_W, SIDE_ROW, FOOT_H = 132, 20, 22
 local BODY_TOP = 24 + 4 + TAB_H + 8
 local ICONS = "Interface\\Icons\\"
+local WARN_RGB, GOLD_RGB = { 0.88, 0.63, 0.25 }, { 1, 0.82, 0 }
+local MAIL_ICON = ICONS .. "INV_Letter_15"
 -- The areas, in tab order. An area's sections are the focuses that name it.
 local AREAS = {
   { key = "roster", title = "Roster", icon = ICONS .. "INV_Misc_Book_09" },
@@ -901,10 +903,15 @@ local function sideRow(i)
     b.note:SetJustifyH("RIGHT")
     b.badge = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     b.badge:SetPoint("RIGHT", b.note, "LEFT", -4, 0)
-    b.badge:SetTextColor(0.88, 0.63, 0.25)
+    -- A small tinted picture left of the badge, such as the mail icon.
+    b.icon = b:CreateTexture(nil, "OVERLAY")
+    b.icon:SetSize(13, 13)
+    b.icon:SetPoint("RIGHT", b.badge, "LEFT", -3, 0)
+    b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    b.icon:SetDesaturated(true)
     b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     b.label:SetPoint("LEFT", 9, 0)
-    b.label:SetPoint("RIGHT", b.badge, "LEFT", -4, 0)
+    b.label:SetPoint("RIGHT", b.icon, "LEFT", -4, 0)
     b.label:SetJustifyH("LEFT")
     b.label:SetWordWrap(false)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -925,8 +932,9 @@ local function sideRow(i)
   return b
 end
 
--- Draws the list: entries are { head = "text" } or { text, badge, note,
--- selected, key, onClick(self, button), onEnter(self) }.
+-- Draws the list: entries are { head = "text" } or { text, badge,
+-- badgeRgb (amber when not given), icon = { texture, rgb }, note, selected,
+-- key, onClick(self, button), onEnter(self) }.
 function MainWindow.SetSide(entries)
   for _, b in pairs(sideRows) do
     b:Hide()
@@ -954,6 +962,18 @@ function MainWindow.SetSide(entries)
       b.entry, b.key = entry, entry.key or false
       b.label:SetText(entry.text)
       b.badge:SetText(entry.badge or "")
+      local br = entry.badgeRgb or WARN_RGB
+      b.badge:SetTextColor(br[1], br[2], br[3])
+      if entry.icon then
+        b.icon:SetTexture(entry.icon[1])
+        b.icon:SetVertexColor(entry.icon[2][1], entry.icon[2][2], entry.icon[2][3])
+        b.icon:SetWidth(13)
+        b.icon:Show()
+      else
+        -- No width, so the name runs up to the badge.
+        b.icon:SetWidth(0.1)
+        b.icon:Hide()
+      end
       b.note:SetText(entry.note or "")
       b.mark:SetColorTexture(e[1], e[2], e[3], entry.selected and 0.22 or 0)
       b.bar:SetColorTexture(tr, tg, tb, entry.selected and 1 or 0)
@@ -983,8 +1003,6 @@ local function rosterSide()
   return entries
 end
 
-local WARN_RGB = { 0.88, 0.63, 0.25 }
-
 -- An alt's row tooltip in the Character tab's list: who they are and what's
 -- waiting for them.
 local function altTooltip(self)
@@ -996,8 +1014,12 @@ local function altTooltip(self)
   GameTooltip:AddLine(classColored(ns.Roster.DisplayName(c, settings().hideSurnames), c.classFile))
   local who = string.format("Level %s %s %s", tostring(c.level or "?"), c.race or "", c.class or "")
   GameTooltip:AddLine(who, 0.79, 0.81, 0.84)
-  for _, reason in ipairs(self.entry.reasons or {}) do
-    GameTooltip:AddLine(reason, WARN_RGB[1], WARN_RGB[2], WARN_RGB[3])
+  local a = self.entry.attention
+  for i, reason in ipairs(a and a.reasons or {}) do
+    -- The mail lines in the icon's color, the Legacy line (always last) in gold.
+    local rgb = (a.legacy and i == #a.reasons) and GOLD_RGB
+      or ns.Attention.MAIL_RGB[a.mail and a.mail.state or "has"]
+    GameTooltip:AddLine(reason, rgb[1], rgb[2], rgb[3])
   end
   if MenuUtil and self.key ~= ns.Game.CurrentKey() then
     GameTooltip:AddLine("Right-click to remove", 0.56, 0.6, 0.65)
@@ -1005,8 +1027,9 @@ local function altTooltip(self)
   GameTooltip:Show()
 end
 
--- The Character tab's list: levelling alts, then max level, each with an
--- amber ! when something waits for them (Attention).
+-- The Character tab's list: levelling alts, then max level, each with a
+-- mail icon colored by how soon their mail expires and their Legacy points
+-- to spend in gold (Attention).
 local function characterSide()
   local db, now, max = ns.db, ns.Game.Now(), ns.Game.MaxLevel()
   local levelling, top = {}, {}
@@ -1022,12 +1045,14 @@ local function characterSide()
     entries[#entries + 1] = { head = head }
     for _, c in ipairs(group) do
       altKeys[#altKeys + 1] = c.key
-      local reasons = ns.Attention.Reasons(db, db.characters[c.key], now, ns.Legacy, ns.Mail, ns.Format)
+      local a = ns.Attention.For(db, db.characters[c.key], now, ns.Legacy, ns.Mail, ns.Format)
       entries[#entries + 1] = {
         key = c.key,
         text = classColored(ns.Roster.DisplayName(c, settings().hideSurnames), c.classFile),
-        badge = #reasons > 0 and "!" or nil,
-        reasons = reasons,
+        badge = a.legacy and tostring(a.legacy) or nil,
+        badgeRgb = GOLD_RGB,
+        icon = a.mail and { MAIL_ICON, ns.Attention.MAIL_RGB[a.mail.state] } or nil,
+        attention = a,
         note = tostring(c.level or "?"),
         selected = c.key == ns.CharacterView.Shown(),
         onClick = function(self, button)

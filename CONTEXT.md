@@ -14,7 +14,7 @@
 | Focus | One way of reading or ranking the roster, shown as a view. Play next is the first; later ones (cooldowns, lockouts, gold) plug in without changing the roster. |
 | Area | A top tab of the window: Roster, Character, Professions, Search. Roster lists its focuses down the left; Character lists the alts. |
 | Paper doll | The Character tab's gear view: slots in two columns around the alt's crest (or model) and weapons beneath, as on the game's character sheet. |
-| Attention | Something waiting for an alt that earns an amber ! beside their name: mail within 3 days of expiring, Legacy points to spend. |
+| Attention | What's waiting for an alt, shown beside their name: a mail icon (green: mail to collect, orange: expires within a week, red: within 3 days) and Legacy points to spend in gold. |
 | Snapshot | The items in one location (Equipped, Bags, Bank, Mail) and when they were observed. |
 | Outleveled | An equipped item more than 8 item levels below its wearer's level (from level 10). |
 | Profession skills | Each profession a character has, with its skill and current limit, and when they were read. |

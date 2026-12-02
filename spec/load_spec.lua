@@ -829,7 +829,8 @@ describe("the addon in a stand-in client", function()
         end
       end
       assert.truthy(quill, "Quill is in the list")
-      assert.are.equal("!", quill.badge._text, "Legacy points to spend")
+      assert.are.equal("3", quill.badge._text, "Legacy points to spend")
+      assert.is_false(quill.icon._shown, "no mail, no mail icon")
       quill._scripts.OnEnter(quill)
       local tip = table.concat(GameTooltip._lines or {}, " | ")
       assert.truthy(tip:find("3 Legacy points to spend", 1, true), tip)
@@ -1212,6 +1213,14 @@ describe("the addon in a stand-in client", function()
       end
       assert.are.equal("mail", EmberkeepDB.settings.panelTab)
       assert.is_true(drawn("2 mails to collect, 1 expiring within 3 days"))
+      for _, f in ipairs(wow.frames) do
+        if rawget(f, "entry") and f._shown and f.key == "Brakka-Nightfall" then
+          assert.is_true(f.icon._shown, "a mail icon beside Brakka")
+          f._scripts.OnEnter(f)
+        end
+      end
+      local listTip = table.concat(GameTooltip._lines or {}, " | ")
+      assert.truthy(listTip:find("Soonest: 2 days left, then it's deleted", 1, true), listTip)
       assert.is_true(drawn("Auction House"))
       assert.is_true(drawn("2 days left, deleted"))
       for _, f in ipairs(wow.frames) do
@@ -1764,7 +1773,7 @@ describe("the addon in a stand-in client", function()
         end
       end
       assert.truthy(quill, "a row for Quill")
-      assert.are.equal("! 5", quill.points._text)
+      assert.are.equal("|cffffd1005 to spend|r", quill.points._text)
       quill._scripts.OnClick(quill)
       assert.is_false(ns.LegacyPopup.IsShown())
       assert.are.equal("Quill-Nightfall", ns.CharacterView.Key())
