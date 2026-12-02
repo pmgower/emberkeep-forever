@@ -12,6 +12,7 @@
 | Bag buff | The Cozy Sleeping Bag's XP buff: +1% XP per stack, up to 3, for 2 hours. Saved with its time left; not the Legacy perk of the same name. |
 | Play-next ranking | Characters below max level: capped first (longest capped first), then by rested XP as a share of the cap. |
 | Focus | One way of reading or ranking the roster, shown as a view. Play next is the first; later ones (cooldowns, lockouts, gold) plug in without changing the roster. |
+| Area | A top tab of the window: Roster, Professions, Search (later Character). An area with several focuses lists them down the left. |
 | Snapshot | The items in one location (Equipped, Bags, Bank, Mail) and when they were observed. |
 | Alt panel | The panel docked beside the main window that shows one character's snapshots. |
 | Outleveled | An equipped item more than 8 item levels below its wearer's level (from level 10). |

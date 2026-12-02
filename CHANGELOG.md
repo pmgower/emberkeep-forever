@@ -7,6 +7,8 @@
 - Class buffs on the same row: a button for each buff your class gives (Mark of the Wild, Arcane Intellect, Power Word: Fortitude, armors, shields, Battle Shout and more) that you or someone in your party is missing. Each click buffs the next one who needs it, and the number shows how many still do
 - Ask for buffs: when someone in your party can give a buff you don't have (a mage, but no Arcane Intellect), a button shows it. Click it to whisper them a polite ask. It won't offer to ask the same person for the same buff again for 5 minutes
 - Right-click a button to unlock the row, drag it where you like (Ctrl + mouse wheel resizes it), then right-click to lock it. It hides in combat, the XP buttons only show below max level, and each button can be turned off in the options (or all of them with /emberkeep buffs)
+- A new window layout: icon tabs along the top (Roster, Professions, Search), the Roster's focuses listed down the left, a status line along the bottom and an options button beside the tabs. The window now opens at one size for every tab and can still be resized
+- Roster: a Legacy focus lists each alt's points to spend and spent, marked with ! while any alt has points
 
 ## 0.5.1
 
