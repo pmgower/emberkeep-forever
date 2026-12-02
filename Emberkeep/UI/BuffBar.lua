@@ -47,7 +47,8 @@ local function place()
   if type(p) == "table" and p[1] then
     bar:SetPoint(p[1], UIParent, p[2], p[3], p[4])
   else
-    bar:SetPoint("CENTER", UIParent, "CENTER", 0, 180)
+    -- Above the action bars, out of the way, until the player moves it.
+    bar:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 200)
   end
 end
 
@@ -61,7 +62,18 @@ local function showTooltip(button)
   for _, line in ipairs(b.tooltip and b.tooltip.lines or {}) do
     GameTooltip:AddLine(line, 1, 1, 1, true)
   end
-  GameTooltip:AddLine("Shift-drag to move.", 0.6, 0.6, 0.6)
+  local s = settings()
+  if s and s.locked then
+    GameTooltip:AddLine(
+      'Turn off "Lock window position and size" in Emberkeep\'s options to move it.',
+      1,
+      0.82,
+      0,
+      true
+    )
+  else
+    GameTooltip:AddLine("Hold Shift and drag to move.", 1, 0.82, 0)
+  end
   GameTooltip:Show()
 end
 
