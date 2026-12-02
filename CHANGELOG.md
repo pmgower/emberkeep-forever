@@ -2,6 +2,7 @@
 
 - Overview tab: a Legacy column shows how many Legacy points each alt has left to spend, in gold while there are some. Log in on each alt once to read it
 - The row tooltip shows Legacy points spent of the total
+- A popup at login when the character you're on has Legacy points to spend, listing your other alts with points too. Tick "Don't show again" to stop it, and turn it back on in the options. /emberkeep legacy shows it any time
 
 ## 0.5.1
 

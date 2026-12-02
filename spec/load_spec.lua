@@ -436,7 +436,8 @@ describe("the addon in a stand-in client", function()
     assert.are.equal("Emberkeep", wow.settings.name)
     assert.is_not_nil(wow.settings.pages.Emberkeep, "its own page, not shared Settings controls")
     local controls = ns.OptionsPage.controls
-    local boxes = { "minimapButton", "loginHint", "hideSurnames", "locked", "errorPrompt", "mailWarning" }
+    local boxes =
+      { "minimapButton", "loginHint", "hideSurnames", "locked", "errorPrompt", "mailWarning", "legacyPopup" }
     for _, key in ipairs(boxes) do
       assert.is_true(controls[key]:GetChecked() == (EmberkeepDB.settings[key] == true), key)
     end
@@ -1508,6 +1509,49 @@ describe("the addon in a stand-in client", function()
       end
       local tip = table.concat(GameTooltip._lines or {}, " ")
       assert.truthy(tip:find("3 to spend|r (13 of 16 spent)", 1, true), tip)
+    end)
+
+    it("pops up at login with the other alts that have points", function()
+      wow.fire("PLAYER_ENTERING_WORLD", true, false)
+      assert.is_true(ns.LegacyPopup.IsShown())
+      local text = ns.LegacyPopup.shownText
+      assert.truthy(text:find("Brakka has |cffffd1003 Legacy points|r to spend.", 1, true), text)
+      assert.truthy(text:find("Quill", 1, true), text)
+      ns.LegacyPopup.okButton._scripts.OnClick(ns.LegacyPopup.okButton)
+      assert.is_false(ns.LegacyPopup.IsShown())
+    end)
+
+    it("stays away once told not to show again, until the options turn it back on", function()
+      wow.fire("PLAYER_ENTERING_WORLD", true, false)
+      local box = ns.LegacyPopup.dontShow
+      box:SetChecked(true)
+      box._scripts.OnClick(box)
+      assert.is_false(EmberkeepDB.settings.legacyPopup)
+      assert.is_false(ns.OptionsPage.controls.legacyPopup:GetChecked())
+      ns.LegacyPopup.okButton._scripts.OnClick(ns.LegacyPopup.okButton)
+      ns.App.LegacyReminder()
+      assert.is_false(ns.LegacyPopup.IsShown())
+      SlashCmdList.EMBERKEEP("legacy") -- on demand, it still shows
+      assert.is_true(ns.LegacyPopup.IsShown())
+      ns.LegacyPopup.okButton._scripts.OnClick(ns.LegacyPopup.okButton)
+      local option = ns.OptionsPage.controls.legacyPopup
+      option:SetChecked(true)
+      option._scripts.OnClick(option)
+      assert.is_true(EmberkeepDB.settings.legacyPopup)
+      ns.App.LegacyReminder()
+      assert.is_true(ns.LegacyPopup.IsShown())
+    end)
+
+    it("doesn't pop up when the character you're on has spent them all", function()
+      _G.C_Traits.GetTreeCurrencyInfo = function()
+        return { { quantity = 0, spent = 16 } }
+      end
+      wow.fire("TRAIT_CONFIG_UPDATED")
+      wow.fire("PLAYER_ENTERING_WORLD", true, false)
+      assert.is_false(ns.LegacyPopup.IsShown())
+      local before = #DEFAULT_CHAT_FRAME.lines
+      SlashCmdList.EMBERKEEP("legacy")
+      assert.truthy(DEFAULT_CHAT_FRAME.lines[before + 1]:find("no Legacy points", 1, true))
     end)
   end)
 end)
