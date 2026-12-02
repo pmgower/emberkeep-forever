@@ -25,7 +25,11 @@ local CHECKBOXES = {
     "When you log in, one chat line names the alt with the most rested XP to play next.",
   },
   { "hideSurnames", "First names only", "Show 'Jango' instead of 'Jango Fett'." },
-  { "locked", "Lock window position and size", "Stops the window from being dragged or resized." },
+  {
+    "locked",
+    "Lock window position and size",
+    "Stops the window from being dragged or resized, and the buff buttons from being moved.",
+  },
   {
     "errorPrompt",
     "Offer a bug report on errors",
@@ -45,8 +49,9 @@ local CHECKBOXES = {
   {
     "buffButtons",
     "Buff buttons",
-    "A row of buttons for buffs you're missing. Click one to get the buff back; shift-drag to move the row."
-      .. " Hidden in combat. Same as /emberkeep buffs.",
+    "A row of buttons for buffs you're missing. Click one to get the buff back."
+      .. " To move the row, hold Shift and drag a button (not in combat, and not while the window is locked)."
+      .. " /emberkeep reset puts it back. Same as /emberkeep buffs.",
   },
   {
     "foodButton",
