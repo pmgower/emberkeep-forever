@@ -434,6 +434,48 @@ describe("the addon in a stand-in client", function()
       _G.C_Spell = nil
     end)
 
+    it("offers to ask a party mage for Arcane Intellect, and whispers them once", function()
+      state.buffs = { { id = 19705, name = "Well Fed", duration = 900, expires = 1000 } }
+      local real = { UnitName = _G.UnitName, UnitClass = _G.UnitClass }
+      local whispers = {}
+      _G.UnitExists = function(u)
+        return u == "party1"
+      end
+      _G.UnitName = function(u)
+        if u == "party1" then
+          return "Frosty"
+        end
+        return real.UnitName(u)
+      end
+      _G.UnitClass = function(u)
+        if u == "party1" then
+          return "Mage", "MAGE"
+        end
+        return "Hunter", "HUNTER"
+      end
+      _G.SendChatMessage = function(text, kind, _, to)
+        whispers[#whispers + 1] = { text, kind, to }
+      end
+      ns.BuffBar.Refresh()
+      assert.are.same({ "ask-intellect" }, keys())
+      local b
+      for _, f in ipairs(wow.frames) do
+        local r = rawget(f, "reminder")
+        if type(r) == "table" and r.key == "ask-intellect" then
+          b = f
+        end
+      end
+      b._scripts.PostClick(b, "LeftButton", true)
+      assert.are.equal(0, #whispers, "not on the press")
+      b._scripts.PostClick(b, "LeftButton", false)
+      assert.are.same({ { ns.ClassBuffs.AskText("intellect"), "WHISPER", "Frosty" } }, whispers)
+      ns.BuffBar.Refresh()
+      assert.are.same({}, keys(), "not asked again straight away")
+      ns.AskBuffButtons.Forget()
+      _G.UnitExists, _G.SendChatMessage = nil, nil
+      _G.UnitName, _G.UnitClass = real.UnitName, real.UnitClass
+    end)
+
     it("leaves the buttons alone in combat, and turns off with /emberkeep buffs", function()
       state.buffs = {}
       ns.BuffBar.Refresh()
