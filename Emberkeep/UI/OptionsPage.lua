@@ -36,6 +36,22 @@ local CHECKBOXES = {
     "Warn about expiring mail",
     "When you log in, one chat line for each alt with items or gold in the mail that expires within 3 days.",
   },
+  {
+    "buffButtons",
+    "Buff buttons",
+    "A row of buttons for buffs you're missing. Click one to get the buff back; shift-drag to move the row."
+      .. " Hidden in combat. Same as /emberkeep buffs.",
+  },
+  {
+    "foodButton",
+    "   XP food",
+    "A button to eat food when you're not Well Fed (+5% XP from kills). Below max level only.",
+  },
+  {
+    "bagButton",
+    "   Sleeping bag",
+    "A button to lie down in your Cozy Sleeping Bag until its XP buff has 3 stacks. Below max level only.",
+  },
 }
 
 local LEFT, CONTROL_X, ROW_H, TOP = 20, 260, 30, 60
@@ -54,6 +70,7 @@ local function changed()
   ns.MinimapButton.Apply(ns.db)
   ns.MainWindow.ApplySettings()
   ns.MainWindow.RefreshIfShown()
+  ns.BuffBar.Apply()
 end
 
 -- Saves one option and applies it.

@@ -2,6 +2,8 @@
 
 - Overview tab: a Legacy column shows how many Legacy points each alt has left to spend, in gold while there are some. Log in on each alt once to read it
 - The row tooltip shows Legacy points spent of the total
+- Buff buttons: a small row of buttons for XP buffs you're missing. Click one to eat food that makes you Well Fed (+5% XP from kills), or to lie down in your Cozy Sleeping Bag until its XP buff has 3 stacks
+- Shift-drag a button to move the row. It hides in combat and at max level, and each button can be turned off in the options (or all of them with /emberkeep buffs)
 
 ## 0.5.1
 

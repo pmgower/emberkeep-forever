@@ -275,3 +275,99 @@ function Items.ModifiedClick(link)
     HandleModifiedItemClick(link)
   end
 end
+
+-- Well-fed food: whether each item makes you Well Fed, by item ID. Read once
+-- from the item's tooltip; an item whose tooltip hasn't loaded is asked again.
+local wellFed = {}
+local CONSUMABLE, FOOD_AND_DRINK = 0, 5
+local scanner
+
+local function tooltipLines(id)
+  local lines = {}
+  if C_TooltipInfo and C_TooltipInfo.GetItemByID then
+    local ok, data = pcall(C_TooltipInfo.GetItemByID, id)
+    for _, line in ipairs(ok and type(data) == "table" and data.lines or {}) do
+      lines[#lines + 1] = plain(line.leftText)
+    end
+    return lines
+  end
+  -- Older clients: a hidden tooltip of our own, read line by line.
+  if not scanner then
+    scanner = CreateFrame("GameTooltip", "EmberkeepScanTooltip", UIParent, "GameTooltipTemplate")
+  end
+  scanner:SetOwner(UIParent, "ANCHOR_NONE")
+  scanner:SetItemByID(id)
+  for i = 1, scanner:NumLines() or 0 do
+    local left = _G["EmberkeepScanTooltipTextLeft" .. i]
+    lines[#lines + 1] = left and plain(left:GetText())
+  end
+  scanner:Hide()
+  return lines
+end
+
+local function isWellFedFood(id)
+  if wellFed[id] ~= nil then
+    return wellFed[id]
+  end
+  local _, _, _, _, _, class, subclass = C_Item.GetItemInfoInstant(id)
+  if plain(class) ~= CONSUMABLE or plain(subclass) ~= FOOD_AND_DRINK then
+    wellFed[id] = false
+    return false
+  end
+  local lines = tooltipLines(id)
+  if #lines < 2 then
+    return false -- not loaded yet
+  end
+  wellFed[id] = ns.XpBuffs.MentionsWellFed(lines)
+  return wellFed[id]
+end
+
+-- Well-fed food in the bags, for XpBuffs.PickFood: { id, count, minLevel }.
+-- Food whose level isn't loaded yet is left out until it is.
+function Items.WellFedFoods()
+  local reading = Items.Carried()
+  local counts, order = {}, {}
+  for _, it in ipairs(reading and reading.items or {}) do
+    if not counts[it.id] then
+      order[#order + 1] = it.id
+      counts[it.id] = 0
+    end
+    counts[it.id] = counts[it.id] + (it.count or 1)
+  end
+  local foods = {}
+  for _, id in ipairs(order) do
+    if isWellFedFood(id) then
+      local minLevel = select(5, C_Item.GetItemInfo(id))
+      if plain(minLevel) then
+        foods[#foods + 1] = { id = id, count = counts[id], minLevel = plain(minLevel) }
+      elseif C_Item.RequestLoadItemDataByID then
+        C_Item.RequestLoadItemDataByID(id)
+      end
+    end
+  end
+  return foods
+end
+
+-- How many of an item are in the bags.
+function Items.Count(id)
+  local count = C_Item.GetItemCount and plain(C_Item.GetItemCount(id))
+  return tonumber(count) or 0
+end
+
+-- An item's icon, its cooldown (start, duration) and name.
+function Items.Icon(id)
+  local icon = C_Item.GetItemIconByID and plain(C_Item.GetItemIconByID(id))
+  return icon or plain(select(5, C_Item.GetItemInfoInstant(id)))
+end
+
+function Items.Cooldown(id)
+  if not (C_Container and C_Container.GetItemCooldown) then
+    return 0, 0
+  end
+  local start, duration = C_Container.GetItemCooldown(id)
+  return plain(start) or 0, plain(duration) or 0
+end
+
+function Items.Name(id)
+  return plain((C_Item.GetItemInfo(id)))
+end
