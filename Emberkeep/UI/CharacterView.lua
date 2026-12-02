@@ -570,6 +570,18 @@ local function gearSignature(gearView)
   return table.concat(links, ";")
 end
 
+-- Gives the model the alt's race and sex, or errors saying why it can't.
+-- Forever's dress-up model has no SetCustomRace, and a race's bare body
+-- by display id comes out untextured and won't wear gear (tried in game),
+-- so there the other alts keep the crest.
+local function setBody(m, raceId, sex)
+  -- An empty model has no body to change, so it starts from yours.
+  if m.SetUnit then
+    m:SetUnit("player")
+  end
+  m:SetCustomRace(raceId, sex - 2)
+end
+
 -- Puts the saved gear on the dressed model. It loads the race's body a
 -- moment after SetCustomRace, so this runs again shortly after.
 local function dress(m, gearView)
@@ -586,8 +598,12 @@ end
 -- models turned off, an alt not seen since race and sex were saved, or a
 -- client that refuses. The character you're on is the real one; the rest
 -- are their race and sex in their saved gear, with the default look.
+-- Why the last model couldn't show, for the crest's hint and one chat line.
+local modelError, modelOnlyLive, modelErrorSaid
+
 local function paintModel(c, key, gearView)
   local live, dressed = doll.live, doll.dressed
+  modelError, modelOnlyLive = nil, nil
   if not settings().characterModels then
     return false
   end
@@ -603,15 +619,21 @@ local function paintModel(c, key, gearView)
       return true
     end
   end
-  if not (dressed and c.raceId and c.sex) then
+  if not (c.raceId and c.sex) then
+    return false
+  end
+  if not (dressed and dressed.SetCustomRace) then
+    modelOnlyLive = true
     return false
   end
   if dressed.shown ~= signature then
-    local ok = pcall(function()
-      dressed:SetCustomRace(c.raceId, c.sex - 2)
+    local ok, err = pcall(function()
+      setBody(dressed, c.raceId, c.sex)
       dress(dressed, gearView)
     end)
     if not ok then
+      dressed.shown = nil
+      modelError = tostring(err)
       return false
     end
     dressed.shown = signature
@@ -637,8 +659,18 @@ local function paintCrest(c, modelShown)
   local hint = ""
   if settings().characterModels and not (c.raceId and c.sex) then
     hint = DIM .. "Log in on them once\nto show their model|r"
+  elseif settings().characterModels and modelOnlyLive then
+    hint = DIM .. "Their model shows when\nyou're logged in on them|r"
+  elseif settings().characterModels and modelError then
+    hint = DIM .. "Can't show their model here|r"
   end
   doll.crest.race:SetText(hint)
+  if hint ~= "" and modelError and modelError ~= modelErrorSaid then
+    modelErrorSaid = modelError
+    pcall(function()
+      DEFAULT_CHAT_FRAME:AddMessage("|cff9fd0ffEmberkeep:|r can't show another alt's model: " .. modelError)
+    end)
+  end
   doll.crest:Show()
   for _, m in ipairs({ doll.live or false, doll.dressed or false }) do
     if m then
