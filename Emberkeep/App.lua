@@ -37,6 +37,8 @@ local function readGear(key, tries)
 end
 
 local RANK_DELAY = 3
+-- The Legacy popup waits until the trees have been read and the login chat is past.
+local LEGACY_POPUP_DELAY = 6
 
 -- True between leaving the world and entering it again (zoning or logging
 -- out), when readings can come back empty.
@@ -599,9 +601,18 @@ local function handle(event, arg1)
     App.LoginHint()
     if C_Timer and C_Timer.After then
       C_Timer.After(MAIL_WARNING_DELAY, App.MailWarnings)
+      C_Timer.After(LEGACY_POPUP_DELAY, App.LegacyReminder)
     else
       App.MailWarnings()
+      App.LegacyReminder()
     end
+  end
+end
+
+-- At login: the Legacy popup, if this character has points to spend.
+function App.LegacyReminder()
+  if ns.db and not leaving then
+    ns.LegacyPopup.Show()
   end
 end
 

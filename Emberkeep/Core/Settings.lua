@@ -13,6 +13,7 @@ Settings.DEFAULTS = {
   scale = 1.0,
   errorPrompt = true,
   mailWarning = true, -- a chat line at login for mail about to expire
+  legacyPopup = true, -- a popup at login when this character has Legacy points to spend
   panelTab = "gear", -- the alt panel's open tab
   gearList = false, -- gear as one list instead of two columns
 }
