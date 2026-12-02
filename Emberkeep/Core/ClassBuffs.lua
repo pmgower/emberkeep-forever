@@ -1,5 +1,6 @@
--- ClassBuffs: the buffs classes give, and who in the group is missing one
--- the character can cast. Pure Lua: the adapters read spells, units and auras.
+-- ClassBuffs: the buffs classes give, who in the group is missing one the
+-- character can cast, and which buffs the character could ask a party
+-- member for. Pure Lua: the adapters read spells, units and auras.
 --
 -- Buffs are matched by name (English client), so every rank counts and a
 -- group version (Arcane Brilliance) counts for the single one.
@@ -114,6 +115,18 @@ ClassBuffs.LIST = {
   },
 }
 
+-- Asking a party member for a buff: what to call it, its icon (the player
+-- may not know the spell, so it can't be looked up), and how long before the
+-- same person can be asked for the same buff again.
+ClassBuffs.ASK = {
+  motw = { name = "Mark of the Wild", icon = "Interface\\Icons\\Spell_Nature_Regeneration" },
+  intellect = { name = "Arcane Intellect", icon = "Interface\\Icons\\Spell_Holy_MagicalSentry" },
+  fortitude = { name = "Power Word: Fortitude", icon = "Interface\\Icons\\Spell_Holy_WordFortitude" },
+  spirit = { name = "Divine Spirit", icon = "Interface\\Icons\\Spell_Holy_DivineSpirit" },
+  blessing = { name = "a Blessing", icon = "Interface\\Icons\\Spell_Holy_FistOfJustice" },
+}
+ClassBuffs.ASK_COOLDOWN = 300
+
 -- Whether a list of aura names holds any of a buff's auras.
 function ClassBuffs.Has(buff, auraNames)
   local set = {}
@@ -181,6 +194,35 @@ function ClassBuffs.ToCast(class, known, units)
     end
   end
   return list
+end
+
+-- The buffs the player lacks that a party member could give, as
+-- { key, from (their name), class }: one for each buff, from the first
+-- party member of that class. Not ones the player's own class gives, nor
+-- from someone dead or offline, nor one asked for in the last ASK_COOLDOWN
+-- seconds. me: the player's unit entry; party: the others. asked maps
+-- "name:key" to when the player last asked.
+function ClassBuffs.ToAsk(myClass, me, party, asked, now)
+  local list = {}
+  for _, buff in ipairs(ClassBuffs.LIST) do
+    if buff.ask and buff.class ~= myClass and wants(buff, me) and not ClassBuffs.Has(buff, me.auras) then
+      for _, u in ipairs(party) do
+        if u.class == buff.class and not u.dead and not u.offline then
+          local at = asked and asked[u.name .. ":" .. buff.key]
+          if not at or now - at >= ClassBuffs.ASK_COOLDOWN then
+            list[#list + 1] = { key = buff.key, from = u.name, class = u.class }
+          end
+          break
+        end
+      end
+    end
+  end
+  return list
+end
+
+-- The whisper: short and polite, one per click.
+function ClassBuffs.AskText(key)
+  return string.format("Hi! Could I get %s when you have a moment? Thank you!", ClassBuffs.ASK[key].name)
 end
 
 -- The macro that casts a buff on a unit.
