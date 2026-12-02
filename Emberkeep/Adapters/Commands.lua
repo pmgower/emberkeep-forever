@@ -104,8 +104,18 @@ commands = {
     ns.MainWindow.Search(text)
   end,
   reset = function()
+    if ns.Game.InCombat() then
+      return say("that has to wait until combat ends")
+    end
     ns.Window.ResetAll()
-    say("window moved back to the middle of the screen")
+    ns.BuffBar.Reset()
+    say("windows and buff buttons moved back to where they started")
+  end,
+  buffs = function()
+    local s = ns.db.settings
+    s.buffButtons = not s.buffButtons
+    ns.BuffBar.Apply()
+    say(s.buffButtons and "buff buttons on" or "buff buttons off")
   end,
 }
 
@@ -121,7 +131,7 @@ SlashCmdList.EMBERKEEP = function(input)
     return fn(rest)
   end
   say(
-    "/emberkeep opens the window. Also: search <item>, legacy, options, feedback, version,"
+    "/emberkeep opens the window. Also: search <item>, buffs, legacy, options, feedback, version,"
       .. " remove <name>, reset"
   )
 end

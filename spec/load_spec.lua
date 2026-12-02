@@ -288,6 +288,7 @@ describe("the addon in a stand-in client", function()
   end)
 
   it("leaves auras alone in combat, where the game hides them, and reads them after", function()
+    EmberkeepDB.settings.buffButtons = false -- counts only the Rested tab's reads
     local bag = { id = 429959, name = "Well-Rested", count = 3, duration = 7200, expires = 7300 }
     state.uptime, state.buffs, state.resting = 100, { bag }, true
     wow.fire("PLAYER_ENTERING_WORLD", false, true)
@@ -361,6 +362,72 @@ describe("the addon in a stand-in client", function()
     assert.are.equal(2, buff.stacks, "count said 1, the value says 2%")
     assert.are.equal(7000, buff.left)
     assert.are.equal(429959, buff.spellId)
+  end)
+
+  describe("the buff buttons", function()
+    local function keys()
+      local out = {}
+      for _, b in ipairs(ns.BuffBar.Shown()) do
+        out[#out + 1] = b.key
+      end
+      return out
+    end
+
+    after_each(function()
+      _G.InCombatLockdown, state.buffs, state.uptime = nil, nil, nil
+      _G.C_Item.GetItemCount = nil
+    end)
+
+    it("offers food and the sleeping bag when their XP buffs are missing", function()
+      _G.C_Item.GetItemCount = function(id)
+        return id == 211527 and 1 or 0
+      end
+      state.buffs = {}
+      ns.BuffBar.Refresh()
+      assert.are.same({ "food", "bag" }, keys())
+      local bag = ns.BuffBar.Shown()[2]
+      assert.are.equal("/use [nocombat,nomod:shift] item:211527", bag.macro)
+      assert.are.equal("0/3", bag.badge)
+      assert.is_true(ns.BuffBar.Shown()[1].empty, "no well-fed food in the bags")
+    end)
+
+    it("drops a button once its buff is on, and has none at max level", function()
+      _G.C_Item.GetItemCount = function(id)
+        return id == 211527 and 1 or 0
+      end
+      state.uptime = 100
+      state.buffs = {
+        { id = 19705, name = "Well Fed", duration = 900, expires = 1000 },
+        { id = 429959, name = "Well-Rested", count = 3, duration = 7200, expires = 7300 },
+      }
+      ns.BuffBar.Refresh()
+      assert.are.same({}, keys())
+      state.buffs, state.level = {}, 60
+      ns.BuffBar.Refresh()
+      assert.are.same({}, keys())
+      state.level = 34
+    end)
+
+    it("leaves the buttons alone in combat, and turns off with /emberkeep buffs", function()
+      state.buffs = {}
+      ns.BuffBar.Refresh()
+      assert.are.same({ "food" }, keys())
+      _G.InCombatLockdown = function()
+        return true
+      end
+      wow.fire("PLAYER_REGEN_DISABLED")
+      _G.C_Item.GetItemCount = function()
+        return 1
+      end
+      ns.BuffBar.Refresh()
+      assert.are.same({ "food" }, keys(), "not redrawn in combat")
+      _G.InCombatLockdown = nil
+      SlashCmdList.EMBERKEEP("buffs")
+      assert.is_false(EmberkeepDB.settings.buffButtons)
+      assert.are.same({}, keys())
+      SlashCmdList.EMBERKEEP("buffs")
+      assert.are.same({ "food", "bag" }, keys())
+    end)
   end)
 
   it("puts the account's gold total on its own row with no character name", function()
@@ -859,6 +926,7 @@ describe("the addon in a stand-in client", function()
     end)
 
     it("reads bags once for changes close together, and again for a missing link", function()
+      EmberkeepDB.settings.buffButtons = false -- counts only the alt panel's reads
       wow.fire("PLAYER_ENTERING_WORLD", false, true)
       local later = {}
       _G.C_Timer = {

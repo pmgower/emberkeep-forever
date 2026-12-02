@@ -16,6 +16,9 @@ Settings.DEFAULTS = {
   legacyPopup = true, -- a popup at login when this character has Legacy points to spend
   panelTab = "gear", -- the alt panel's open tab
   gearList = false, -- gear as one list instead of two columns
+  buffButtons = true, -- the row of buttons for missing buffs
+  foodButton = true, -- on it: XP food
+  bagButton = true, -- on it: the sleeping bag
 }
 
 Settings.SCALE_MIN, Settings.SCALE_MAX = 0.7, 1.5
