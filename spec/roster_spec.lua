@@ -28,6 +28,15 @@ describe("Roster.Observe", function()
     assert.are.equal(1000, store[key].lastSeen)
   end)
 
+  it("saves the race id and sex a model is built from, and keeps them over a bad read", function()
+    local store = {}
+    Roster.Observe(store, sighting({ raceId = 2, sex = 3 }), 1000)
+    Roster.Observe(store, sighting({ raceId = 0, sex = 1 }), 2000)
+    local c = store["Brakka-Nightfall"]
+    assert.are.equal(2, c.raceId)
+    assert.are.equal(3, c.sex)
+  end)
+
   it("keeps the last good values when a read comes back empty", function()
     local store = {}
     Roster.Observe(store, sighting(), 1000)

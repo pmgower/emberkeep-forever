@@ -30,8 +30,9 @@ local function present(v)
   return v ~= nil and v ~= ""
 end
 
--- sighting: { name, realm, class, classFile, race, faction, level, money, zone,
--- subzone }
+-- sighting: { name, realm, class, classFile, race, raceId, sex, faction,
+-- level, money, zone, subzone }. raceId and sex (2 male, 3 female) are what
+-- a model of the alt is built from.
 -- opts.loggingOut: the sighting was read during logout.
 -- Returns the character's key, or nil when the sighting has no name or realm.
 function Roster.Observe(store, sighting, now, opts)
@@ -60,6 +61,12 @@ function Roster.Observe(store, sighting, now, opts)
   -- old one, but an empty logout read keeps both.
   if present(sighting.zone) then
     c.subzone = present(sighting.subzone) and sighting.subzone or nil
+  end
+  if type(sighting.raceId) == "number" and sighting.raceId > 0 then
+    c.raceId = sighting.raceId
+  end
+  if sighting.sex == 2 or sighting.sex == 3 then
+    c.sex = sighting.sex
   end
   if type(sighting.level) == "number" and sighting.level > 0 then
     c.level = sighting.level

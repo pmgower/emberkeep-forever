@@ -14,6 +14,7 @@ Settings.DEFAULTS = {
   errorPrompt = true,
   mailWarning = true, -- a chat line at login for mail about to expire
   legacyPopup = true, -- a popup at login when this character has Legacy points to spend
+  characterModels = true, -- the Character tab shows each alt's model, not the crest
   panelTab = "bags", -- the Character tab's list beside the gear: bags, bank or mail
   buffButtons = true, -- the row of buttons for missing buffs
   foodButton = true, -- on it: XP food
