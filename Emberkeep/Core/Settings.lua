@@ -33,6 +33,9 @@ Settings.DEFAULTS = {
   xpBarSlim = false, -- a thin line with no text
   xpBarClassic = false, -- the game's colors: blue while rested, purple when not
   xpBarScale = 1.0, -- the bar's size, 0.5 to 2
+  autoSellJunk = true, -- sell grey items at vendors
+  junkBuyback = true, -- at most 12 per visit, so all can be bought back
+  consumableMacros = true, -- keep the EK Drink, EK Health and EK Bandage macros
 }
 
 Settings.SCALE_MIN, Settings.SCALE_MAX = 0.7, 1.5

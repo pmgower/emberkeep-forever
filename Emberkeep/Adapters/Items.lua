@@ -305,6 +305,10 @@ local function tooltipLines(id)
   return lines
 end
 
+-- An item's tooltip text, line by line (the first is its name). Fewer than
+-- two lines means it hasn't loaded yet.
+Items.TooltipLines = tooltipLines
+
 local function isWellFedFood(id)
   if wellFed[id] ~= nil then
     return wellFed[id]
@@ -398,4 +402,87 @@ end
 
 function Items.Name(id)
   return plain((C_Item.GetItemInfo(id)))
+end
+
+-- Junk the bags hold, for Junk.Pick: { bag, slot, quality, price, count,
+-- locked, quest } for every grey item, in bag order. Bag 5 is the reagent bag.
+function Items.GreySlots()
+  local C = C_Container
+  if not (C and C.GetContainerNumSlots and C.GetContainerItemInfo and C_Item and C_Item.GetItemInfo) then
+    return {}
+  end
+  local slots = {}
+  for bag = 0, math.min(NUM_TOTAL_EQUIPPED_BAG_SLOTS or 4, 4) do
+    for slot = 1, plain(C.GetContainerNumSlots(bag)) or 0 do
+      local info = C.GetContainerItemInfo(bag, slot)
+      if info and plain(info.quality) == 0 and plain(info.itemID) then
+        local price = select(11, C_Item.GetItemInfo(info.itemID))
+        local quest = C.GetContainerItemQuestInfo and C.GetContainerItemQuestInfo(bag, slot)
+        slots[#slots + 1] = {
+          bag = bag,
+          slot = slot,
+          quality = 0,
+          price = plain(price) or 0,
+          count = plain(info.stackCount) or 1,
+          locked = plain(info.isLocked) and true or false,
+          noValue = plain(info.hasNoValue) and true or false,
+          quest = quest and (plain(quest.isQuestItem) or plain(quest.questID)) and true or false,
+        }
+        if slots[#slots].noValue then
+          slots[#slots].price = 0
+        end
+      end
+    end
+  end
+  return slots
+end
+
+-- What each consumable does, by item ID, once its tooltip has loaded.
+local consumable = {}
+
+-- The food, drink, potions and bandages in the bags, for Consumables.Pick:
+-- { id, count, minLevel, kind, value, skill, wellFed }. Items still loading
+-- are left out and asked for; `missing` says to read again shortly.
+function Items.Consumables()
+  local reading = Items.Carried()
+  local counts, order = {}, {}
+  for _, it in ipairs(reading and reading.items or {}) do
+    if not counts[it.id] then
+      order[#order + 1] = it.id
+      counts[it.id] = 0
+    end
+    counts[it.id] = counts[it.id] + (it.count or 1)
+  end
+  local list, missing = {}, false
+  for _, id in ipairs(order) do
+    local class = plain(select(6, C_Item.GetItemInfoInstant(id)))
+    if class == CONSUMABLE then
+      local what = consumable[id]
+      local minLevel = plain(select(5, C_Item.GetItemInfo(id)))
+      if what == nil then
+        local lines = tooltipLines(id)
+        if #lines >= 2 and minLevel then
+          what = ns.Consumables.Classify(lines) or false
+          consumable[id] = what
+        end
+      end
+      if what == nil or not minLevel then
+        missing = true
+        if C_Item.RequestLoadItemDataByID then
+          C_Item.RequestLoadItemDataByID(id)
+        end
+      elseif what then
+        list[#list + 1] = {
+          id = id,
+          count = counts[id],
+          minLevel = minLevel,
+          kind = what.kind,
+          value = what.value,
+          skill = what.skill,
+          wellFed = what.wellFed,
+        }
+      end
+    end
+  end
+  return list, missing
 end

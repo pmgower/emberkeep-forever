@@ -367,6 +367,166 @@ describe("the addon in a stand-in client", function()
     assert.are.equal(429959, buff.spellId)
   end)
 
+  describe("junk and consumable macros", function()
+    local saved = {}
+
+    before_each(function()
+      saved.info, saved.itemInfo, saved.instant =
+        C_Container.GetContainerItemInfo, C_Item.GetItemInfo, C_Item.GetItemInfoInstant
+      saved.timer, saved.shift = _G.C_Timer, _G.IsShiftKeyDown
+      _G.C_Timer = {
+        After = function(_, fn)
+          fn()
+        end,
+      }
+      -- Bag items carry a quality and a price: { id, name, count, quality, price, minLevel, tip }.
+      _G.C_Container.GetContainerItemInfo = function(bag, slot)
+        local it = bag == 0 and state.bag and state.bag[slot]
+        return it
+          and { itemID = it.id, hyperlink = "item:" .. it.id, stackCount = it.count, quality = it.quality }
+      end
+      local function byId(id)
+        for slot = 1, state.bag.size do
+          local it = state.bag[slot]
+          if it and it.id == tonumber(tostring(id):match("%d+")) then
+            return it
+          end
+        end
+      end
+      _G.C_Item.GetItemInfo = function(id)
+        local it = byId(id)
+        if it then
+          return it.name, nil, it.quality, nil, it.minLevel or 1, nil, nil, nil, nil, nil, it.price or 0
+        end
+      end
+      _G.C_Item.GetItemInfoInstant = function(id)
+        local it = byId(id)
+        return it and it.id, nil, nil, "", 134400, it and it.tip and 0 or 15
+      end
+      _G.C_TooltipInfo = {
+        GetItemByID = function(id)
+          local it = byId(id)
+          local lines = { { leftText = it.name } }
+          for _, l in ipairs(it.tip or {}) do
+            lines[#lines + 1] = { leftText = l }
+          end
+          return { lines = lines }
+        end,
+      }
+    end)
+
+    after_each(function()
+      _G.C_Container.GetContainerItemInfo, _G.C_Item.GetItemInfo = saved.info, saved.itemInfo
+      _G.C_Item.GetItemInfoInstant = saved.instant
+      _G.C_Timer, _G.IsShiftKeyDown, _G.C_TooltipInfo = saved.timer, saved.shift, nil
+      _G.C_Container.UseContainerItem = nil
+      _G.CreateMacro, _G.EditMacro, _G.GetMacroIndexByName, _G.GetMacroBody = nil, nil, nil, nil
+      _G.GetNumMacros, _G.UnitPowerMax, _G.InCombatLockdown = nil, nil, nil
+    end)
+
+    local function vendorBag()
+      state.bag = {
+        size = 4,
+        [1] = { id = 1, name = "Broken Fang", count = 2, quality = 0, price = 50 },
+        [2] = { id = 2, name = "Linen Cloth", count = 1, quality = 1, price = 13 },
+        [3] = { id = 3, name = "Torn Hide", count = 1, quality = 0, price = 50 },
+      }
+    end
+
+    it("sells grey items when a vendor opens, and says what for", function()
+      vendorBag()
+      local sold = {}
+      _G.C_Container.UseContainerItem = function(_, slot)
+        sold[#sold + 1] = slot
+      end
+      wow.fire("MERCHANT_SHOW")
+      assert.are.same({ 1, 3 }, sold)
+      local last = DEFAULT_CHAT_FRAME.lines[#DEFAULT_CHAT_FRAME.lines]
+      assert.truthy(last:find("Sold 2 junk items for 1s 50c.", 1, true))
+    end)
+
+    it("keeps them while Shift is held, or with the option off", function()
+      vendorBag()
+      local sold = 0
+      _G.C_Container.UseContainerItem = function()
+        sold = sold + 1
+      end
+      _G.IsShiftKeyDown = function()
+        return true
+      end
+      wow.fire("MERCHANT_SHOW")
+      _G.IsShiftKeyDown = saved.shift
+      EmberkeepDB.settings.autoSellJunk = false
+      wow.fire("MERCHANT_SHOW")
+      EmberkeepDB.settings.autoSellJunk = true
+      assert.are.equal(0, sold)
+    end)
+
+    local function macroClient()
+      local macros = {}
+      _G.GetMacroIndexByName = function(name)
+        for i, m in ipairs(macros) do
+          if m.name == name then
+            return i
+          end
+        end
+        return 0
+      end
+      _G.CreateMacro = function(name, icon, body)
+        macros[#macros + 1] = { name = name, icon = icon, body = body }
+      end
+      _G.EditMacro = function(i, name, _, body)
+        macros[i].name, macros[i].body = name, body
+      end
+      _G.GetMacroBody = function(i)
+        return macros[i].body
+      end
+      _G.GetNumMacros = function()
+        return #macros, 0
+      end
+      _G.UnitPowerMax = function()
+        return 100
+      end
+      return macros
+    end
+
+    it("keeps food, drink and bandage macros from what's in the bags", function()
+      local macros = macroClient()
+      state.bag = {
+        size = 4,
+        [1] = { id = 10, name = "Tough Jerky", count = 5, tip = { "Use: Restores 61 health over 18 sec." } },
+        [2] = { id = 11, name = "Ice Cold Milk", count = 5, tip = { "Use: Restores 436 mana over 18 sec." } },
+        [3] = { id = 12, name = "Linen Bandage", count = 3, tip = { "Use: Heals 66 damage over 6 sec." } },
+      }
+      wow.fire("BAG_UPDATE_DELAYED")
+      assert.are.equal(3, #macros)
+      assert.are.equal("EK Drink", macros[1].name)
+      assert.are.equal("#showtooltip\n/use [nocombat] item:11\n/use [nocombat] item:10", macros[1].body)
+      assert.are.equal("#showtooltip\n/use [nocombat] item:10", macros[2].body)
+      assert.are.equal("#showtooltip\n/use [nochanneling] item:12", macros[3].body)
+      local last = DEFAULT_CHAT_FRAME.lines[#DEFAULT_CHAT_FRAME.lines]
+      assert.truthy(last:find("Made macros EK Drink, EK Health, EK Bandage.", 1, true))
+    end)
+
+    it("waits for combat to end before changing them", function()
+      local macros = macroClient()
+      state.bag = {
+        size = 4,
+        [1] = { id = 10, name = "Tough Jerky", count = 5, tip = { "Use: Restores 61 health over 18 sec." } },
+      }
+      _G.InCombatLockdown = function()
+        return true
+      end
+      wow.fire("BAG_UPDATE_DELAYED")
+      assert.are.equal(0, #macros)
+      _G.InCombatLockdown = function()
+        return false
+      end
+      wow.fire("PLAYER_REGEN_ENABLED")
+      assert.are.equal(3, #macros)
+    end)
+  end)
+
   describe("the XP bar", function()
     local gameBar
 
@@ -1214,6 +1374,7 @@ describe("the addon in a stand-in client", function()
 
     it("reads bags once for changes close together, and again for a missing link", function()
       EmberkeepDB.settings.buffButtons = false -- counts only the alt panel's reads
+      EmberkeepDB.settings.consumableMacros = false
       wow.fire("PLAYER_ENTERING_WORLD", false, true)
       local later = {}
       _G.C_Timer = {

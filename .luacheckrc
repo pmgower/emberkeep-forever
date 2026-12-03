@@ -51,4 +51,7 @@ read_globals = {
   "CharacterFrame",
   -- XP bar
   "C_QuestLog", "CreateColor", "GetQuestLogRewardXP", "UnitXP",
+  -- Junk and consumable macros
+  "CreateMacro", "EditMacro", "GetMacroBody", "GetMacroIndexByName", "GetNumMacros", "MAX_ACCOUNT_MACROS",
+  "UnitPowerMax",
 }
