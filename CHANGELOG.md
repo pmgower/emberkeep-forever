@@ -17,6 +17,8 @@
 - Every part of the XP bar can be turned on or off on its own XP bar options page. /emberkeep xpbar turns it off and gives you the game's bar back
 - Resize the XP bar with the Bar scale setting (50% to 200%), or unlock it with a right-click and use Ctrl + mouse wheel
 - Classic colors for the XP bar, on its options page: blue while you have rested XP and purple when you don't, like the game's own bar. Quests stay gold
+- Sell junk: your grey items sell when you open a vendor, 12 at a time so you can always buy one back. Hold Shift while opening the vendor to keep them
+- Food, drink and healing macros: EK Drink (drink and eat; a mana potion in combat), EK Health (healthstone, then a healing potion in combat; food out of it) and EK Bandage, kept up to date with the best items in your bags. Find them in /macro under General macros. Both can be turned off on the new Helpers options page
 
 ## 0.5.1
 
