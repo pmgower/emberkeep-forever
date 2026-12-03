@@ -225,9 +225,9 @@ function ClassBuffs.AskText(key)
   return string.format("Hi! Could I get %s when you have a moment? Thank you!", ClassBuffs.ASK[key].name)
 end
 
--- The macro that casts a buff on a unit.
-function ClassBuffs.CastMacro(spell, unit)
-  return string.format("/cast [@%s,nomod:shift] %s", unit, spell)
+-- What a button does: cast the buff on that unit, as a "spell" action.
+function ClassBuffs.CastAction(spell, unit)
+  return { type = "spell", spell = spell, unit = unit }
 end
 
 return ClassBuffs

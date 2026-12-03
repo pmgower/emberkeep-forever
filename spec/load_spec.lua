@@ -386,7 +386,7 @@ describe("the addon in a stand-in client", function()
       ns.BuffBar.Refresh()
       assert.are.same({ "food", "bag" }, keys())
       local bag = ns.BuffBar.Shown()[2]
-      assert.are.equal("/use [nocombat,nomod:shift] item:211527", bag.macro)
+      assert.are.same({ type = "item", item = "item:211527" }, bag.action)
       assert.are.equal("0/3", bag.badge)
       assert.is_true(ns.BuffBar.Shown()[1].empty, "no well-fed food in the bags")
     end)
@@ -422,7 +422,10 @@ describe("the addon in a stand-in client", function()
       wow.fire("SPELLS_CHANGED")
       ns.BuffBar.Refresh()
       assert.are.same({ "battleShout" }, keys())
-      assert.are.equal("/cast [@player,nomod:shift] Battle Shout", ns.BuffBar.Shown()[1].macro)
+      assert.are.same(
+        { type = "spell", spell = "Battle Shout", unit = "player" },
+        ns.BuffBar.Shown()[1].action
+      )
       table.insert(state.buffs, { id = 6673, name = "Battle Shout", duration = 120, expires = 200 })
       wow.fire("UNIT_AURA", "player")
       ns.BuffBar.Refresh()
@@ -465,8 +468,6 @@ describe("the addon in a stand-in client", function()
           b = f
         end
       end
-      b._scripts.PostClick(b, "LeftButton", true)
-      assert.are.equal(0, #whispers, "not on the press")
       b._scripts.PostClick(b, "LeftButton", false)
       assert.are.same({ { ns.ClassBuffs.AskText("intellect"), "WHISPER", "Frosty" } }, whispers)
       ns.BuffBar.Refresh()

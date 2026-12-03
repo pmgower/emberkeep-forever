@@ -129,9 +129,9 @@ describe("XpBuffs.BagStacks", function()
   end)
 end)
 
-describe("XpBuffs.Macro and Badge", function()
-  it("uses the item out of combat, and not with shift held", function()
-    assert.are.equal("/use [nocombat,nomod:shift] item:211527", XpBuffs.Macro(211527))
+describe("XpBuffs.Action and Badge", function()
+  it("uses the item", function()
+    assert.are.same({ type = "item", item = "item:211527" }, XpBuffs.Action(211527))
   end)
 
   it("shows the food count or the bag's stacks", function()

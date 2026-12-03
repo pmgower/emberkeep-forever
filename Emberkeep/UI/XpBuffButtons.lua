@@ -27,7 +27,7 @@ local function foodButton(r)
     key = "food",
     icon = ns.Items.Icon(r.item),
     badge = ns.XpBuffs.Badge(r),
-    macro = ns.XpBuffs.Macro(r.item),
+    action = ns.XpBuffs.Action(r.item),
     tooltip = {
       title = "XP food",
       lines = { "You're not Well Fed. Click to eat " .. name .. ".", FOOD_HELP },
@@ -41,7 +41,7 @@ local function bagButton(r)
     key = "bag",
     icon = ns.Items.Icon(item),
     badge = ns.XpBuffs.Badge(r),
-    macro = ns.XpBuffs.Macro(item),
+    action = ns.XpBuffs.Action(item),
     cooldown = function()
       return ns.Items.Cooldown(item)
     end,

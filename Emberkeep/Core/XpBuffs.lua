@@ -132,10 +132,10 @@ function XpBuffs.Reminders(r)
   return list
 end
 
--- The macro a button runs. Not in combat, where food can't be eaten anyway,
--- and not with shift held, which moves the buttons instead.
-function XpBuffs.Macro(item)
-  return "/use [nocombat,nomod:shift] item:" .. tostring(item)
+-- What a button does: use the item. Secure buttons run it as an "item"
+-- action, the way Enhance QoL's buttons do on Forever.
+function XpBuffs.Action(item)
+  return { type = "item", item = "item:" .. tostring(item) }
 end
 
 -- The small text on a button: how many foods, or the bag's stacks.

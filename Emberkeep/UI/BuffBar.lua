@@ -7,8 +7,9 @@
 -- hides when combat starts and comes back, updated, when it ends.
 --
 -- What goes on the row comes from sources (BuffBar.AddSource). Each returns a
--- list of buttons: { key, icon, badge, macro, empty, onClick, tooltip = { title, lines } },
--- where macro is what a click runs (securely) and onClick a plain function
+-- list of buttons: { key, icon, badge, action, empty, onClick, tooltip = { title, lines } },
+-- where action is what a click runs securely ({ type = "item", item } or
+-- { type = "spell", spell, unit }) and onClick a plain function
 -- run after it (for what needs no secure button, like a whisper).
 -- or nil when it can't tell right now, which keeps its buttons as they are.
 local _, ns = ...
@@ -83,9 +84,14 @@ local function newButton(i)
   local b =
     CreateFrame("Button", "EmberkeepBuffButton" .. i, bar, "SecureActionButtonTemplate,BackdropTemplate")
   b:SetSize(SIZE, SIZE)
-  -- Both, so it works whichever way the "cast on key down" option is set.
-  b:RegisterForClicks("AnyUp", "AnyDown")
-  b:SetAttribute("type", "macro")
+  -- Left click on release only, like Enhance QoL's buttons on Forever.
+  -- Registering down as well ran each click twice (two casts, and food
+  -- eaten and then interrupted).
+  b:RegisterForClicks("LeftButtonUp")
+  b:SetAttribute("useOnKeyDown", false)
+  -- With shift held a click does nothing: shift-drag moves the row.
+  b:SetAttribute("shift-type1", "macro")
+  b:SetAttribute("shift-macrotext1", "")
   if b.SetBackdrop then
     b:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
   end
@@ -109,12 +115,14 @@ local function newButton(i)
     bar:StopMovingOrSizing()
     savePosition()
   end)
-  -- Registered for down and up, so run onClick once, on the release.
-  b:SetScript("PostClick", function(self, button, down)
+  b:SetScript("PostClick", function(self)
     local r = self.reminder
-    if r and r.onClick and not down and not (IsShiftKeyDown and IsShiftKeyDown()) then
+    if r and r.onClick and not (IsShiftKeyDown and IsShiftKeyDown()) then
       r.onClick()
     end
+    -- The buff lands a moment later; redraw so the next click goes to the
+    -- next one who lacks it.
+    BuffBar.Queue()
   end)
   b:SetScript("OnEnter", showTooltip)
   b:SetScript("OnLeave", function()
@@ -133,6 +141,15 @@ local function create()
   bar:Hide()
 end
 
+-- The secure action a click runs: { type, item } or { type, spell, unit }.
+local function setAction(b, action)
+  action = action or {}
+  b:SetAttribute("type1", action.type)
+  b:SetAttribute("item1", action.item)
+  b:SetAttribute("spell1", action.spell)
+  b:SetAttribute("unit1", action.unit)
+end
+
 local function paint(b, reminder)
   local edge = ns.Window.Current().edge
   if b.SetBackdropBorderColor then
@@ -142,7 +159,7 @@ local function paint(b, reminder)
   b.icon:SetTexture(reminder.icon or FALLBACK_ICON)
   b.icon:SetDesaturated(reminder.empty and true or false)
   b.badge:SetText(reminder.badge or "")
-  b:SetAttribute("macrotext", reminder.macro or "")
+  setAction(b, reminder.action)
   local start, duration = 0, 0
   if reminder.cooldown then
     start, duration = reminder.cooldown()
@@ -190,7 +207,7 @@ function BuffBar.Refresh()
   end
   for i = #list + 1, #buttons do
     buttons[i].reminder = nil
-    buttons[i]:SetAttribute("macrotext", "")
+    setAction(buttons[i], nil)
     buttons[i]:Hide()
   end
   if #list == 0 then
