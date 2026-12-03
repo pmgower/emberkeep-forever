@@ -206,6 +206,7 @@ end
 -- last seen, their professions, and their level and rested bars while they
 -- are still levelling.
 local CARD_PAD, ROW_H_SMALL, BAR_H = 10, 20, 4
+local STRIP_ROW, STRIP_BARS = 20, 28
 local MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 
 local function masked(t)
@@ -315,6 +316,42 @@ local function buildCard(stageW)
   card.levelL:SetPoint("BOTTOMLEFT", card.levelBar, "TOPLEFT", 0, 3)
   card.levelR:SetPoint("BOTTOMRIGHT", card.levelBar, "TOPRIGHT", 0, 3)
   card.restL:SetText(DIM .. "Rested|r")
+
+  -- Under a model: a slim strip with their professions, and while levelling
+  -- how far into the level and how rested they are.
+  local strip = CreateFrame("Frame", nil, doll.stage)
+  strip:SetPoint("BOTTOMLEFT")
+  strip:SetPoint("BOTTOMRIGHT")
+  strip:SetHeight(STRIP_ROW + STRIP_BARS)
+  strip:SetFrameLevel((doll.stage:GetFrameLevel() or 1) + 20)
+  strip.back = strip:CreateTexture(nil, "BACKGROUND")
+  strip.back:SetAllPoints()
+  strip.back:SetColorTexture(0.035, 0.055, 0.08, 0.7)
+  strip.profs = {}
+  local slotW = stageW / 2
+  for i = 1, ns.AltCard.MAX_PROFESSIONS do
+    local r = {}
+    r.icon = strip:CreateTexture(nil, "ARTWORK")
+    r.icon:SetSize(16, 16)
+    r.value = strip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    r.value:SetJustifyH("LEFT")
+    r.value:SetPoint("LEFT", r.icon, "RIGHT", 3, 0)
+    r.slotW = slotW
+    strip.profs[i] = r
+  end
+  local half = (innerW - 8) / 2
+  strip.levelBar = bar(strip, { 0.54, 0.36, 0.84 })
+  strip.levelBar:SetPoint("BOTTOMLEFT", CARD_PAD, 6)
+  strip.levelBar:SetWidth(half)
+  strip.levelText = strip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  strip.levelText:SetPoint("BOTTOMLEFT", strip.levelBar, "TOPLEFT", 0, 3)
+  strip.restBar = bar(strip, { 0.31, 0.56, 0.84 })
+  strip.restBar:SetPoint("BOTTOMRIGHT", -CARD_PAD, 6)
+  strip.restBar:SetWidth(half)
+  strip.restText = strip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  strip.restText:SetPoint("BOTTOMRIGHT", strip.restBar, "TOPRIGHT", 0, 3)
+  strip.half = half
+  doll.strip = strip
 end
 
 local function build(window)
@@ -907,17 +944,69 @@ local function paintCard(c, r, g, b)
     card.restR:SetText(info.restedText)
     setBar(card.restBar, info.restedFraction, card.innerW)
   end
+  return info
+end
+
+local function showAll(parts, on)
+  for _, part in ipairs(parts) do
+    if on then
+      part:Show()
+    else
+      part:Hide()
+    end
+  end
+end
+
+-- The strip under a model: professions in a row, centred, then the level
+-- and rested bars side by side. Hidden when there's nothing to show, or no
+-- model.
+local function paintStrip(info, modelShown)
+  local strip = doll.strip
+  local profs = info.professions
+  local bars = info.levelFraction ~= nil or info.restedText ~= nil
+  if not modelShown or (#profs == 0 and not bars) then
+    return strip:Hide()
+  end
+  -- Two professions to a row, so "142/150" fits beside each icon.
+  local n = #profs
+  local rows = math.ceil(n / 2)
+  strip:SetHeight(rows * STRIP_ROW + (bars and STRIP_BARS or 6))
+  local first = (doll.stage:GetWidth() - math.min(n, 2) * strip.profs[1].slotW) / 2
+  for i, r in ipairs(strip.profs) do
+    local p = profs[i]
+    showAll({ r.icon, r.value }, p ~= nil)
+    if p then
+      r.icon:ClearAllPoints()
+      local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+      r.icon:SetPoint("TOPLEFT", strip, "TOPLEFT", first + col * r.slotW + 10, -5 - row * STRIP_ROW)
+      r.icon:SetTexture("Interface\\Icons\\" .. (PROFESSION_ICONS[p.title] or "INV_Misc_QuestionMark"))
+      r.value:SetText(p.max and (p.skill .. "/" .. p.max) or tostring(p.skill))
+    end
+  end
+  showAll({ strip.levelBar, strip.levelBar.fill, strip.levelText }, info.levelFraction ~= nil)
+  if info.levelFraction then
+    strip.levelText:SetText(math.floor(info.levelFraction * 100) .. "% to " .. tostring(info.nextLevel))
+    setBar(strip.levelBar, info.levelFraction, strip.half)
+  end
+  showAll({ strip.restBar, strip.restBar.fill, strip.restText }, info.restedText ~= nil)
+  if info.restedText then
+    strip.restText:SetText(DIM .. "Rested|r " .. info.restedText)
+    setBar(strip.restBar, info.restedFraction, strip.half)
+  end
+  strip:Show()
 end
 
 local function paintDoll(c)
   local r, g, b = classRgb(c.classFile)
   doll.tint:SetColorTexture(r, g, b, 0.07)
-  paintCard(c, r, g, b)
+  local info = paintCard(c, r, g, b)
   local shown = ns.Roster.DisplayName(c, settings().hideSurnames)
   local who = string.format("  Level %s %s %s", tostring(c.level or "?"), c.race or "", c.class or "")
   doll.name:SetText(classColored(shown, c.classFile) .. DIM .. who .. "|r")
   local gearView = ns.Gear.View(c, ns.Items.Info)
-  paintCrest(c, paintModel(c, shownKey, gearView))
+  local modelShown = paintModel(c, shownKey, gearView)
+  paintCrest(c, modelShown)
+  paintStrip(info, modelShown)
   if gearView then
     doll.summary:SetText(ns.Gear.Summary(gearView))
   else
