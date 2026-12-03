@@ -25,3 +25,5 @@
 | Buff buttons | A movable row with one click-to-use button for each buff the character is missing. Sources add buttons to it. |
 | Ask button | A buff button for a buff the character lacks that a party member's class gives; a click whispers them. One per buff, then quiet for 5 minutes. |
 | XP bar | Emberkeep's bar in place of the game's while levelling: XP, the rested band, quest XP (ready to turn in, then in progress), and chips for the bag buff, XP per hour and time to level. |
+| Junk | Grey (Poor quality) items worth something at a vendor, not locked or for a quest. Sold when a vendor opens, at most 12 a visit (the buyback tab's size). |
+| Consumable macros | EK Drink, EK Health and EK Bandage: account macros Emberkeep rewrites out of combat to use the best food, drink, potion, healthstone and bandage in the bags. Items are told apart by their tooltip text. |
