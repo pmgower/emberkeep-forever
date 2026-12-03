@@ -49,4 +49,6 @@ read_globals = {
   "UnitIsVisible", "UnitIsConnected", "UnitPowerType", "UnitExists", "IsInGroup", "SendChatMessage",
   -- Button on the Character window
   "CharacterFrame",
+  -- XP bar
+  "C_QuestLog", "CreateColor", "GetQuestLogRewardXP", "UnitXP",
 }

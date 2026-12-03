@@ -1,0 +1,114 @@
+-- XpBarPage: Options > AddOns > Emberkeep > XP bar. A canvas page of its own,
+-- like the main options page (UI/OptionsPage.lua), for the same taint reason.
+local _, ns = ...
+local XpBarPage = {}
+ns.XpBarPage = XpBarPage
+
+local CHECKBOXES = {
+  {
+    "xpBar",
+    "Use Emberkeep's XP bar",
+    "Emberkeep's XP bar in place of the game's while you level. Turn it off to get the game's bar back"
+      .. " (a /reload may be needed to put it back exactly). Same as /emberkeep xpbar.",
+  },
+  { "xpBarText", "   Text on the bar", "Your level, XP and rested XP, written on the bar." },
+  {
+    "xpBarRested",
+    "   Rested XP",
+    "A band showing how far your rested XP reaches. The tooltip has your cap, from your Well Rested rank.",
+  },
+  { "xpBarQuestsDone", "   Quests ready to turn in", "Gold: the XP waiting in quests you can hand in now." },
+  {
+    "xpBarQuestsOpen",
+    "   Quests in progress",
+    "Faint gold: the XP from quests in your log you haven't finished yet.",
+  },
+  { "xpBarTicks", "   10% marks", "A thin mark every 10% along the bar." },
+  {
+    "xpBarTimeToLevel",
+    "   Time to level",
+    "A chip above the bar: time to level at this session's pace, or 'Turn in to level' when your"
+      .. " finished quests would do it.",
+  },
+  { "xpBarRate", "   XP per hour", "A chip above the bar: XP per hour since you logged in." },
+  {
+    "xpBarBag",
+    "   Sleeping bag bonus",
+    "A chip above the bar while the Cozy Sleeping Bag's XP buff is up.",
+  },
+  { "xpBarSlim", "   Slim bar", "A thin line with no text. Hover it for the numbers." },
+}
+
+local LEFT, CONTROL_X, ROW_H, TOP = 20, 260, 30, 60
+
+local page
+XpBarPage.controls = {}
+
+local function settings()
+  return ns.db.settings
+end
+
+function XpBarPage.Set(key, value)
+  settings()[key] = value
+  ns.XpBarUI.Apply()
+  XpBarPage.Refresh()
+end
+
+local function addCheckbox(row, y)
+  local key, text, help = row[1], row[2], row[3]
+  local fs = page:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  fs:SetPoint("TOPLEFT", page, "TOPLEFT", LEFT, y - 6)
+  fs:SetText(text)
+  local box = CreateFrame("CheckButton", nil, page, "UICheckButtonTemplate")
+  box:SetPoint("TOPLEFT", page, "TOPLEFT", CONTROL_X, y)
+  box:SetScript("OnClick", function(self)
+    XpBarPage.Set(key, self:GetChecked() and true or false)
+  end)
+  box:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(text)
+    GameTooltip:AddLine(help, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  box:SetScript("OnLeave", function()
+    GameTooltip:Hide()
+  end)
+  box.refresh = function()
+    box:SetChecked(settings()[key] and true or false)
+  end
+  XpBarPage.controls[key] = box
+end
+
+local function build()
+  page = CreateFrame("Frame")
+  local title = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+  title:SetPoint("TOPLEFT", LEFT, -16)
+  title:SetText("XP bar")
+  local y = -TOP
+  for _, row in ipairs(CHECKBOXES) do
+    addCheckbox(row, y)
+    y = y - ROW_H
+  end
+  local hint = page:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  hint:SetPoint("TOPLEFT", page, "TOPLEFT", LEFT, y - 8)
+  hint:SetText("Shift-drag the bar to move it. /emberkeep reset puts it back. Hidden at max level.")
+  page:SetScript("OnShow", XpBarPage.Refresh)
+end
+
+function XpBarPage.Refresh()
+  if not (page and ns.db) then
+    return
+  end
+  for _, control in pairs(XpBarPage.controls) do
+    control.refresh()
+  end
+end
+
+function XpBarPage.Init(category)
+  if not (Settings and Settings.RegisterCanvasLayoutSubcategory and category) then
+    return
+  end
+  build()
+  Settings.RegisterCanvasLayoutSubcategory(category, page, "XP bar")
+  XpBarPage.Refresh()
+end
