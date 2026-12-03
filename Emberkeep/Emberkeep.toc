@@ -36,10 +36,14 @@ Core\AltCard.lua
 Core\XpBuffs.lua
 Core\ClassBuffs.lua
 Core\XpBar.lua
+Core\Junk.lua
+Core\Consumables.lua
 Adapters\Game.lua
 Adapters\Items.lua
 Adapters\Group.lua
 Adapters\Experience.lua
+Adapters\Junk.lua
+Adapters\Macros.lua
 App.lua
 UI\Window.lua
 UI\MainWindow.lua
@@ -57,4 +61,5 @@ UI\ClassBuffButtons.lua
 UI\AskBuffButtons.lua
 UI\XpBar.lua
 UI\XpBarPage.lua
+UI\HelpersPage.lua
 Adapters\Commands.lua
