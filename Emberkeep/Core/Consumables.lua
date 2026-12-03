@@ -1,0 +1,165 @@
+-- Consumables: reads what a food, drink, potion or bandage does from its
+-- tooltip, picks the best one in the bags, and writes the macros that use
+-- them. Pure Lua. Tooltips are read in English.
+local _, ns = ...
+ns = ns or {}
+local Consumables = {}
+ns.Consumables = Consumables
+
+-- The macros Emberkeep keeps, by key: the name shown in the macro window.
+Consumables.MACROS = {
+  { key = "drink", name = "EK Drink" },
+  { key = "health", name = "EK Health" },
+  { key = "bandage", name = "EK Bandage" },
+}
+
+local function number(text)
+  return tonumber((tostring(text or ""):gsub(",", "")))
+end
+
+-- The largest amount in a "restores 455 to 585 health" phrase.
+local function amount(use, what)
+  local low, high = use:match("(%d[%d,]*) to (%d[%d,]*) " .. what)
+  if high then
+    return number(high) or number(low)
+  end
+  return number(use:match("(%d[%d,]*) " .. what))
+end
+
+-- What an item does, from its tooltip lines (the first is its name):
+-- { kind, value, skill }, or nil for anything else. Kinds: food, drink,
+-- both (food and drink at once), potion, manapotion, healthstone, bandage.
+function Consumables.Classify(lines)
+  local name, use, skill = tostring(lines and lines[1] or ""):lower(), nil, nil
+  local wellFed = false
+  for _, line in ipairs(lines or {}) do
+    local l = tostring(line):lower()
+    if not use and l:find("^use:") then
+      use = l
+    end
+    skill = skill or number(l:match("requires first aid %((%d+)%)"))
+    wellFed = wellFed or l:find("well fed", 1, true) ~= nil
+  end
+  if not use then
+    return nil
+  end
+  if use:find("heals") and use:find("damage") then
+    return { kind = "bandage", value = number(use:match("heals (%d[%d,]*)")) or 0, skill = skill or 0 }
+  end
+  local health, mana = amount(use, "health"), amount(use, "mana")
+  if not (health or mana) then
+    return nil
+  end
+  local overTime = use:find("seated", 1, true) or use:find("over %d+ sec")
+  if overTime then
+    if health and mana then
+      return { kind = "both", value = health + mana, health = health, mana = mana, wellFed = wellFed }
+    end
+    return { kind = health and "food" or "drink", value = health or mana, wellFed = wellFed }
+  end
+  if mana and not health then
+    return { kind = "manapotion", value = mana }
+  end
+  if name:find("healthstone", 1, true) then
+    return { kind = "healthstone", value = health }
+  end
+  return { kind = "potion", value = health }
+end
+
+local function usable(item, level, firstAid)
+  if (item.minLevel or 0) > (level or 0) then
+    return false
+  end
+  return not (item.kind == "bandage" and firstAid and (item.skill or 0) > firstAid)
+end
+
+-- The best item of the given kinds: plain food before well-fed food (that's
+-- for the buff button), then the biggest heal, then the smaller stack to free
+-- a slot, then the lower item ID so the pick doesn't flicker.
+-- items: { id, count, minLevel, kind, value, skill, wellFed }. firstAid is the
+-- First Aid skill, or nil when unknown.
+function Consumables.Pick(items, kinds, level, firstAid)
+  local best
+  local function better(a, b)
+    if (a.wellFed or false) ~= (b.wellFed or false) then
+      return not a.wellFed
+    end
+    if (a.value or 0) ~= (b.value or 0) then
+      return (a.value or 0) > (b.value or 0)
+    end
+    if (a.count or 0) ~= (b.count or 0) then
+      return (a.count or 0) < (b.count or 0)
+    end
+    return a.id < b.id
+  end
+  for _, item in ipairs(items or {}) do
+    if kinds[item.kind] and (item.count or 0) > 0 and usable(item, level, firstAid) then
+      if not best or better(item, best) then
+        best = item
+      end
+    end
+  end
+  return best
+end
+
+local FOOD = { food = true, both = true }
+local DRINK = { drink = true, both = true }
+
+-- What each macro uses right now. usesMana: the class has mana. stoneReady:
+-- the healthstone is off cooldown (one on cooldown would stall the macro).
+function Consumables.Choose(items, level, firstAid, usesMana, stoneReady)
+  return {
+    food = Consumables.Pick(items, FOOD, level, firstAid),
+    drink = usesMana and Consumables.Pick(items, DRINK, level, firstAid) or nil,
+    manapotion = usesMana and Consumables.Pick(items, { manapotion = true }, level, firstAid) or nil,
+    potion = Consumables.Pick(items, { potion = true }, level, firstAid),
+    healthstone = stoneReady and Consumables.Pick(items, { healthstone = true }, level, firstAid) or nil,
+    bandage = Consumables.Pick(items, { bandage = true }, level, firstAid),
+  }
+end
+
+local function use(cond, item)
+  return string.format("/use %sitem:%d", cond, item.id)
+end
+
+-- The macro texts, by macro key. Each starts with #showtooltip so the button
+-- shows what it will use; with nothing to use, that's all it has.
+function Consumables.Bodies(chosen)
+  local drink = { "#showtooltip" }
+  if chosen.manapotion then
+    drink[#drink + 1] = use("[combat] ", chosen.manapotion)
+  end
+  if chosen.drink then
+    drink[#drink + 1] = use("[nocombat] ", chosen.drink)
+  end
+  if chosen.food and not (chosen.drink and chosen.drink.id == chosen.food.id) then
+    drink[#drink + 1] = use("[nocombat] ", chosen.food)
+  end
+
+  local health = { "#showtooltip" }
+  local stone, potion = chosen.healthstone, chosen.potion
+  if stone and potion then
+    -- The healthstone first, then the potion on the next press; back to the
+    -- stone after combat.
+    health[#health + 1] =
+      string.format("/castsequence [combat] reset=combat item:%d, item:%d", stone.id, potion.id)
+  elseif stone or potion then
+    health[#health + 1] = use("[combat] ", stone or potion)
+  end
+  if chosen.food then
+    health[#health + 1] = use("[nocombat] ", chosen.food)
+  end
+
+  local bandage = { "#showtooltip" }
+  if chosen.bandage then
+    bandage[#bandage + 1] = use("[nochanneling] ", chosen.bandage)
+  end
+
+  return {
+    drink = table.concat(drink, "\n"),
+    health = table.concat(health, "\n"),
+    bandage = table.concat(bandage, "\n"),
+  }
+end
+
+return Consumables
