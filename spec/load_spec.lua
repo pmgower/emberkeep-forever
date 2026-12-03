@@ -367,6 +367,62 @@ describe("the addon in a stand-in client", function()
     assert.are.equal(429959, buff.spellId)
   end)
 
+  describe("the XP bar", function()
+    local gameBar
+
+    before_each(function()
+      gameBar = CreateFrame("Frame")
+      _G.MainStatusTrackingBarContainer = gameBar
+      _G.UnitXP = function()
+        return 4000
+      end
+      _G.C_QuestLog = {
+        GetNumQuestLogEntries = function()
+          return 2
+        end,
+        GetInfo = function(i)
+          return { questID = 100 + i }
+        end,
+        IsComplete = function(id)
+          return id == 101
+        end,
+      }
+      _G.GetQuestLogRewardXP = function(id)
+        return id == 101 and 1000 or 500
+      end
+    end)
+
+    after_each(function()
+      _G.MainStatusTrackingBarContainer, _G.UnitXP, _G.C_QuestLog, _G.GetQuestLogRewardXP = nil, nil, nil, nil
+    end)
+
+    it("draws XP, rested and quest XP in place of the game's bar", function()
+      ns.XpBarUI.Refresh()
+      local bar = ns.XpBarUI.Frame()
+      assert.is_true(bar:IsShown())
+      assert.are.equal("Level 34", bar.left:GetText())
+      assert.are.equal("4,000 / 10,000 · 40.0%", bar.middle:GetText())
+      assert.are.equal("Rested 25%", bar.right:GetText())
+      assert.is_false(gameBar:IsShown(), "the game's bar is hidden")
+      local r = ns.Experience.Reading()
+      assert.are.same({ 1000, 1, 500, 1 }, { r.done, r.doneCount, r.open, r.openCount })
+    end)
+
+    it("gives the game's bar back with /emberkeep xpbar, and hides at max level", function()
+      ns.XpBarUI.Refresh()
+      SlashCmdList.EMBERKEEP("xpbar")
+      assert.is_false(EmberkeepDB.settings.xpBar)
+      assert.is_false(ns.XpBarUI.Frame():IsShown())
+      assert.is_true(gameBar:IsShown(), "the game's bar is back")
+      SlashCmdList.EMBERKEEP("xpbar")
+      assert.is_true(ns.XpBarUI.Frame():IsShown())
+      state.level = 60
+      ns.XpBarUI.Refresh()
+      assert.is_false(ns.XpBarUI.Frame():IsShown())
+      assert.is_true(gameBar:IsShown(), "at max level the game's bar is left alone")
+    end)
+  end)
+
   describe("the buff buttons", function()
     local function keys()
       local out = {}

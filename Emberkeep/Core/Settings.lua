@@ -21,6 +21,16 @@ Settings.DEFAULTS = {
   bagButton = true, -- on it: the sleeping bag
   classBuffButtons = true, -- on it: your class buffs, for you and your party
   askBuffButtons = true, -- on it: buffs a party member could give you, to ask for
+  xpBar = true, -- Emberkeep's XP bar in place of the game's
+  xpBarText = true, -- level, XP and rested written on the bar
+  xpBarRested = true, -- the rested band
+  xpBarQuestsDone = true, -- XP from quests ready to turn in
+  xpBarQuestsOpen = true, -- XP from quests still in progress
+  xpBarTicks = true, -- a mark every 10%
+  xpBarTimeToLevel = true, -- chip: time to level
+  xpBarRate = true, -- chip: XP per hour
+  xpBarBag = true, -- chip: the sleeping bag's XP bonus
+  xpBarSlim = false, -- a thin line with no text
 }
 
 Settings.SCALE_MIN, Settings.SCALE_MAX = 0.7, 1.5

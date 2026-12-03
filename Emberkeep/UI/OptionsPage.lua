@@ -244,6 +244,7 @@ function OptionsPage.Init()
   build()
   category = Settings.RegisterCanvasLayoutCategory(page, "Emberkeep")
   ns.CharactersPage.Init(category)
+  ns.XpBarPage.Init(category)
   Settings.RegisterAddOnCategory(category)
   OptionsPage.Refresh()
 end

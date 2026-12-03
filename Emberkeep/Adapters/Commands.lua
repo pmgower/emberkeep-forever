@@ -119,13 +119,20 @@ commands = {
     end
     ns.Window.ResetAll()
     ns.BuffBar.Reset()
-    say("windows and buff buttons moved back to where they started")
+    ns.XpBarUI.Reset()
+    say("windows, buff buttons and the XP bar moved back to where they started")
   end,
   buffs = function()
     local s = ns.db.settings
     s.buffButtons = not s.buffButtons
     ns.BuffBar.Apply()
     say(s.buffButtons and "buff buttons on" or "buff buttons off")
+  end,
+  xpbar = function()
+    local s = ns.db.settings
+    s.xpBar = not s.xpBar
+    ns.XpBarUI.Apply()
+    say(s.xpBar and "XP bar on" or "XP bar off: the game's bar is back (a /reload may tidy its layout)")
   end,
 }
 
@@ -141,7 +148,7 @@ SlashCmdList.EMBERKEEP = function(input)
     return fn(rest)
   end
   say(
-    "/emberkeep opens the window. Also: search <item>, buffs, legacy, options, feedback, version,"
+    "/emberkeep opens the window. Also: search <item>, buffs, xpbar, legacy, options, feedback, version,"
       .. " remove <name>, reset"
   )
 end
