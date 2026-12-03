@@ -85,11 +85,11 @@ describe("ClassBuffs.ToCast", function()
   end)
 end)
 
-describe("ClassBuffs.CastMacro", function()
-  it("casts on the unit, and not with shift held", function()
-    assert.are.equal(
-      "/cast [@party2,nomod:shift] Arcane Intellect",
-      ClassBuffs.CastMacro("Arcane Intellect", "party2")
+describe("ClassBuffs.CastAction", function()
+  it("casts the spell on the unit", function()
+    assert.are.same(
+      { type = "spell", spell = "Arcane Intellect", unit = "party2" },
+      ClassBuffs.CastAction("Arcane Intellect", "party2")
     )
   end)
 end)

@@ -24,7 +24,7 @@ local function button(b)
     key = b.key,
     icon = spell and spell.icon,
     badge = b.total > 1 and tostring(b.missing) or "",
-    macro = ns.ClassBuffs.CastMacro(b.spell, b.unit),
+    action = ns.ClassBuffs.CastAction(b.spell, b.unit),
     tooltip = { title = b.spell, lines = lines },
   }
 end
