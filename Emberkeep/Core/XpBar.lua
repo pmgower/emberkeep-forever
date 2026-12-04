@@ -231,4 +231,41 @@ function XpBar.Rescale(pos, from, to)
   return { pos[1], pos[2], (pos[3] or 0) * k, (pos[4] or 0) * k }
 end
 
+-- Bar colors (0-1 RGBA). Emberkeep's own: ice blue XP, indigo rested. Classic
+-- follows the game's bar: blue while rested and purple when not, with the
+-- rested stretch a faint blue. Quests stay gold either way.
+local PALETTES = {
+  emberkeep = {
+    xpTop = { 0.50, 0.78, 1.00, 1 },
+    xpBottom = { 0.25, 0.56, 0.88, 1 },
+    rested = { 0.48, 0.45, 1.00, 0.32 },
+    restedMark = { 0.65, 0.64, 1.00, 1 },
+    restedText = { 0.83, 0.82, 1.00 },
+  },
+  classicRested = {
+    xpTop = { 0.10, 0.50, 1.00, 1 },
+    xpBottom = { 0.00, 0.39, 0.88, 1 },
+    rested = { 0.00, 0.39, 0.88, 0.30 },
+    restedMark = { 0.40, 0.65, 1.00, 1 },
+    restedText = { 0.60, 0.78, 1.00 },
+  },
+  classicNormal = {
+    xpTop = { 0.68, 0.10, 0.65, 1 },
+    xpBottom = { 0.58, 0.00, 0.55, 1 },
+    rested = { 0.00, 0.39, 0.88, 0.30 },
+    restedMark = { 0.40, 0.65, 1.00, 1 },
+    restedText = { 0.60, 0.78, 1.00 },
+  },
+}
+
+-- The bar's colors: Emberkeep's, or the game's classic ones, which turn the
+-- XP fill blue while the character has rested XP.
+function XpBar.Palette(classic, r)
+  if not classic then
+    return PALETTES.emberkeep
+  end
+  local rested = type(r) == "table" and (tonumber(r.rested) or 0) > 0
+  return rested and PALETTES.classicRested or PALETTES.classicNormal
+end
+
 return XpBar

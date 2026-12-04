@@ -37,6 +37,12 @@ local CHECKBOXES = {
     "A chip above the bar while the Cozy Sleeping Bag's XP buff is up.",
   },
   { "xpBarSlim", "   Slim bar", "A thin line with no text. Hover it for the numbers." },
+  {
+    "xpBarClassic",
+    "   Classic colors",
+    "The game's XP bar colors: blue while you have rested XP, purple when you don't, with the rested"
+      .. " stretch in faint blue. Quests stay gold.",
+  },
 }
 
 local LEFT, CONTROL_X, ROW_H, TOP = 20, 260, 30, 60

@@ -15,17 +15,13 @@ local TICK_SECONDS = 30
 local QUEUE_DELAY = 0.2
 local WHITE = "Interface\\Buttons\\WHITE8x8"
 
--- Colors (0-1 RGBA), from the design: ice blue XP, indigo rested, gold quests.
+-- Colors (0-1 RGBA) the palettes don't change; XP and rested colors come
+-- from XpBar.Palette in Core.
 local COLORS = {
-  xpTop = { 0.50, 0.78, 1.00, 1 },
-  xpBottom = { 0.25, 0.56, 0.88, 1 },
-  rested = { 0.48, 0.45, 1.00, 0.32 },
-  restedMark = { 0.65, 0.64, 1.00, 1 },
   done = { 0.91, 0.70, 0.32, 1 },
   open = { 0.91, 0.70, 0.32, 0.40 },
   tick = { 0.05, 0.07, 0.11, 0.55 },
   well = { 0.05, 0.07, 0.11, 1 },
-  restedText = { 0.83, 0.82, 1.00 },
 }
 local CHIP_COLORS = {
   bag = { text = { 1.00, 0.70, 0.48 }, edge = { 0.94, 0.54, 0.24 } },
@@ -199,14 +195,9 @@ local function create()
   end)
   bar.bg = texture("BACKGROUND", 0, COLORS.well)
   bar.bg:SetAllPoints(bar.well)
-  bar.rested = texture("BORDER", 0, COLORS.rested)
-  bar.restedMark = texture("BORDER", 1, COLORS.restedMark)
-  bar.xp = texture("ARTWORK", 0, COLORS.xpTop)
-  if bar.xp.SetGradient and CreateColor then
-    local top, bottom = COLORS.xpTop, COLORS.xpBottom
-    bar.xp:SetVertexColor(1, 1, 1, 1)
-    bar.xp:SetGradient("VERTICAL", CreateColor(unpack(bottom)), CreateColor(unpack(top)))
-  end
+  bar.rested = texture("BORDER", 0, COLORS.well)
+  bar.restedMark = texture("BORDER", 1, COLORS.well)
+  bar.xp = texture("ARTWORK", 0, COLORS.well)
   bar.done = texture("ARTWORK", 1, COLORS.done)
   bar.open = texture("ARTWORK", 2, COLORS.open)
   bar.ticks = {}
@@ -224,7 +215,6 @@ local function create()
   bar.middle:SetPoint("CENTER")
   bar.right = overlay:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   bar.right:SetPoint("RIGHT", -8, 0)
-  bar.right:SetTextColor(unpack(COLORS.restedText))
   bar.chipRow = CreateFrame("Frame", nil, bar)
   bar.chipRow:SetPoint("BOTTOMRIGHT", bar, "TOPRIGHT", 0, 4)
   bar.chipRow:SetSize(WIDTH, 18)
@@ -318,6 +308,26 @@ function paintFrame()
 end
 
 -- Redraws the bar from a fresh reading.
+-- Paints the XP and rested layers in the chosen palette. Only repaints when
+-- the palette changes (Classic turns blue or purple with rested XP).
+local painted
+local function paintColors(palette)
+  if painted == palette then
+    return
+  end
+  painted = palette
+  local top, bottom = palette.xpTop, palette.xpBottom
+  if bar.xp.SetGradient and CreateColor then
+    bar.xp:SetVertexColor(1, 1, 1, 1)
+    bar.xp:SetGradient("VERTICAL", CreateColor(unpack(bottom)), CreateColor(unpack(top)))
+  else
+    bar.xp:SetVertexColor(unpack(top))
+  end
+  bar.rested:SetVertexColor(unpack(palette.rested))
+  bar.restedMark:SetVertexColor(unpack(palette.restedMark))
+  bar.right:SetTextColor(unpack(palette.restedText))
+end
+
 function XpBarUI.Refresh()
   if not bar then
     return
@@ -333,6 +343,7 @@ function XpBarUI.Refresh()
   session = session and ns.XpBar.Gain(session, r, now()) or ns.XpBar.NewSession(r, now())
   bar:SetHeight((s.xpBarSlim and SLIM_HEIGHT or HEIGHT) + INSET * 2)
   paintFrame()
+  paintColors(ns.XpBar.Palette(s.xpBarClassic, r))
   local seg = ns.XpBar.Segments(r)
   span(bar.xp, 0, seg.xp)
   if s.xpBarRested then
