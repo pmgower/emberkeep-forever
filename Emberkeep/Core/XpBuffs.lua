@@ -50,11 +50,13 @@ function XpBuffs.IsWellFed(name, spellId)
   return spellId == XpBuffs.FOOD_XP_AURA or squash(name):sub(1, 7) == "wellfed"
 end
 
--- Whether an item's tooltip says eating it makes you Well Fed ("...you will
--- become well fed and gain..."). lines is the tooltip's text, line by line.
+-- Whether an item's tooltip says eating it gives a lasting buff: "...you
+-- will become well fed...", or Forever's own wording for food that grants
+-- experience. lines is the tooltip's text, line by line.
 function XpBuffs.MentionsWellFed(lines)
-  for _, line in ipairs(lines or {}) do
-    if tostring(line):lower():find("well fed", 1, true) then
+  for _, line in pairs(lines or {}) do
+    local text = tostring(line):lower()
+    if text:find("well fed", 1, true) or text:find("experience", 1, true) then
       return true
     end
   end
