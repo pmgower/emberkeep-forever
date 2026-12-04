@@ -109,21 +109,20 @@ describe("XpBuffs.PickFood", function()
 end)
 
 describe("XpBuffs.MentionsWellFed", function()
-  it("finds Well Fed in an item's tooltip, in any case", function()
-    local lines = {
-      "Roasted Boar Meat",
-      "Use: Restores 243.6 health over 21 sec. If you spend at least 10 seconds eating "
-        .. "you will become well fed and gain 2 Stamina and Spirit for 15 min.",
-    }
-    assert.is_true(XpBuffs.MentionsWellFed(lines))
-    assert.is_false(XpBuffs.MentionsWellFed({ "Tough Hunk of Bread", "Use: Restores 61.2 health." }))
+  it("finds food whose tooltip mentions experience or XP, in any case", function()
+    assert.is_true(XpBuffs.MentionsWellFed({ "Longjaw Mud Snapper", "Use: ... gain 5% Experience ..." }))
+    assert.is_true(XpBuffs.MentionsWellFed({ "Snack", "Use: ... and +5% XP from kills." }))
     assert.is_false(XpBuffs.MentionsWellFed(nil))
   end)
 
-  it("also finds Forever food that says it grants experience", function()
-    local lines =
-      { "Longjaw Mud Snapper", "Use: Restores health. Grants 5% experience from kills while eating." }
-    assert.is_true(XpBuffs.MentionsWellFed(lines))
+  it("skips Well Fed food that gives only stats", function()
+    local lines = {
+      "Pine Nut Butter",
+      "Use: Restores 72 health over 18 sec. Must remain seated while eating. If you spend at least 10 "
+        .. "seconds eating you will become well fed and gain 2 Stamina and Spirit for 15 min.",
+    }
+    assert.is_false(XpBuffs.MentionsWellFed(lines))
+    assert.is_false(XpBuffs.MentionsWellFed({ "Tough Hunk of Bread", "Use: Restores 61.2 health." }))
   end)
 end)
 
