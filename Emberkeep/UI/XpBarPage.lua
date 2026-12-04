@@ -88,7 +88,7 @@ local function stepButton(text, onClick)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine("Bar scale")
     GameTooltip:AddLine(
-      "How big the XP bar is. You can also hold Ctrl and scroll over the bar.",
+      "How big the XP bar is. You can also right-click the bar to unlock it, then hold Ctrl and scroll.",
       1,
       1,
       1,
@@ -147,7 +147,7 @@ local function build()
   hint:SetPoint("TOPLEFT", page, "TOPLEFT", LEFT, y - 8)
   hint:SetText(
     "Right-click the bar to unlock it, drag to move, right-click to lock."
-      .. " Ctrl-scroll to resize. /emberkeep reset puts both back."
+      .. " While unlocked, Ctrl + mouse wheel resizes it. /emberkeep reset puts both back."
   )
   page:SetScript("OnShow", XpBarPage.Refresh)
 end

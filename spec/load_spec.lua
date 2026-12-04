@@ -448,12 +448,16 @@ describe("the addon in a stand-in client", function()
         return true
       end
       bar._scripts.OnMouseWheel(bar, 1)
+      assert.are.equal(1, EmberkeepDB.settings.xpBarScale, "locked, no resize")
+      ns.XpBarUI.Mover():Toggle()
+      bar._scripts.OnMouseWheel(bar, 1)
       _G.IsControlKeyDown = ctrl
-      assert.are.equal("105%", ns.XpBar.ScaleLabel(EmberkeepDB.settings.xpBarScale))
+      assert.are.equal("110%", ns.XpBar.ScaleLabel(EmberkeepDB.settings.xpBarScale))
       assert.are.equal(EmberkeepDB.settings.xpBarScale, bar:GetScale())
       local x = EmberkeepDB.settings.xpBarPos[3]
-      assert.is_true(math.abs(x - 100 / 1.05) < 0.001)
+      assert.is_true(math.abs(x - 100 / 1.1) < 0.001)
       ns.XpBarPage.controls.xpBarScale.back._scripts.OnClick()
+      ns.XpBarUI.Mover():Toggle()
       assert.are.equal("100%", ns.XpBar.ScaleLabel(EmberkeepDB.settings.xpBarScale))
       SlashCmdList.EMBERKEEP("reset")
       assert.are.equal(1, EmberkeepDB.settings.xpBarScale)
