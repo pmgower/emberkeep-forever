@@ -96,10 +96,14 @@ local function newButton(i)
   b.badge = b:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
   b.badge:SetPoint("BOTTOMRIGHT", -2, 2)
   b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-  mover:Handle(b, { rightClick = false })
+  if mover then
+    mover:Handle(b, { rightClick = false })
+  end
   b:SetScript("PostClick", function(self, mouse)
     if mouse == "RightButton" then
-      mover:Toggle()
+      if mover then
+        mover:Toggle()
+      end
       showTooltip(self)
       return
     end
@@ -122,14 +126,17 @@ local function create()
   bar = CreateFrame("Frame", "EmberkeepBuffBar", UIParent)
   bar:SetSize(SIZE, SIZE)
   bar:SetFrameStrata("MEDIUM")
-  mover = ns.Mover.New(bar, {
-    save = function(p, rp, x, y)
-      settings().buffBar = { p, rp, x, y }
-    end,
-    changed = function()
-      BuffBar.Refresh()
-    end,
-  })
+  -- Without Mover (a TOC missing its line) the row still works, it just
+  -- can't be moved.
+  mover = ns.Mover
+    and ns.Mover.New(bar, {
+      save = function(p, rp, x, y)
+        settings().buffBar = { p, rp, x, y }
+      end,
+      changed = function()
+        BuffBar.Refresh()
+      end,
+    })
   place()
   bar:Hide()
 end
@@ -144,7 +151,7 @@ local function setAction(b, action)
 end
 
 local function paint(b, reminder)
-  local edge = mover:EdgeColor() or ns.Window.Current().edge
+  local edge = mover and mover:EdgeColor() or ns.Window.Current().edge
   if b.SetBackdropBorderColor then
     b:SetBackdropBorderColor(edge[1], edge[2], edge[3], 1)
   end
