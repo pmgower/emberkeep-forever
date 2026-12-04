@@ -97,17 +97,17 @@ end)
 describe("ClassBuffs.ToAsk", function()
   local me = unit("player", "Me", "HUNTER", {})
   local party = {
-    unit("party1", "Frosty", "MAGE", {}),
+    unit("party1", "Frosty", "MAGE", {}, { whisper = "Frosty-Rime" }),
     unit("party2", "Holy", "PRIEST", {}),
     unit("party3", "Tree", "DRUID", {}, { offline = true }),
   }
 
-  it("asks whoever in the party can give a buff you lack", function()
+  it("asks whoever in the party can give a buff you lack, whispering their full name", function()
     local list = ClassBuffs.ToAsk("HUNTER", me, party, {}, 1000)
     assert.are.same({
-      { key = "intellect", from = "Frosty", class = "MAGE" },
-      { key = "fortitude", from = "Holy", class = "PRIEST" },
-      { key = "spirit", from = "Holy", class = "PRIEST" },
+      { key = "intellect", from = "Frosty", to = "Frosty-Rime", class = "MAGE" },
+      { key = "fortitude", from = "Holy", to = "Holy", class = "PRIEST" },
+      { key = "spirit", from = "Holy", to = "Holy", class = "PRIEST" },
     }, list)
   end)
 
@@ -119,7 +119,7 @@ describe("ClassBuffs.ToAsk", function()
   it("doesn't ask for mana buffs when you have no mana", function()
     local warrior = unit("player", "Me", "WARRIOR", {}, { usesMana = false })
     local list = ClassBuffs.ToAsk("WARRIOR", warrior, party, {}, 1000)
-    assert.are.same({ { key = "fortitude", from = "Holy", class = "PRIEST" } }, list)
+    assert.are.same({ { key = "fortitude", from = "Holy", to = "Holy", class = "PRIEST" } }, list)
   end)
 
   it("waits five minutes before asking the same person for the same buff", function()
