@@ -13,7 +13,7 @@
 - Clicking an alt anywhere (a Roster row, a search result, the button on the game's Character window) opens their Character tab
 - Character tab: the character you're on stands between the gear slots as their 3D model. Left-drag it to turn it. A slim strip along its bottom shows their professions and, while levelling, how far into the level and how rested they are
 - Other alts get a card there instead, over a dimmed map of the zone they logged out in: their face in a ring of their class color, level and class, when and where they were last seen, up to four professions with skill bars, and while levelling how far into the level and how rested they are
-- XP bar: Emberkeep's own XP bar in place of the game's while levelling. It shows your rested XP, the XP waiting in quests (gold when ready to turn in, faint gold while in progress) and a mark every 10%, with chips for the sleeping bag bonus, XP per hour and time to level. Hover it for the breakdown, shift-drag to move it
+- XP bar: Emberkeep's own XP bar in place of the game's while levelling. It shows your rested XP, the XP waiting in quests (gold when ready to turn in, faint gold while in progress) and a mark every 10%, with chips for the sleeping bag bonus, XP per hour and time to level. Hover it for the breakdown. Right-click it to unlock, drag to move, right-click to lock
 - Every part of the XP bar can be turned on or off on its own XP bar options page. /emberkeep xpbar turns it off and gives you the game's bar back
 - Resize the XP bar with the Bar scale setting (50% to 200%), or hold Ctrl and scroll over the bar
 

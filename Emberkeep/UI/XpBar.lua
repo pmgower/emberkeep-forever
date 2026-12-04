@@ -1,7 +1,7 @@
 -- XpBar: Emberkeep's XP bar, in place of the game's while levelling. Shows
 -- XP, the rested band, XP waiting in quests (ready to turn in, then in
 -- progress), a mark every 10%, and chips above it for the sleeping bag bonus,
--- XP per hour and time to level. Hover for the breakdown; shift-drag to move.
+-- XP per hour and time to level. Hover for the breakdown; right-click to unlock and drag to move.
 --
 -- What it shows is worked out in Core/XpBar.lua from Adapters/Experience.lua.
 -- The game's bar is hidden only while this one is on and below max level.
@@ -37,7 +37,8 @@ local CHIP_COLORS = {
 -- experience bar on older ones.
 local GAME_BARS = { "MainStatusTrackingBarContainer", "MainMenuExpBar" }
 
-local bar, session
+local bar, session, mover
+local paintFrame -- below; the mover repaints the edge when it locks or unlocks
 local chips = {}
 local ticking = false
 local hooked = {}
@@ -128,11 +129,6 @@ local function span(t, from, to)
   t:Show()
 end
 
-local function savePosition()
-  local p, _, rp, x, y = bar:GetPoint()
-  settings().xpBarPos = { p, rp, x, y }
-end
-
 local function place()
   bar:ClearAllPoints()
   local s = settings()
@@ -179,18 +175,16 @@ local function showTooltip()
   if tip.footer then
     GameTooltip:AddLine(tip.footer, 0.62, 0.71, 0.82, true)
   end
-  GameTooltip:AddLine("Shift-drag to move. Ctrl-scroll to resize.", 0.6, 0.6, 0.6)
+  GameTooltip:AddLine(mover:Hint())
+  GameTooltip:AddLine("Ctrl-scroll to resize.", 0.6, 0.6, 0.6)
   GameTooltip:Show()
 end
 
 local function create()
   bar = CreateFrame("Frame", "EmberkeepXpBar", UIParent, "BackdropTemplate")
   bar:SetSize(WIDTH, HEIGHT + INSET * 2)
-  bar:SetMovable(true)
-  bar:SetClampedToScreen(true)
   bar:SetFrameStrata("LOW")
   bar:EnableMouse(true)
-  bar:RegisterForDrag("LeftButton")
   if bar.SetBackdrop then
     bar:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
   end
@@ -232,16 +226,19 @@ local function create()
   bar.chipRow = CreateFrame("Frame", nil, bar)
   bar.chipRow:SetPoint("BOTTOMRIGHT", bar, "TOPRIGHT", 0, 4)
   bar.chipRow:SetSize(WIDTH, 18)
-  bar:SetScript("OnDragStart", function()
-    local s = settings()
-    if IsShiftKeyDown() and not (s and s.locked) then
-      bar:StartMoving()
-    end
-  end)
-  bar:SetScript("OnDragStop", function()
-    bar:StopMovingOrSizing()
-    savePosition()
-  end)
+  -- Right-click unlocks, drag moves, right-click locks: like the buff buttons.
+  mover = ns.Mover.New(bar, {
+    save = function(p, rp, x, y)
+      settings().xpBarPos = { p, rp, x, y }
+    end,
+    changed = function()
+      paintFrame()
+      if GameTooltip:IsOwned(bar) then
+        showTooltip()
+      end
+    end,
+  })
+  mover:Handle(bar)
   -- Ctrl and the mouse wheel resize it. The wheel is only caught while Ctrl
   -- is down, so scrolling over the bar still zooms the camera.
   if bar.EnableMouseWheel then
@@ -305,11 +302,12 @@ local function drawChips(list)
   end
 end
 
-local function paintFrame()
+function paintFrame()
   local theme = ns.Window.Current()
   if bar.SetBackdropColor then
     bar:SetBackdropColor(theme.bg[1], theme.bg[2], theme.bg[3], theme.bg[4])
-    bar:SetBackdropBorderColor(theme.edge[1], theme.edge[2], theme.edge[3], 1)
+    local edge = mover and mover:EdgeColor() or theme.edge
+    bar:SetBackdropBorderColor(edge[1], edge[2], edge[3], 1)
   end
 end
 
@@ -455,4 +453,8 @@ end
 -- For the specs.
 function XpBarUI.Frame()
   return bar
+end
+
+function XpBarUI.Mover()
+  return mover
 end

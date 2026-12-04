@@ -422,6 +422,22 @@ describe("the addon in a stand-in client", function()
       assert.is_true(gameBar:IsShown(), "at max level the game's bar is left alone")
     end)
 
+    it("moves only while unlocked with a right-click, like the buff buttons", function()
+      local bar = ns.XpBarUI.Frame()
+      local moved = 0
+      bar.StartMoving = function()
+        moved = moved + 1
+      end
+      bar._scripts.OnDragStart(bar)
+      assert.are.equal(0, moved, "locked: a drag doesn't move it")
+      ns.XpBarUI.Mover():Toggle()
+      bar._scripts.OnDragStart(bar)
+      bar._point = { "BOTTOM", UIParent, "BOTTOM", 10, 140 }
+      bar._scripts.OnDragStop(bar)
+      assert.are.equal(1, moved)
+      assert.are.same({ "BOTTOM", "BOTTOM", 10, 140 }, EmberkeepDB.settings.xpBarPos)
+    end)
+
     it("resizes with Ctrl-scroll or the options, and keeps its place on screen", function()
       local bar = ns.XpBarUI.Frame()
       EmberkeepDB.settings.xpBarPos = { "BOTTOM", "BOTTOM", 100, 200 }
