@@ -18,6 +18,7 @@ ns.BuffBar = BuffBar
 
 local SIZE, GAP = 36, 4
 local REFRESH_DELAY = 0.3
+local SCALE_STEP, MIN_SCALE, MAX_SCALE = 0.1, 0.5, 2
 local FALLBACK_ICON = 134400 -- the question mark
 
 local bar
@@ -70,6 +71,9 @@ local function showTooltip(button)
   end
   if mover then
     GameTooltip:AddLine(mover:Hint())
+    if mover:Unlocked() then
+      GameTooltip:AddLine("Ctrl + mouse wheel to resize.", 0.3, 0.9, 0.3)
+    end
   end
   GameTooltip:Show()
 end
@@ -99,6 +103,13 @@ local function newButton(i)
   if mover then
     mover:Handle(b, { rightClick = false })
   end
+  -- Ctrl + mouse wheel resizes the row while it's unlocked.
+  b:EnableMouseWheel(true)
+  b:SetScript("OnMouseWheel", function(_, delta)
+    if unlocked() and IsControlKeyDown and IsControlKeyDown() then
+      BuffBar.SetScale((settings().buffBarScale or 1) + delta * SCALE_STEP)
+    end
+  end)
   b:SetScript("PostClick", function(self, mouse)
     if mouse == "RightButton" then
       if mover then
@@ -126,6 +137,7 @@ local function create()
   bar = CreateFrame("Frame", "EmberkeepBuffBar", UIParent)
   bar:SetSize(SIZE, SIZE)
   bar:SetFrameStrata("MEDIUM")
+  bar:SetScale(settings() and settings().buffBarScale or 1)
   -- Without Mover (a TOC missing its line) the row still works, it just
   -- can't be moved.
   mover = ns.Mover
@@ -243,10 +255,22 @@ function BuffBar.Unlocked()
   return unlocked()
 end
 
+-- The row's size, from MIN_SCALE to MAX_SCALE. Not in combat.
+function BuffBar.SetScale(scale)
+  if not (bar and settings()) or inCombat() then
+    return
+  end
+  scale = math.max(MIN_SCALE, math.min(MAX_SCALE, math.floor(scale * 10 + 0.5) / 10))
+  settings().buffBarScale = scale
+  bar:SetScale(scale)
+end
+
 -- /emberkeep reset: back to its default spot.
 function BuffBar.Reset()
   if bar and settings() and not inCombat() then
     settings().buffBar = nil
+    settings().buffBarScale = nil
+    bar:SetScale(1)
     place()
   end
 end
