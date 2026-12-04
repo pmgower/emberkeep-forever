@@ -135,11 +135,32 @@ end
 
 local function place()
   bar:ClearAllPoints()
-  local p = settings() and settings().xpBarPos
+  local s = settings()
+  local scale = ns.XpBar.Scale(s and s.xpBarScale)
+  bar:SetScale(scale)
+  local p = s and s.xpBarPos
   if type(p) == "table" and p[1] then
     bar:SetPoint(p[1], UIParent, p[2], p[3], p[4])
   else
-    bar:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 130)
+    -- 130 pixels up from the bottom of the screen, whatever the scale.
+    bar:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 130 / scale)
+  end
+end
+
+-- Resizes the bar, keeping it where it is on screen.
+function XpBarUI.SetScale(scale)
+  local s = settings()
+  if not s then
+    return
+  end
+  local to = ns.XpBar.Scale(scale)
+  s.xpBarPos = ns.XpBar.Rescale(s.xpBarPos, s.xpBarScale, to)
+  s.xpBarScale = to
+  if bar then
+    place()
+  end
+  if ns.XpBarPage and ns.XpBarPage.Refresh then
+    ns.XpBarPage.Refresh()
   end
 end
 
@@ -158,7 +179,7 @@ local function showTooltip()
   if tip.footer then
     GameTooltip:AddLine(tip.footer, 0.62, 0.71, 0.82, true)
   end
-  GameTooltip:AddLine("Shift-drag to move.", 0.6, 0.6, 0.6)
+  GameTooltip:AddLine("Shift-drag to move. Ctrl-scroll to resize.", 0.6, 0.6, 0.6)
   GameTooltip:Show()
 end
 
@@ -220,6 +241,22 @@ local function create()
   bar:SetScript("OnDragStop", function()
     bar:StopMovingOrSizing()
     savePosition()
+  end)
+  -- Ctrl and the mouse wheel resize it. The wheel is only caught while Ctrl
+  -- is down, so scrolling over the bar still zooms the camera.
+  if bar.EnableMouseWheel then
+    bar:EnableMouseWheel(false)
+    bar:RegisterEvent("MODIFIER_STATE_CHANGED")
+    bar:SetScript("OnEvent", function()
+      bar:EnableMouseWheel(IsControlKeyDown and IsControlKeyDown() and true or false)
+    end)
+  end
+  bar:SetScript("OnMouseWheel", function(_, delta)
+    local s = settings()
+    if not (s and IsControlKeyDown and IsControlKeyDown()) or s.locked then
+      return
+    end
+    XpBarUI.SetScale(ns.XpBar.StepScale(s.xpBarScale, delta > 0 and 1 or -1))
   end)
   bar:SetScript("OnEnter", showTooltip)
   bar:SetScript("OnLeave", function()
@@ -410,6 +447,7 @@ end
 function XpBarUI.Reset()
   if bar and settings() then
     settings().xpBarPos = nil
+    settings().xpBarScale = 1.0
     place()
   end
 end

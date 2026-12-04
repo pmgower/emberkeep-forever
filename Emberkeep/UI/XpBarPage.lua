@@ -79,6 +79,58 @@ local function addCheckbox(row, y)
   XpBarPage.controls[key] = box
 end
 
+local function stepButton(text, onClick)
+  local b = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+  b:SetSize(28, 22)
+  b:SetText(text)
+  b:SetScript("OnClick", onClick)
+  b:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine("Bar scale")
+    GameTooltip:AddLine(
+      "How big the XP bar is. You can also hold Ctrl and scroll over the bar.",
+      1,
+      1,
+      1,
+      true
+    )
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function()
+    GameTooltip:Hide()
+  end)
+  return b
+end
+
+-- Bar scale: < 100% >, like the main page's window scale.
+local function addScale(y)
+  local fs = page:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  fs:SetPoint("TOPLEFT", page, "TOPLEFT", LEFT, y - 4)
+  fs:SetText("Bar scale")
+  local function step(by)
+    ns.XpBarUI.SetScale(ns.XpBar.StepScale(settings().xpBarScale, by))
+  end
+  local back = stepButton("<", function()
+    step(-1)
+  end)
+  back:SetPoint("TOPLEFT", page, "TOPLEFT", CONTROL_X, y)
+  local value = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  value:SetPoint("LEFT", back, "RIGHT", 8, 0)
+  value:SetWidth(60)
+  local forward = stepButton(">", function()
+    step(1)
+  end)
+  forward:SetPoint("LEFT", value, "RIGHT", 8, 0)
+  XpBarPage.controls.xpBarScale = {
+    back = back,
+    forward = forward,
+    value = value,
+    refresh = function()
+      value:SetText(ns.XpBar.ScaleLabel(settings().xpBarScale))
+    end,
+  }
+end
+
 local function build()
   page = CreateFrame("Frame")
   local title = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
@@ -89,9 +141,11 @@ local function build()
     addCheckbox(row, y)
     y = y - ROW_H
   end
+  addScale(y - 4)
+  y = y - ROW_H - 4
   local hint = page:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   hint:SetPoint("TOPLEFT", page, "TOPLEFT", LEFT, y - 8)
-  hint:SetText("Shift-drag the bar to move it. /emberkeep reset puts it back. Hidden at max level.")
+  hint:SetText("Shift-drag the bar to move it, Ctrl-scroll to resize it. /emberkeep reset puts both back.")
   page:SetScript("OnShow", XpBarPage.Refresh)
 end
 

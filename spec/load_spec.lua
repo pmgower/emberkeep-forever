@@ -421,6 +421,27 @@ describe("the addon in a stand-in client", function()
       assert.is_false(ns.XpBarUI.Frame():IsShown())
       assert.is_true(gameBar:IsShown(), "at max level the game's bar is left alone")
     end)
+
+    it("resizes with Ctrl-scroll or the options, and keeps its place on screen", function()
+      local bar = ns.XpBarUI.Frame()
+      EmberkeepDB.settings.xpBarPos = { "BOTTOM", "BOTTOM", 100, 200 }
+      bar._scripts.OnMouseWheel(bar, 1)
+      assert.are.equal(1, EmberkeepDB.settings.xpBarScale, "no Ctrl, no resize")
+      local ctrl = _G.IsControlKeyDown
+      _G.IsControlKeyDown = function()
+        return true
+      end
+      bar._scripts.OnMouseWheel(bar, 1)
+      _G.IsControlKeyDown = ctrl
+      assert.are.equal("105%", ns.XpBar.ScaleLabel(EmberkeepDB.settings.xpBarScale))
+      assert.are.equal(EmberkeepDB.settings.xpBarScale, bar:GetScale())
+      local x = EmberkeepDB.settings.xpBarPos[3]
+      assert.is_true(math.abs(x - 100 / 1.05) < 0.001)
+      ns.XpBarPage.controls.xpBarScale.back._scripts.OnClick()
+      assert.are.equal("100%", ns.XpBar.ScaleLabel(EmberkeepDB.settings.xpBarScale))
+      SlashCmdList.EMBERKEEP("reset")
+      assert.are.equal(1, EmberkeepDB.settings.xpBarScale)
+    end)
   end)
 
   describe("the buff buttons", function()
