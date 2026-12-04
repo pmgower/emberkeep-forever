@@ -11,7 +11,7 @@ local asked = {}
 
 local function ask(a)
   if SendChatMessage then
-    SendChatMessage(ns.ClassBuffs.AskText(a.key), "WHISPER", nil, a.from)
+    SendChatMessage(ns.ClassBuffs.AskText(a.key), "WHISPER", nil, a.to)
   end
   asked[a.from .. ":" .. a.key] = ns.Game.Now()
   ns.Say(string.format("asked %s for %s", a.from, ns.ClassBuffs.ASK[a.key].name))

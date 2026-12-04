@@ -80,8 +80,19 @@ local function inRange(unit, spell)
   return nil -- can't tell, so counts as in range
 end
 
+-- Who to whisper. On Forever UnitName's second value is the surname, in the
+-- realm's place, and a whisper to "Tus" alone finds nobody: it needs
+-- "Tus-Praytell", the way the game's own Whisper menu names them.
+local function whisperName(first, second)
+  if type(second) == "string" and second ~= "" then
+    return first .. "-" .. second
+  end
+  return first
+end
+
 local function unitEntry(unit, spell)
-  local name = plain((UnitName(unit)))
+  local first, second = UnitName(unit)
+  local name = plain(first)
   if not name then
     return nil
   end
@@ -98,6 +109,7 @@ local function unitEntry(unit, spell)
   return {
     unit = unit,
     name = name,
+    whisper = whisperName(name, plain(second)),
     class = plain(class),
     auras = auras,
     dead = plain(UnitIsDeadOrGhost and UnitIsDeadOrGhost(unit)) and true or false,

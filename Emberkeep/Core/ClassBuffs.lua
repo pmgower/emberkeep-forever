@@ -164,7 +164,7 @@ end
 -- The buffs the character can cast that someone lacks, as buttons:
 -- { key, spell, unit, name, missing, total }. unit is who to cast on: the
 -- first who lacks it, you before the others. units[1] is the player.
--- units: { unit, name, class, auras (names), dead, offline, inRange, usesMana }.
+-- units: { unit, name, whisper, class, auras (names), dead, offline, inRange, usesMana }.
 function ClassBuffs.ToCast(class, known, units)
   local list = {}
   for _, buff in ipairs(ClassBuffs.LIST) do
@@ -197,7 +197,7 @@ function ClassBuffs.ToCast(class, known, units)
 end
 
 -- The buffs the player lacks that a party member could give, as
--- { key, from (their name), class }: one for each buff, from the first
+-- { key, from (their name), to (who to whisper), class }: one for each buff, from the first
 -- party member of that class. Not ones the player's own class gives, nor
 -- from someone dead or offline, nor one asked for in the last ASK_COOLDOWN
 -- seconds. me: the player's unit entry; party: the others. asked maps
@@ -210,7 +210,7 @@ function ClassBuffs.ToAsk(myClass, me, party, asked, now)
         if u.class == buff.class and not u.dead and not u.offline then
           local at = asked and asked[u.name .. ":" .. buff.key]
           if not at or now - at >= ClassBuffs.ASK_COOLDOWN then
-            list[#list + 1] = { key = buff.key, from = u.name, class = u.class }
+            list[#list + 1] = { key = buff.key, from = u.name, to = u.whisper or u.name, class = u.class }
           end
           break
         end

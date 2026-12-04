@@ -437,7 +437,7 @@ describe("the addon in a stand-in client", function()
       _G.C_Spell = nil
     end)
 
-    it("offers to ask a party mage for Arcane Intellect, and whispers them once", function()
+    it("offers to ask a party mage for Arcane Intellect, and whispers their full name once", function()
       state.buffs = { { id = 19705, name = "Well Fed", duration = 900, expires = 1000 } }
       local real = { UnitName = _G.UnitName, UnitClass = _G.UnitClass }
       local whispers = {}
@@ -446,7 +446,7 @@ describe("the addon in a stand-in client", function()
       end
       _G.UnitName = function(u)
         if u == "party1" then
-          return "Frosty"
+          return "Frosty", "Rime" -- Forever: the surname comes where a realm would
         end
         return real.UnitName(u)
       end
@@ -469,7 +469,11 @@ describe("the addon in a stand-in client", function()
         end
       end
       b._scripts.PostClick(b, "LeftButton", false)
-      assert.are.same({ { ns.ClassBuffs.AskText("intellect"), "WHISPER", "Frosty" } }, whispers)
+      assert.are.same(
+        { { ns.ClassBuffs.AskText("intellect"), "WHISPER", "Frosty-Rime" } },
+        whispers,
+        "a whisper to the first name alone finds nobody on Forever"
+      )
       ns.BuffBar.Refresh()
       assert.are.same({}, keys(), "not asked again straight away")
       ns.AskBuffButtons.Forget()
