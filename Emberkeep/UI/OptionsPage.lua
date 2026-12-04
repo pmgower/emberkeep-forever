@@ -28,7 +28,7 @@ local CHECKBOXES = {
   {
     "locked",
     "Lock window position and size",
-    "Stops the window from being dragged or resized, and the buff buttons from being moved.",
+    "Stops the window from being dragged or resized.",
   },
   {
     "errorPrompt",
@@ -50,7 +50,7 @@ local CHECKBOXES = {
     "buffButtons",
     "Buff buttons",
     "A row of buttons for buffs you're missing. Click one to get the buff back."
-      .. " To move the row, hold Shift and drag a button (not in combat, and not while the window is locked)."
+      .. " To move the row, right-click a button to unlock it, drag it, then right-click to lock it again."
       .. " /emberkeep reset puts it back. Same as /emberkeep buffs.",
   },
   {

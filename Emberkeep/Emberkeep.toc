@@ -46,6 +46,7 @@ UI\LegacyPopup.lua
 UI\MinimapButton.lua
 UI\CharactersPage.lua
 UI\OptionsPage.lua
+UI\Mover.lua
 UI\BuffBar.lua
 UI\XpBuffButtons.lua
 UI\ClassBuffButtons.lua

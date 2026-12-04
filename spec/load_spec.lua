@@ -481,6 +481,26 @@ describe("the addon in a stand-in client", function()
       _G.UnitName, _G.UnitClass = real.UnitName, real.UnitClass
     end)
 
+    it("unlocks on right-click so a drag moves the row, and locks again in combat", function()
+      state.buffs = {}
+      ns.BuffBar.Refresh()
+      local b
+      for _, f in ipairs(wow.frames) do
+        if rawget(f, "reminder") then
+          b = f
+        end
+      end
+      assert.is_false(ns.BuffBar.Unlocked())
+      b._scripts.PostClick(b, "RightButton", false)
+      assert.is_true(ns.BuffBar.Unlocked(), "right-click unlocks")
+      b._scripts.PostClick(b, "RightButton", false)
+      assert.is_false(ns.BuffBar.Unlocked(), "and locks again")
+      b._scripts.PostClick(b, "RightButton", false)
+      wow.fire("PLAYER_REGEN_DISABLED")
+      assert.is_false(ns.BuffBar.Unlocked(), "combat locks it")
+      wow.fire("PLAYER_REGEN_ENABLED")
+    end)
+
     it("leaves the buttons alone in combat, and turns off with /emberkeep buffs", function()
       state.buffs = {}
       ns.BuffBar.Refresh()

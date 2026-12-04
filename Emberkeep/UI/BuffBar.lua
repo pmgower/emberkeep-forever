@@ -1,6 +1,6 @@
 -- BuffBar: a movable row of buff buttons, one for each buff the character is
--- missing. Click one to eat, use or cast what gives it back. Shift-drag a
--- button to move the row. Empty when nothing is missing.
+-- missing. Click one to eat, use or cast what gives it back. Right-click a
+-- button to unlock it and drag it somewhere else. Empty when nothing is missing.
 --
 -- The buttons are secure action buttons, so a click can use an item or cast
 -- a spell. The game won't let addons change those during combat, so the row
@@ -39,11 +39,6 @@ function BuffBar.AddSource(fn)
   sources[#sources + 1] = fn
 end
 
-local function savePosition()
-  local p, _, rp, x, y = bar:GetPoint()
-  settings().buffBar = { p, rp, x, y }
-end
-
 local function place()
   bar:ClearAllPoints()
   local p = settings() and settings().buffBar
@@ -53,6 +48,14 @@ local function place()
     -- Above the action bars, out of the way, until the player moves it.
     bar:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 200)
   end
+end
+
+-- Right-click unlocks the row (see Mover): then a drag moves it and a left
+-- click does nothing, so moving it never casts.
+local mover
+
+local function unlocked()
+  return mover and mover:Unlocked() or false
 end
 
 local function showTooltip(button)
@@ -65,17 +68,8 @@ local function showTooltip(button)
   for _, line in ipairs(b.tooltip and b.tooltip.lines or {}) do
     GameTooltip:AddLine(line, 1, 1, 1, true)
   end
-  local s = settings()
-  if s and s.locked then
-    GameTooltip:AddLine(
-      'Turn off "Lock window position and size" in Emberkeep\'s options to move it.',
-      1,
-      0.82,
-      0,
-      true
-    )
-  else
-    GameTooltip:AddLine("Hold Shift and drag to move.", 1, 0.82, 0)
+  if mover then
+    GameTooltip:AddLine(mover:Hint())
   end
   GameTooltip:Show()
 end
@@ -84,14 +78,12 @@ local function newButton(i)
   local b =
     CreateFrame("Button", "EmberkeepBuffButton" .. i, bar, "SecureActionButtonTemplate,BackdropTemplate")
   b:SetSize(SIZE, SIZE)
-  -- Left click on release only, like Enhance QoL's buttons on Forever.
-  -- Registering down as well ran each click twice (two casts, and food
-  -- eaten and then interrupted).
-  b:RegisterForClicks("LeftButtonUp")
+  -- On release only, like Enhance QoL's buttons on Forever. Registering
+  -- down as well ran each click twice (two casts, and food eaten and then
+  -- interrupted). Left click runs the action; right click has none, and
+  -- PostClick uses it to lock or unlock the row.
+  b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   b:SetAttribute("useOnKeyDown", false)
-  -- With shift held a click does nothing: shift-drag moves the row.
-  b:SetAttribute("shift-type1", "macro")
-  b:SetAttribute("shift-macrotext1", "")
   if b.SetBackdrop then
     b:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
   end
@@ -104,20 +96,15 @@ local function newButton(i)
   b.badge = b:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
   b.badge:SetPoint("BOTTOMRIGHT", -2, 2)
   b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-  b:RegisterForDrag("LeftButton")
-  b:SetScript("OnDragStart", function()
-    local s = settings()
-    if IsShiftKeyDown() and not (s and s.locked) and not inCombat() then
-      bar:StartMoving()
+  mover:Handle(b, { rightClick = false })
+  b:SetScript("PostClick", function(self, mouse)
+    if mouse == "RightButton" then
+      mover:Toggle()
+      showTooltip(self)
+      return
     end
-  end)
-  b:SetScript("OnDragStop", function()
-    bar:StopMovingOrSizing()
-    savePosition()
-  end)
-  b:SetScript("PostClick", function(self)
     local r = self.reminder
-    if r and r.onClick and not (IsShiftKeyDown and IsShiftKeyDown()) then
+    if r and r.onClick and not unlocked() then
       r.onClick()
     end
     -- The buff lands a moment later; redraw so the next click goes to the
@@ -134,9 +121,15 @@ end
 local function create()
   bar = CreateFrame("Frame", "EmberkeepBuffBar", UIParent)
   bar:SetSize(SIZE, SIZE)
-  bar:SetMovable(true)
-  bar:SetClampedToScreen(true)
   bar:SetFrameStrata("MEDIUM")
+  mover = ns.Mover.New(bar, {
+    save = function(p, rp, x, y)
+      settings().buffBar = { p, rp, x, y }
+    end,
+    changed = function()
+      BuffBar.Refresh()
+    end,
+  })
   place()
   bar:Hide()
 end
@@ -151,7 +144,7 @@ local function setAction(b, action)
 end
 
 local function paint(b, reminder)
-  local edge = ns.Window.Current().edge
+  local edge = mover:EdgeColor() or ns.Window.Current().edge
   if b.SetBackdropBorderColor then
     b:SetBackdropBorderColor(edge[1], edge[2], edge[3], 1)
   end
@@ -159,7 +152,7 @@ local function paint(b, reminder)
   b.icon:SetTexture(reminder.icon or FALLBACK_ICON)
   b.icon:SetDesaturated(reminder.empty and true or false)
   b.badge:SetText(reminder.badge or "")
-  setAction(b, reminder.action)
+  setAction(b, not unlocked() and reminder.action or nil)
   local start, duration = 0, 0
   if reminder.cooldown then
     start, duration = reminder.cooldown()
@@ -232,6 +225,17 @@ function BuffBar.Queue()
   end
 end
 
+-- Unlocked, a drag moves the row and clicks do nothing. Not in combat.
+function BuffBar.SetUnlocked(on)
+  if mover then
+    mover:SetUnlocked(on)
+  end
+end
+
+function BuffBar.Unlocked()
+  return unlocked()
+end
+
 -- /emberkeep reset: back to its default spot.
 function BuffBar.Reset()
   if bar and settings() and not inCombat() then
@@ -266,7 +270,11 @@ local function handle(event, unit)
     return -- target, nameplates, raid members outside the party
   end
   if event == "PLAYER_REGEN_DISABLED" then
-    -- The last moment before combat locks the buttons.
+    -- The last moment before combat locks the buttons. Locked again, so
+    -- they cast after combat.
+    if mover then
+      mover:SetUnlocked(false)
+    end
     if bar then
       bar:Hide()
     end
