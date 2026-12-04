@@ -176,7 +176,9 @@ local function showTooltip()
     GameTooltip:AddLine(tip.footer, 0.62, 0.71, 0.82, true)
   end
   GameTooltip:AddLine(mover:Hint())
-  GameTooltip:AddLine("Ctrl-scroll to resize.", 0.6, 0.6, 0.6)
+  if mover:Unlocked() then
+    GameTooltip:AddLine("Ctrl + mouse wheel to resize.", 0.3, 0.9, 0.3)
+  end
   GameTooltip:Show()
 end
 
@@ -231,7 +233,10 @@ local function create()
     save = function(p, rp, x, y)
       settings().xpBarPos = { p, rp, x, y }
     end,
-    changed = function()
+    changed = function(unlocked)
+      if bar.EnableMouseWheel and not unlocked then
+        bar:EnableMouseWheel(false)
+      end
       paintFrame()
       if GameTooltip:IsOwned(bar) then
         showTooltip()
@@ -239,18 +244,19 @@ local function create()
     end,
   })
   mover:Handle(bar)
-  -- Ctrl and the mouse wheel resize it. The wheel is only caught while Ctrl
-  -- is down, so scrolling over the bar still zooms the camera.
-  if bar.EnableMouseWheel then
-    bar:EnableMouseWheel(false)
-    bar:RegisterEvent("MODIFIER_STATE_CHANGED")
-    bar:SetScript("OnEvent", function()
-      bar:EnableMouseWheel(IsControlKeyDown and IsControlKeyDown() and true or false)
-    end)
+  -- While unlocked, Ctrl and the mouse wheel resize it, like the buff
+  -- buttons. The wheel is only caught then, so scrolling over the bar
+  -- otherwise still zooms the camera.
+  local function catchWheel()
+    if bar.EnableMouseWheel then
+      bar:EnableMouseWheel(mover:Unlocked() and IsControlKeyDown and IsControlKeyDown() and true or false)
+    end
   end
+  bar:RegisterEvent("MODIFIER_STATE_CHANGED")
+  bar:SetScript("OnEvent", catchWheel)
   bar:SetScript("OnMouseWheel", function(_, delta)
     local s = settings()
-    if not (s and IsControlKeyDown and IsControlKeyDown()) or s.locked then
+    if not (s and mover:Unlocked() and IsControlKeyDown and IsControlKeyDown()) then
       return
     end
     XpBarUI.SetScale(ns.XpBar.StepScale(s.xpBarScale, delta > 0 and 1 or -1))

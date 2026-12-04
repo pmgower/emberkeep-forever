@@ -201,8 +201,8 @@ function XpBar.Tooltip(r, perHour, Format)
   }
 end
 
--- The bar's size, like Edit Mode's scale: 50% to 200% in 5% steps.
-XpBar.SCALE_MIN, XpBar.SCALE_MAX, XpBar.SCALE_STEP = 0.5, 2.0, 0.05
+-- The bar's size, like Edit Mode's scale: 50% to 200% in 10% steps, as the buff buttons.
+XpBar.SCALE_MIN, XpBar.SCALE_MAX, XpBar.SCALE_STEP = 0.5, 2.0, 0.1
 
 -- A scale pulled into range and onto a step; anything else is 100%.
 function XpBar.Scale(scale)
