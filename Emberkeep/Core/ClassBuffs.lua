@@ -48,11 +48,12 @@ ClassBuffs.LIST = {
     spells = { "Power Word: Fortitude" },
     auras = { "Power Word: Fortitude", "Prayer of Fortitude" },
   },
+  -- Not asked for: Divine Spirit is a talent, and nothing in the game says
+  -- whether another priest took it, so a priest without it would be asked.
   {
     key = "spirit",
     class = "PRIEST",
     scope = "group",
-    ask = true,
     manaOnly = true,
     spells = { "Divine Spirit" },
     auras = { "Divine Spirit", "Prayer of Spirit" },
@@ -122,7 +123,6 @@ ClassBuffs.ASK = {
   motw = { name = "Mark of the Wild", icon = "Interface\\Icons\\Spell_Nature_Regeneration" },
   intellect = { name = "Arcane Intellect", icon = "Interface\\Icons\\Spell_Holy_MagicalSentry" },
   fortitude = { name = "Power Word: Fortitude", icon = "Interface\\Icons\\Spell_Holy_WordFortitude" },
-  spirit = { name = "Divine Spirit", icon = "Interface\\Icons\\Spell_Holy_DivineSpirit" },
   blessing = { name = "a Blessing", icon = "Interface\\Icons\\Spell_Holy_FistOfJustice" },
 }
 ClassBuffs.ASK_COOLDOWN = 300

@@ -107,13 +107,17 @@ describe("ClassBuffs.ToAsk", function()
     assert.are.same({
       { key = "intellect", from = "Frosty", to = "Frosty-Rime", class = "MAGE" },
       { key = "fortitude", from = "Holy", to = "Holy", class = "PRIEST" },
-      { key = "spirit", from = "Holy", to = "Holy", class = "PRIEST" },
     }, list)
   end)
 
   it("doesn't ask for a buff you have, or one your own class gives", function()
     local buffed = unit("player", "Me", "PRIEST", { "Arcane Brilliance" })
     assert.are.same({}, ClassBuffs.ToAsk("PRIEST", buffed, party, {}, 1000))
+  end)
+
+  it("doesn't ask for Divine Spirit, a talent the priest may not have", function()
+    local list = ClassBuffs.ToAsk("HUNTER", me, { party[2] }, {}, 1000)
+    assert.are.same({ { key = "fortitude", from = "Holy", to = "Holy", class = "PRIEST" } }, list)
   end)
 
   it("doesn't ask for mana buffs when you have no mana", function()
