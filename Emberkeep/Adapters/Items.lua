@@ -279,7 +279,7 @@ end
 -- Well-fed food: whether each item makes you Well Fed, by item ID. Read once
 -- from the item's tooltip; an item whose tooltip hasn't loaded is asked again.
 local wellFed = {}
-local CONSUMABLE, FOOD_AND_DRINK = 0, 5
+local CONSUMABLE = 0
 local scanner
 
 local function tooltipLines(id)
@@ -309,8 +309,10 @@ local function isWellFedFood(id)
   if wellFed[id] ~= nil then
     return wellFed[id]
   end
-  local _, _, _, _, _, class, subclass = C_Item.GetItemInfoInstant(id)
-  if plain(class) ~= CONSUMABLE or plain(subclass) ~= FOOD_AND_DRINK then
+  -- Any consumable: Classic-era food (Longjaw Mud Snapper) is filed as a
+  -- plain consumable, not under Food & Drink, so the tooltip decides.
+  local _, _, _, _, _, class = C_Item.GetItemInfoInstant(id)
+  if plain(class) ~= CONSUMABLE then
     wellFed[id] = false
     return false
   end
@@ -320,6 +322,27 @@ local function isWellFedFood(id)
   end
   wellFed[id] = ns.XpBuffs.MentionsWellFed(lines)
   return wellFed[id]
+end
+
+-- For /emberkeep debug: each carried consumable's ID, whether it counts as
+-- well-fed food, and its tooltip's last line (where the "Use:" text is).
+function Items.FoodReport()
+  local out, seen = {}, {}
+  local reading = Items.Carried()
+  for _, it in ipairs(reading and reading.items or {}) do
+    local _, _, _, _, _, class = C_Item.GetItemInfoInstant(it.id)
+    if not seen[it.id] and plain(class) == CONSUMABLE then
+      seen[it.id] = true
+      local lines = tooltipLines(it.id)
+      out[#out + 1] = {
+        id = it.id,
+        name = Items.Name(it.id),
+        fed = isWellFedFood(it.id),
+        use = lines[#lines],
+      }
+    end
+  end
+  return out
 end
 
 -- Well-fed food in the bags, for XpBuffs.PickFood: { id, count, minLevel }.

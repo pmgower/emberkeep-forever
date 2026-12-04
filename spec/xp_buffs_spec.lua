@@ -119,6 +119,12 @@ describe("XpBuffs.MentionsWellFed", function()
     assert.is_false(XpBuffs.MentionsWellFed({ "Tough Hunk of Bread", "Use: Restores 61.2 health." }))
     assert.is_false(XpBuffs.MentionsWellFed(nil))
   end)
+
+  it("also finds Forever food that says it grants experience", function()
+    local lines =
+      { "Longjaw Mud Snapper", "Use: Restores health. Grants 5% experience from kills while eating." }
+    assert.is_true(XpBuffs.MentionsWellFed(lines))
+  end)
 end)
 
 describe("XpBuffs.BagStacks", function()

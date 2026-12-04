@@ -78,6 +78,12 @@ commands = {
       say("sleeping bag buff: not on you")
     end
     say("its timer while logged out: " .. (db.bagBuffOffline or "not measured yet"))
+    local ok3, foods = pcall(ns.Items.FoodReport)
+    for _, f in ipairs(ok3 and foods or {}) do
+      say(
+        string.format("food %d %s: xp food=%s, %s", f.id, tostring(f.name), tostring(f.fed), tostring(f.use))
+      )
+    end
     local count = 0
     for key, c in pairs(db.characters) do
       count = count + 1
