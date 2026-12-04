@@ -126,6 +126,25 @@ describe("XpBuffs.MentionsWellFed", function()
   end)
 end)
 
+describe("XpBuffs.UseTextLoaded", function()
+  it("knows a tooltip whose Use: text has loaded", function()
+    local wolf = {
+      "Spiced Wolf Meat",
+      "Use: Restores 72 health over 18 sec. Must remain seated while eating. If you spend at least 10 sec"
+        .. " eating, you will become well fed and gain 1 Agility for 15 min. Additionally, experience gained"
+        .. " from kills is increased by 5%. (1 Sec Cooldown)",
+    }
+    assert.is_true(XpBuffs.UseTextLoaded(wolf))
+    assert.is_true(XpBuffs.MentionsWellFed(wolf))
+  end)
+
+  it("says not yet while only the name and item lines are there", function()
+    assert.is_false(XpBuffs.UseTextLoaded({ "Spiced Wolf Meat", "Requires Level 10", "Sell Price:" }))
+    assert.is_false(XpBuffs.UseTextLoaded({ "Spiced Wolf Meat", "Use: " }))
+    assert.is_false(XpBuffs.UseTextLoaded(nil))
+  end)
+end)
+
 describe("XpBuffs.BagStacks", function()
   it("reads the count, or the value when that says more", function()
     assert.are.equal(3, XpBuffs.BagStacks(3, nil))
