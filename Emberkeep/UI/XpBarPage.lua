@@ -145,7 +145,10 @@ local function build()
   y = y - ROW_H - 4
   local hint = page:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   hint:SetPoint("TOPLEFT", page, "TOPLEFT", LEFT, y - 8)
-  hint:SetText("Shift-drag the bar to move it, Ctrl-scroll to resize it. /emberkeep reset puts both back.")
+  hint:SetText(
+    "Right-click the bar to unlock it, drag to move, right-click to lock."
+      .. " Ctrl-scroll to resize. /emberkeep reset puts both back."
+  )
   page:SetScript("OnShow", XpBarPage.Refresh)
 end
 
