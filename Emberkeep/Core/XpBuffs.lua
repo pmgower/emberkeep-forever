@@ -50,13 +50,13 @@ function XpBuffs.IsWellFed(name, spellId)
   return spellId == XpBuffs.FOOD_XP_AURA or squash(name):sub(1, 7) == "wellfed"
 end
 
--- Whether an item's tooltip says eating it gives a lasting buff: "...you
--- will become well fed...", or Forever's own wording for food that grants
--- experience. lines is the tooltip's text, line by line.
+-- Whether an item's tooltip says eating it gives bonus experience. Not all
+-- Well Fed food does on Forever: Longjaw Mud Snapper says so, Pine Nut
+-- Butter only gives Stamina and Spirit. lines is the tooltip, line by line.
 function XpBuffs.MentionsWellFed(lines)
   for _, line in pairs(lines or {}) do
-    local text = tostring(line):lower()
-    if text:find("well fed", 1, true) or text:find("experience", 1, true) then
+    local text = " " .. tostring(line):lower() .. " "
+    if text:find("experience", 1, true) or text:find("%Axp%A") then
       return true
     end
   end

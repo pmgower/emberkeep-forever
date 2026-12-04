@@ -78,6 +78,10 @@ commands = {
       say("sleeping bag buff: not on you")
     end
     say("its timer while logged out: " .. (db.bagBuffOffline or "not measured yet"))
+    local buffs = ns.Game.PlayerBuffs()
+    for _, b in ipairs(buffs or {}) do
+      say(string.format("buff %s: spell %s", tostring(b.name), tostring(b.spellId)))
+    end
     local ok3, foods = pcall(ns.Items.FoodReport)
     for _, f in ipairs(ok3 and foods or {}) do
       say(
