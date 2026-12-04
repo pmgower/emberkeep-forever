@@ -320,8 +320,13 @@ local function isWellFedFood(id)
   if #lines < 2 then
     return false -- not loaded yet
   end
-  wellFed[id] = ns.XpBuffs.MentionsWellFed(lines)
-  return wellFed[id]
+  -- A no is only kept once the "Use:" text has loaded; before that, the
+  -- food is asked again next time (Spiced Wolf Meat was missed this way).
+  local mentions = ns.XpBuffs.MentionsWellFed(lines)
+  if mentions or ns.XpBuffs.UseTextLoaded(lines) then
+    wellFed[id] = mentions
+  end
+  return mentions
 end
 
 -- For /emberkeep debug: each carried consumable's ID, whether it counts as

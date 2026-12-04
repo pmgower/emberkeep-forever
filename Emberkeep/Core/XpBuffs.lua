@@ -63,6 +63,18 @@ function XpBuffs.MentionsWellFed(lines)
   return false
 end
 
+-- Whether a tooltip has finished loading its "Use:" text. Item names load
+-- before the spell text, so a tooltip without it can't say no to XP yet.
+function XpBuffs.UseTextLoaded(lines)
+  for _, line in pairs(lines or {}) do
+    local text = tostring(line):lower()
+    if text:sub(1, 4) == "use:" and text:find("%a", 5) then
+      return true
+    end
+  end
+  return false
+end
+
 -- The food to eat: the highest-level well-fed food the character can eat,
 -- then the bigger stack, then the lower item ID so the pick doesn't flicker.
 -- foods is a list of { id, count, minLevel }.
