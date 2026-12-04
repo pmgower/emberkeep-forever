@@ -201,4 +201,34 @@ function XpBar.Tooltip(r, perHour, Format)
   }
 end
 
+-- The bar's size, like Edit Mode's scale: 50% to 200% in 5% steps.
+XpBar.SCALE_MIN, XpBar.SCALE_MAX, XpBar.SCALE_STEP = 0.5, 2.0, 0.05
+
+-- A scale pulled into range and onto a step; anything else is 100%.
+function XpBar.Scale(scale)
+  scale = tonumber(scale) or 1
+  scale = math.floor(scale / XpBar.SCALE_STEP + 0.5) * XpBar.SCALE_STEP
+  return math.max(XpBar.SCALE_MIN, math.min(XpBar.SCALE_MAX, scale))
+end
+
+-- One step bigger (by 1) or smaller (by -1).
+function XpBar.StepScale(current, by)
+  return XpBar.Scale(XpBar.Scale(current) + by * XpBar.SCALE_STEP)
+end
+
+-- "125%"
+function XpBar.ScaleLabel(scale)
+  return string.format("%d%%", math.floor(XpBar.Scale(scale) * 100 + 0.5))
+end
+
+-- A saved position's offsets are in the bar's own scale; keep the bar's
+-- anchor in the same place on screen when the scale changes.
+function XpBar.Rescale(pos, from, to)
+  if type(pos) ~= "table" or not pos[1] then
+    return pos
+  end
+  local k = XpBar.Scale(from) / XpBar.Scale(to)
+  return { pos[1], pos[2], (pos[3] or 0) * k, (pos[4] or 0) * k }
+end
+
 return XpBar

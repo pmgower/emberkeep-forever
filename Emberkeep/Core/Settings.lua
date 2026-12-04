@@ -31,6 +31,7 @@ Settings.DEFAULTS = {
   xpBarRate = true, -- chip: XP per hour
   xpBarBag = true, -- chip: the sleeping bag's XP bonus
   xpBarSlim = false, -- a thin line with no text
+  xpBarScale = 1.0, -- the bar's size, 0.5 to 2
 }
 
 Settings.SCALE_MIN, Settings.SCALE_MAX = 0.7, 1.5
