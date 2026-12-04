@@ -16,6 +16,7 @@
 - XP bar: Emberkeep's own XP bar in place of the game's while levelling. It shows your rested XP, the XP waiting in quests (gold when ready to turn in, faint gold while in progress) and a mark every 10%, with chips for the sleeping bag bonus, XP per hour and time to level. Hover it for the breakdown. Right-click it to unlock, drag to move, right-click to lock
 - Every part of the XP bar can be turned on or off on its own XP bar options page. /emberkeep xpbar turns it off and gives you the game's bar back
 - Resize the XP bar with the Bar scale setting (50% to 200%), or unlock it with a right-click and use Ctrl + mouse wheel
+- Classic colors for the XP bar, on its options page: blue while you have rested XP and purple when you don't, like the game's own bar. Quests stay gold
 
 ## 0.5.1
 

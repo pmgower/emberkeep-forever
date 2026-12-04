@@ -188,3 +188,25 @@ describe("XpBar scale", function()
     assert.is_nil(XpBar.Rescale(nil, 1, 2))
   end)
 end)
+
+describe("XpBar.Palette", function()
+  local function isBlue(c)
+    return c[3] > c[1] and c[3] > 0.8
+  end
+  local function isPurple(c)
+    return c[1] > 0.5 and c[3] > 0.5 and c[2] < 0.2
+  end
+
+  it("uses Emberkeep's colors unless Classic colors are on", function()
+    assert.are.same(XpBar.Palette(false, reading()), XpBar.Palette(false, reading({ rested = 0 })))
+    assert.are_not.same(XpBar.Palette(true, reading()), XpBar.Palette(false, reading()))
+  end)
+
+  it("fills blue while rested and purple when not, like the game's bar", function()
+    assert.is_true(isBlue(XpBar.Palette(true, reading()).xpBottom))
+    assert.is_true(isPurple(XpBar.Palette(true, reading({ rested = 0 })).xpBottom))
+    local unread = reading()
+    unread.rested = nil
+    assert.is_true(isPurple(XpBar.Palette(true, unread).xpBottom))
+  end)
+end)
