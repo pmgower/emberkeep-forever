@@ -439,6 +439,10 @@ end
 
 -- What each consumable does, by item ID, once its tooltip has loaded.
 local consumable = {}
+-- Reads of a tooltip whose "Use:" text hadn't loaded yet, by item ID. An
+-- item without any "Use:" line stops being asked after a few.
+local unloadedReads = {}
+local MAX_UNLOADED_READS = 5
 
 -- The food, drink, potions and bandages in the bags, for Consumables.Pick:
 -- { id, count, minLevel, kind, value, skill, wellFed }. Items still loading
@@ -461,9 +465,15 @@ function Items.Consumables()
       local minLevel = plain(select(5, C_Item.GetItemInfo(id)))
       if what == nil then
         local lines = tooltipLines(id)
-        if #lines >= 2 and minLevel then
+        -- A tooltip can arrive before its "Use:" text; classifying that
+        -- would file food as nothing for the whole session (Wild Hog Shank
+        -- was missed this way), so it's read again until the text is there.
+        local tries = unloadedReads[id] or 0
+        if #lines >= 2 and minLevel and (ns.XpBuffs.UseTextLoaded(lines) or tries >= MAX_UNLOADED_READS) then
           what = ns.Consumables.Classify(lines) or false
           consumable[id] = what
+        elseif #lines >= 2 and minLevel then
+          unloadedReads[id] = tries + 1
         end
       end
       if what == nil or not minLevel then
