@@ -894,6 +894,45 @@ describe("the addon in a stand-in client", function()
       _G.UnitName, _G.UnitClass = real.UnitName, real.UnitClass
     end)
 
+    it("asks a party paladin for the blessing that fits a rogue, naming it", function()
+      state.buffs = { { id = 19705, name = "Well Fed", duration = 900, expires = 1000 } }
+      local real = { UnitName = _G.UnitName, UnitClass = _G.UnitClass }
+      local whispers = {}
+      _G.UnitExists = function(u)
+        return u == "party1"
+      end
+      _G.UnitName = function(u)
+        if u == "party1" then
+          return "Tus", "Praytell"
+        end
+        return real.UnitName(u)
+      end
+      _G.UnitClass = function(u)
+        if u == "party1" then
+          return "Paladin", "PALADIN"
+        end
+        return "Rogue", "ROGUE"
+      end
+      _G.SendChatMessage = function(text, kind, _, to)
+        whispers[#whispers + 1] = { text, kind, to }
+      end
+      ns.BuffBar.Refresh()
+      local b
+      for _, f in ipairs(wow.frames) do
+        local r = rawget(f, "reminder")
+        if type(r) == "table" and r.key == "ask-blessing-Tus" then
+          b = f
+        end
+      end
+      assert.truthy(b, "an ask for Tus's blessing")
+      assert.truthy(tostring(rawget(b, "reminder").icon):find("FistOfJustice"), "with Might's icon")
+      b._scripts.PostClick(b, "LeftButton", false)
+      assert.are.same({ { ns.ClassBuffs.AskText("blessing", "Might"), "WHISPER", "Tus-Praytell" } }, whispers)
+      ns.AskBuffButtons.Forget()
+      _G.UnitExists, _G.SendChatMessage = nil, nil
+      _G.UnitName, _G.UnitClass = real.UnitName, real.UnitClass
+    end)
+
     it("unlocks on right-click so a drag moves the row, and locks again in combat", function()
       state.buffs = {}
       ns.BuffBar.Refresh()

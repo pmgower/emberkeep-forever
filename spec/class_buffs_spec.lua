@@ -141,3 +141,111 @@ describe("ClassBuffs.ToAsk", function()
     )
   end)
 end)
+
+describe("ClassBuffs blessings", function()
+  local function blessed(...)
+    local list = {}
+    for _, pair in ipairs({ ... }) do
+      list[#list + 1] = { kind = pair[1], from = pair[2] }
+    end
+    return list
+  end
+
+  it("knows each kind of blessing, Greater ones too", function()
+    assert.are.equal("Might", ClassBuffs.BlessingKind("Blessing of Might"))
+    assert.are.equal("Kings", ClassBuffs.BlessingKind("Greater Blessing of Kings"))
+    assert.is_nil(ClassBuffs.BlessingKind("Mark of the Wild"))
+  end)
+
+  describe("on the paladin's bar", function()
+    local paladin = knows("Blessing of Might", "Blessing of Wisdom", "Blessing of Kings")
+
+    it("blesses the party, not just himself, with what fits each class", function()
+      local units = {
+        unit("player", "Pally", "PALADIN", {}, { blessings = blessed({ "Wisdom", "Pally" }) }),
+        unit("party1", "Paul", "ROGUE", {}, { usesMana = false, blessings = {} }),
+        unit("party2", "Holy", "PRIEST", {}, { blessings = {} }),
+      }
+      local list = ClassBuffs.ToCast("PALADIN", paladin, units)
+      assert.are.equal(1, #list)
+      assert.are.same("Blessing of Might", list[1].spell, "a rogue gets Might")
+      assert.are.equal("party1", list[1].unit)
+      assert.are.equal(2, list[1].missing)
+      assert.are.equal(3, list[1].total)
+    end)
+
+    it("gives a priest Wisdom, and casts what he knows when he hasn't the best one yet", function()
+      local priest = unit("party1", "Holy", "PRIEST", {}, { blessings = {} })
+      local me = unit("player", "Pally", "PALADIN", {}, { blessings = blessed({ "Might", "Pally" }) })
+      assert.are.equal("Blessing of Wisdom", ClassBuffs.ToCast("PALADIN", paladin, { me, priest })[1].spell)
+      local noWisdom = knows("Blessing of Might", "Blessing of Kings")
+      assert.are.equal("Blessing of Kings", ClassBuffs.ToCast("PALADIN", noWisdom, { me, priest })[1].spell)
+      local mightOnly = knows("Blessing of Might")
+      assert.are.same(
+        {},
+        ClassBuffs.ToCast("PALADIN", mightOnly, { me, priest }),
+        "Might does a priest no good"
+      )
+    end)
+
+    it("skips a kind someone else gave, even a paladin outside the party", function()
+      local units = {
+        unit("player", "Pally", "PALADIN", {}, { blessings = blessed({ "Wisdom", "Pally" }) }),
+        unit("party1", "Paul", "ROGUE", {}, { blessings = blessed({ "Might", "Stranger" }) }),
+      }
+      assert.are.equal("Blessing of Kings", ClassBuffs.ToCast("PALADIN", paladin, units)[1].spell)
+    end)
+
+    it("leaves alone anyone he has already blessed", function()
+      local units = {
+        unit("player", "Pally", "PALADIN", {}, { blessings = blessed({ "Wisdom", "Pally" }) }),
+        unit("party1", "Paul", "ROGUE", {}, { blessings = blessed({ "Kings", "Pally" }) }),
+      }
+      assert.are.same({}, ClassBuffs.ToCast("PALADIN", paladin, units))
+    end)
+  end)
+
+  describe("asking", function()
+    local tus = unit("party1", "Tus", "PALADIN", {}, { whisper = "Tus-Praytell" })
+    local sir = unit("party2", "Sir", "PALADIN", {})
+
+    it("asks the paladin for the blessing that fits you, by name", function()
+      local me = unit("player", "Paul", "ROGUE", {}, { usesMana = false, blessings = {} })
+      local list = ClassBuffs.ToAsk("ROGUE", me, { tus }, {}, 1000)
+      assert.are.same(
+        { { key = "blessing", blessing = "Might", from = "Tus", to = "Tus-Praytell", class = "PALADIN" } },
+        list
+      )
+      assert.are.equal(
+        "Hi! Could I get Blessing of Might when you have a moment? Thank you!",
+        ClassBuffs.AskText("blessing", "Might")
+      )
+      assert.truthy(ClassBuffs.AskFor("blessing", "Might").icon:find("FistOfJustice"))
+    end)
+
+    it("asks each paladin for a different blessing", function()
+      local me = unit("player", "Paul", "ROGUE", {}, { blessings = {} })
+      local list = ClassBuffs.ToAsk("ROGUE", me, { tus, sir }, {}, 1000)
+      assert.are.equal("Might", list[1].blessing)
+      assert.are.equal("Kings", list[2].blessing)
+      assert.are.equal("Sir", list[2].from)
+    end)
+
+    it("asks for the next kind when a paladin outside the party gave you one", function()
+      local me = unit("player", "Paul", "ROGUE", {}, { blessings = blessed({ "Might", "Stranger" }) })
+      local list = ClassBuffs.ToAsk("ROGUE", me, { tus }, {}, 1000)
+      assert.are.equal("Kings", list[1].blessing)
+    end)
+
+    it("doesn't ask a paladin who already blessed you", function()
+      local me = unit("player", "Paul", "ROGUE", {}, { blessings = blessed({ "Might", "Tus" }) })
+      assert.are.same({}, ClassBuffs.ToAsk("ROGUE", me, { tus }, {}, 1000))
+    end)
+
+    it("lets a paladin ask another paladin, for a kind they don't hold", function()
+      local me = unit("player", "Pally", "PALADIN", {}, { blessings = blessed({ "Wisdom", "Pally" }) })
+      local list = ClassBuffs.ToAsk("PALADIN", me, { tus }, {}, 1000)
+      assert.are.equal("Kings", list[1].blessing)
+    end)
+  end)
+end)

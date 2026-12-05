@@ -65,27 +65,9 @@ ClassBuffs.LIST = {
     spells = { "Inner Fire" },
     auras = { "Inner Fire" },
   },
-  {
-    key = "blessing",
-    class = "PALADIN",
-    scope = "self",
-    ask = true,
-    spells = { "Blessing of Kings", "Blessing of Might", "Blessing of Wisdom" },
-    auras = {
-      "Blessing of Kings",
-      "Blessing of Might",
-      "Blessing of Wisdom",
-      "Blessing of Light",
-      "Blessing of Salvation",
-      "Blessing of Sanctuary",
-      "Greater Blessing of Kings",
-      "Greater Blessing of Might",
-      "Greater Blessing of Wisdom",
-      "Greater Blessing of Light",
-      "Greater Blessing of Salvation",
-      "Greater Blessing of Sanctuary",
-    },
-  },
+  -- Blessings work differently: each paladin can give each person one, and
+  -- the one that fits depends on their class (ClassBuffs.Blessings).
+  { key = "blessing", class = "PALADIN", blessing = true },
   {
     key = "battleShout",
     class = "WARRIOR",
@@ -119,11 +101,88 @@ ClassBuffs.LIST = {
 -- Asking a party member for a buff: what to call it, its icon (the player
 -- may not know the spell, so it can't be looked up), and how long before the
 -- same person can be asked for the same buff again.
+-- Blessings, best first, by the class getting one. A person can hold one of
+-- each kind, one from each paladin, so the next paladin gives the next kind.
+-- Might for those who fight with weapons and no mana; Wisdom first for all
+-- who use mana, hunters included.
+local MELEE = { "Might", "Kings", "Salvation", "Light", "Sanctuary" }
+local CASTER = { "Wisdom", "Kings", "Salvation", "Light", "Sanctuary" }
+local HYBRID = { "Wisdom", "Kings", "Might", "Salvation", "Light", "Sanctuary" }
+ClassBuffs.BLESSING_ORDER = {
+  WARRIOR = { "Might", "Kings", "Light", "Sanctuary" },
+  ROGUE = MELEE,
+  HUNTER = { "Wisdom", "Might", "Kings", "Salvation", "Light", "Sanctuary" },
+  PRIEST = CASTER,
+  MAGE = CASTER,
+  WARLOCK = CASTER,
+  DRUID = HYBRID,
+  SHAMAN = HYBRID,
+  PALADIN = HYBRID,
+}
+local DEFAULT_ORDER = HYBRID
+
+ClassBuffs.BLESSING_ICON = {
+  Might = "Interface\\Icons\\Spell_Holy_FistOfJustice",
+  Wisdom = "Interface\\Icons\\Spell_Holy_SealOfWisdom",
+  Kings = "Interface\\Icons\\Spell_Magic_MageArmor",
+  Salvation = "Interface\\Icons\\Spell_Holy_SealOfSalvation",
+  Light = "Interface\\Icons\\Spell_Holy_PrayerOfHealing02",
+  Sanctuary = "Interface\\Icons\\Spell_Nature_LightningShield",
+}
+
+-- The kind of blessing an aura is ("Might" for Greater Blessing of Might
+-- too), or nil.
+function ClassBuffs.BlessingKind(auraName)
+  return type(auraName) == "string" and auraName:match("^Greater Blessing of (%a+)$")
+    or type(auraName) == "string" and auraName:match("^Blessing of (%a+)$")
+    or nil
+end
+
+-- A unit's blessings: { kind, from }. from is the paladin's name, or nil
+-- when the game didn't say. Read from u.blessings, else from its aura names.
+local function blessingsOn(u)
+  if u.blessings then
+    return u.blessings
+  end
+  local list = {}
+  for _, name in ipairs(u.auras or {}) do
+    local kind = ClassBuffs.BlessingKind(name)
+    if kind then
+      list[#list + 1] = { kind = kind }
+    end
+  end
+  return list
+end
+
+-- Whether a unit has a blessing from that paladin.
+local function blessedBy(u, paladin)
+  for _, b in ipairs(blessingsOn(u)) do
+    if b.from == paladin then
+      return true
+    end
+  end
+  return false
+end
+
+-- The best blessing for a class that the unit doesn't hold yet, or nil.
+-- known(kind) (optional) limits it to blessings the paladin has learned.
+function ClassBuffs.BestBlessing(class, u, known)
+  local have = {}
+  for _, b in ipairs(blessingsOn(u)) do
+    have[b.kind] = true
+  end
+  for _, kind in ipairs(ClassBuffs.BLESSING_ORDER[class] or DEFAULT_ORDER) do
+    if not have[kind] and (not known or known(kind)) then
+      return kind
+    end
+  end
+  return nil
+end
+
 ClassBuffs.ASK = {
   motw = { name = "Mark of the Wild", icon = "Interface\\Icons\\Spell_Nature_Regeneration" },
   intellect = { name = "Arcane Intellect", icon = "Interface\\Icons\\Spell_Holy_MagicalSentry" },
   fortitude = { name = "Power Word: Fortitude", icon = "Interface\\Icons\\Spell_Holy_WordFortitude" },
-  blessing = { name = "a Blessing", icon = "Interface\\Icons\\Spell_Holy_FistOfJustice" },
 }
 ClassBuffs.ASK_COOLDOWN = 300
 
@@ -161,6 +220,40 @@ local function wants(buff, u)
   return not (buff.manaOnly and u.usesMana == false)
 end
 
+-- A paladin's blessing button: the first in the group with no blessing from
+-- this paladin, and the best blessing for them that they don't hold yet.
+local function blessingToCast(buff, known, units)
+  local me = units[1] and units[1].name
+  local function knows(kind)
+    return known("Blessing of " .. kind)
+  end
+  local missing, total, first, kind = 0, 0, nil, nil
+  for _, u in ipairs(units) do
+    if wants(buff, u) then
+      total = total + 1
+      local best = not blessedBy(u, me) and ClassBuffs.BestBlessing(u.class, u, knows)
+      if best then
+        missing = missing + 1
+        if not first then
+          first, kind = u, best
+        end
+      end
+    end
+  end
+  if not first then
+    return nil
+  end
+  return {
+    key = buff.key,
+    spell = "Blessing of " .. kind,
+    unit = first.unit,
+    name = first.name,
+    missing = missing,
+    total = total,
+    blessing = true,
+  }
+end
+
 -- The buffs the character can cast that someone lacks, as buttons:
 -- { key, spell, unit, name, missing, total }. unit is who to cast on: the
 -- first who lacks it, you before the others. units[1] is the player.
@@ -168,8 +261,10 @@ end
 function ClassBuffs.ToCast(class, known, units)
   local list = {}
   for _, buff in ipairs(ClassBuffs.LIST) do
-    local spell = buff.class == class and ClassBuffs.KnownSpell(buff, known)
-    if spell then
+    local spell = buff.class == class and not buff.blessing and ClassBuffs.KnownSpell(buff, known)
+    if buff.blessing and buff.class == class then
+      list[#list + 1] = blessingToCast(buff, known, units)
+    elseif spell then
       local targets = buff.scope == "self" and { units[1] } or units
       local missing, total, first = 0, 0, nil
       for _, u in ipairs(targets) do
@@ -196,20 +291,57 @@ function ClassBuffs.ToCast(class, known, units)
   return list
 end
 
+local function recentlyAsked(asked, name, key, now)
+  local at = asked and asked[name .. ":" .. key]
+  return at and now - at < ClassBuffs.ASK_COOLDOWN
+end
+
+-- Blessings to ask for: one from each paladin in the party who hasn't
+-- blessed you, each the next best kind you don't hold. Paladins can ask
+-- other paladins too, since each gives a different kind.
+local function blessingAsks(myClass, me, party, asked, now)
+  local list = {}
+  local holding = { blessings = {} }
+  for _, b in ipairs(blessingsOn(me)) do
+    holding.blessings[#holding.blessings + 1] = b
+  end
+  for _, u in ipairs(party) do
+    if u.class == "PALADIN" and not u.dead and not u.offline and not blessedBy(me, u.name) then
+      local kind = ClassBuffs.BestBlessing(myClass, holding)
+      if not kind then
+        break
+      end
+      -- Saved for this paladin, so the next one is asked for the next kind.
+      holding.blessings[#holding.blessings + 1] = { kind = kind, from = u.name }
+      if not recentlyAsked(asked, u.name, "blessing", now) then
+        list[#list + 1] =
+          { key = "blessing", blessing = kind, from = u.name, to = u.whisper or u.name, class = u.class }
+      end
+    end
+  end
+  return list
+end
+
 -- The buffs the player lacks that a party member could give, as
--- { key, from (their name), to (who to whisper), class }: one for each buff, from the first
--- party member of that class. Not ones the player's own class gives, nor
+-- { key, from (their name), to (who to whisper), class, blessing }: one for
+-- each buff, from the first party member of that class (blessings: one from
+-- each paladin, naming the kind). Not ones the player's own class gives, nor
 -- from someone dead or offline, nor one asked for in the last ASK_COOLDOWN
 -- seconds. me: the player's unit entry; party: the others. asked maps
 -- "name:key" to when the player last asked.
 function ClassBuffs.ToAsk(myClass, me, party, asked, now)
   local list = {}
   for _, buff in ipairs(ClassBuffs.LIST) do
-    if buff.ask and buff.class ~= myClass and wants(buff, me) and not ClassBuffs.Has(buff, me.auras) then
+    if buff.blessing then
+      if wants(buff, me) then
+        for _, a in ipairs(blessingAsks(myClass, me, party, asked, now)) do
+          list[#list + 1] = a
+        end
+      end
+    elseif buff.ask and buff.class ~= myClass and wants(buff, me) and not ClassBuffs.Has(buff, me.auras) then
       for _, u in ipairs(party) do
         if u.class == buff.class and not u.dead and not u.offline then
-          local at = asked and asked[u.name .. ":" .. buff.key]
-          if not at or now - at >= ClassBuffs.ASK_COOLDOWN then
+          if not recentlyAsked(asked, u.name, buff.key, now) then
             list[#list + 1] = { key = buff.key, from = u.name, to = u.whisper or u.name, class = u.class }
           end
           break
@@ -220,9 +352,22 @@ function ClassBuffs.ToAsk(myClass, me, party, asked, now)
   return list
 end
 
+-- What an ask is for, by name and icon: { name, icon }. blessing names the
+-- kind for a paladin ask.
+function ClassBuffs.AskFor(key, blessing)
+  if key == "blessing" then
+    local kind = blessing or "Might"
+    return { name = "Blessing of " .. kind, icon = ClassBuffs.BLESSING_ICON[kind] }
+  end
+  return ClassBuffs.ASK[key]
+end
+
 -- The whisper: short and polite, one per click.
-function ClassBuffs.AskText(key)
-  return string.format("Hi! Could I get %s when you have a moment? Thank you!", ClassBuffs.ASK[key].name)
+function ClassBuffs.AskText(key, blessing)
+  return string.format(
+    "Hi! Could I get %s when you have a moment? Thank you!",
+    ClassBuffs.AskFor(key, blessing).name
+  )
 end
 
 -- What a button does: cast the buff on that unit, as a "spell" action.

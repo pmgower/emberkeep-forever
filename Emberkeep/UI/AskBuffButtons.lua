@@ -11,17 +11,17 @@ local asked = {}
 
 local function ask(a)
   if SendChatMessage then
-    SendChatMessage(ns.ClassBuffs.AskText(a.key), "WHISPER", nil, a.to)
+    SendChatMessage(ns.ClassBuffs.AskText(a.key, a.blessing), "WHISPER", nil, a.to)
   end
   asked[a.from .. ":" .. a.key] = ns.Game.Now()
-  ns.Say(string.format("asked %s for %s", a.from, ns.ClassBuffs.ASK[a.key].name))
+  ns.Say(string.format("asked %s for %s", a.from, ns.ClassBuffs.AskFor(a.key, a.blessing).name))
   ns.BuffBar.Queue()
 end
 
 local function button(a)
-  local buff = ns.ClassBuffs.ASK[a.key]
+  local buff = ns.ClassBuffs.AskFor(a.key, a.blessing)
   return {
-    key = "ask-" .. a.key,
+    key = "ask-" .. a.key .. (a.blessing and "-" .. a.from or ""),
     icon = buff.icon,
     badge = "?",
     onClick = function()
@@ -31,7 +31,7 @@ local function button(a)
       title = "Ask for " .. buff.name,
       lines = {
         string.format("You don't have %s, and %s can give it.", buff.name, a.from),
-        string.format('Click to whisper them: "%s"', ns.ClassBuffs.AskText(a.key)),
+        string.format('Click to whisper them: "%s"', ns.ClassBuffs.AskText(a.key, a.blessing)),
       },
     },
   }
