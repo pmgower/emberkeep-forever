@@ -35,26 +35,45 @@ function Group.KnownSpell(name)
   return nil
 end
 
--- A unit's buff names, or nil when the game won't say (in combat).
+-- Who cast a buff, by name, or nil when the game doesn't say.
+local function casterName(source)
+  if type(source) ~= "string" or not UnitName then
+    return nil
+  end
+  return plain((UnitName(source)))
+end
+
+-- A unit's buff names and its blessings ({ kind, from }: from is the
+-- paladin's name, so each paladin in the party is asked for a different
+-- one), or nil when the game won't say (in combat).
 local function auraNames(unit)
-  local ok, names = pcall(function()
-    local list = {}
+  local ok, names, blessings = pcall(function()
+    local list, blessed = {}, {}
     for i = 1, 40 do
-      local name
+      local name, source
       if C_UnitAuras and C_UnitAuras.GetBuffDataByIndex then
         local aura = C_UnitAuras.GetBuffDataByIndex(unit, i)
         name = aura and plain(aura.name)
+        source = aura and plain(aura.sourceUnit)
       elseif UnitBuff then
-        name = plain((UnitBuff(unit, i)))
+        local n, _, _, _, _, _, s = UnitBuff(unit, i)
+        name, source = plain(n), plain(s)
       end
       if not name then
-        return list
+        return list, blessed
       end
       list[#list + 1] = name
+      local kind = ns.ClassBuffs.BlessingKind(name)
+      if kind then
+        blessed[#blessed + 1] = { kind = kind, from = casterName(source) }
+      end
     end
-    return list
+    return list, blessed
   end)
-  return ok and names or nil
+  if not ok then
+    return nil
+  end
+  return names, blessings
 end
 
 local function inRange(unit, spell)
@@ -96,7 +115,7 @@ local function unitEntry(unit, spell)
   if not name then
     return nil
   end
-  local auras = auraNames(unit)
+  local auras, blessings = auraNames(unit)
   if not auras then
     return nil, true
   end
@@ -112,6 +131,7 @@ local function unitEntry(unit, spell)
     whisper = whisperName(name, plain(second)),
     class = plain(class),
     auras = auras,
+    blessings = blessings,
     dead = plain(UnitIsDeadOrGhost and UnitIsDeadOrGhost(unit)) and true or false,
     offline = unit ~= "player" and UnitIsConnected and not plain(UnitIsConnected(unit)) or false,
     inRange = inRange(unit, spell),
