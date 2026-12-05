@@ -679,6 +679,27 @@ describe("the addon in a stand-in client", function()
       assert.are.same({ "BOTTOM", "BOTTOM", 10, 140 }, EmberkeepDB.settings.xpBarPos)
     end)
 
+    it("keeps resizing when the bar shrinks out from under the cursor", function()
+      local bar = ns.XpBarUI.Frame()
+      local ctrl = _G.IsControlKeyDown
+      local held = true
+      _G.IsControlKeyDown = function()
+        return held
+      end
+      ns.XpBarUI.Mover():Toggle()
+      bar._scripts.OnMouseWheel(bar, -1)
+      local catcher = ns.Mover.Resizing()
+      assert.is_truthy(catcher, "the screen takes the wheel while Ctrl is held")
+      assert.is_true(catcher:IsShown())
+      catcher._scripts.OnMouseWheel(catcher, -1)
+      assert.are.equal("80%", ns.XpBar.ScaleLabel(EmberkeepDB.settings.xpBarScale))
+      held = false
+      wow.fire("MODIFIER_STATE_CHANGED", "LCTRL", 0)
+      _G.IsControlKeyDown = ctrl
+      assert.is_nil(ns.Mover.Resizing(), "letting go of Ctrl hands the wheel back to the camera")
+      assert.is_false(catcher:IsShown())
+    end)
+
     it("resizes with Ctrl-scroll or the options, and keeps its place on screen", function()
       local bar = ns.XpBarUI.Frame()
       EmberkeepDB.settings.xpBarPos = { "BOTTOM", "BOTTOM", 100, 200 }
