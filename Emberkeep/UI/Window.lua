@@ -469,6 +469,29 @@ function W:UpdateScrollBars()
   sync(self.hbar, scroll:GetHorizontalScrollRange(), scroll:GetHorizontalScroll(), scroll:GetWidth())
 end
 
+-- Sizing from the grip, like dragging: the corner follows the cursor's
+-- movement from where it was grabbed, in the window's own scale. The game's
+-- StartSizing ran ahead of the cursor on a scaled window.
+function W:BeginSize()
+  local f = self.frame
+  local left, top = f:GetLeft(), f:GetTop()
+  if not (left and top) then
+    return
+  end
+  local d = self.opts.defaultSize or { 270, 120 }
+  local w0, h0 = num(f:GetWidth(), d[1]), num(f:GetHeight(), d[2])
+  local b = self.opts.bounds or { 200, 80, 640, 900 }
+  local cx, cy = cursorIn(f)
+  self.sizing = true
+  self.dragger = self.dragger or CreateFrame("Frame", nil, f)
+  self.dragger:SetScript("OnUpdate", function()
+    local x, y = cursorIn(f)
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+    f:SetSize(math.max(b[1], math.min(b[3], w0 + x - cx)), math.max(b[2], math.min(b[4], h0 - (y - cy))))
+  end)
+end
+
 function W:BuildGrip()
   local grip = CreateFrame("Button", nil, self.frame)
   self.grip = grip
@@ -479,11 +502,15 @@ function W:BuildGrip()
   grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
   grip:SetScript("OnMouseDown", function(_, button)
     if button == "LeftButton" and not self:IsLocked() then
-      self.frame:StartSizing("BOTTOMRIGHT")
+      self:BeginSize()
     end
   end)
   grip:SetScript("OnMouseUp", function()
-    self.frame:StopMovingOrSizing()
+    if not self.sizing then
+      return
+    end
+    self.sizing = false
+    self:EndDrag()
     if self.frame.SetUserPlaced then
       self.frame:SetUserPlaced(false)
     end -- our store owns the position
