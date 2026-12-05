@@ -17,8 +17,9 @@ local SIDE_W, SIDE_ROW, FOOT_H = 132, 20, 22
 -- longer names fit as the window grows; the paper doll keeps its size.
 local ALT_LIST_SHARE, ALT_LIST_MAX = 0.2, 220
 -- The window opens at this size, big enough for every area, and can be
--- resized from there down to the smallest.
-local SIZE, MIN = { 840, 520 }, { 680, 460 }
+-- resized from there down to the smallest, which still fits the Character
+-- tab's paper doll and its two lines of numbers under the weapons.
+local SIZE, MIN = { 840, 520 }, { 680, 510 }
 -- A card row in the section list (Playing now): tag, name and a line under.
 local CARD_ROW = 46
 local BODY_TOP = 24 + 4 + TAB_H + 8

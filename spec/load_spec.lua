@@ -1259,7 +1259,7 @@ describe("the addon in a stand-in client", function()
       frame:SetSize(1000, 600)
       ns.MainWindow.Render()
       assert.are.equal(200, side._w)
-      frame:SetSize(680, 460)
+      frame:SetSize(680, 510)
       ns.MainWindow.Render()
       assert.are.equal(136, side._w)
       ns.MainWindow.ShowFocus("overview")
@@ -2285,7 +2285,7 @@ describe("the addon in a stand-in client", function()
       rawset(frame, "GetEffectiveScale", function()
         return 0.5
       end)
-      frame:SetSize(600, 400)
+      frame:SetSize(700, 520)
       local cursor = { 300, 900 }
       local saved = _G.GetCursorPosition
       _G.GetCursorPosition = function()
@@ -2301,12 +2301,12 @@ describe("the addon in a stand-in client", function()
       cursor = { 340, 860 }
       dragger._scripts.OnUpdate(dragger, 0.01)
       _G.GetCursorPosition = saved
-      assert.are.equal(680, frame._w, "40 px of cursor at scale 0.5 is 80 wider")
-      assert.are.equal(480, frame._h)
+      assert.are.equal(780, frame._w, "40 px of cursor at scale 0.5 is 80 wider")
+      assert.are.equal(600, frame._h)
       assert.are.same({ "TOPLEFT", UIParent, "BOTTOMLEFT", 100, 500 }, frame._point, "the top-left stays put")
       grip._scripts.OnMouseUp(grip)
       assert.is_nil(dragger._scripts.OnUpdate, "the size stops following")
-      assert.are.same({ 680, 480 }, EmberkeepDB.settings.window.size)
+      assert.are.same({ 780, 600 }, EmberkeepDB.settings.window.size)
     end)
 
     it("lists the Roster's focuses down the left, with Legacy marked while an alt has points", function()

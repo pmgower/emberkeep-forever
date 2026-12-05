@@ -735,7 +735,8 @@ local function statsText(c, key, gearView)
   if played then
     second[#second + 1] = DIM .. "Played|r " .. ns.Format.Duration(played)
   end
-  local place = ns.Format.Place(c)
+  -- Just the subzone ("Tarren Mill"), so the line fits under the doll.
+  local place = (c.subzone and c.subzone ~= "") and c.subzone or c.zone
   if place then
     second[#second + 1] = place
   end
