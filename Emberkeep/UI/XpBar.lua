@@ -240,6 +240,12 @@ local function create()
     save = function(p, rp, x, y)
       settings().xpBarPos = { p, rp, x, y }
     end,
+    resize = function(step)
+      local s = settings()
+      if s then
+        XpBarUI.SetScale(ns.XpBar.StepScale(s.xpBarScale, step))
+      end
+    end,
     changed = function(unlocked)
       if bar.EnableMouseWheel and not unlocked then
         bar:EnableMouseWheel(false)
@@ -262,11 +268,7 @@ local function create()
   bar:RegisterEvent("MODIFIER_STATE_CHANGED")
   bar:SetScript("OnEvent", catchWheel)
   bar:SetScript("OnMouseWheel", function(_, delta)
-    local s = settings()
-    if not (s and mover:Unlocked() and IsControlKeyDown and IsControlKeyDown()) then
-      return
-    end
-    XpBarUI.SetScale(ns.XpBar.StepScale(s.xpBarScale, delta > 0 and 1 or -1))
+    mover:Wheel(delta)
   end)
   bar:SetScript("OnEnter", showTooltip)
   bar:SetScript("OnLeave", function()
