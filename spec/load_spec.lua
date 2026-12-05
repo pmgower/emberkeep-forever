@@ -1192,6 +1192,26 @@ describe("the addon in a stand-in client", function()
       end
     )
 
+    it("names a profession's rank and next rank when its icon is hovered", function()
+      EmberkeepDB.characters["Quill-Nightfall"].professions =
+        { skills = { Mining = { name = "Mining", skill = 150, max = 150 } }, at = 1 }
+      EmberkeepDB.characters["Quill-Nightfall"].zone = "Elwynn Forest"
+      click("Quill-Nightfall")
+      local hit
+      for _, f in ipairs(wow.frames) do
+        if rawget(f, "prof") and f._shown then
+          hit = f
+        end
+      end
+      assert.truthy(hit, "a hover spot on the strip, under the card too")
+      hit._scripts.OnEnter(hit)
+      local tip = table.concat(GameTooltip._lines or {}, " | ")
+      assert.truthy(tip:find("Journeyman", 1, true), tip)
+      assert.truthy(tip:find("Skill 150 of 150", 1, true), tip)
+      assert.truthy(tip:find("train Expert to go up to 225", 1, true), tip)
+      assert.is_true(drawn("Elwynn Forest"), "the zone top right")
+    end)
+
     it("goes back to the character you're on when the alt it shows is removed", function()
       click("Quill-Nightfall")
       ns.CharactersPage.Remove("Quill-Nightfall")

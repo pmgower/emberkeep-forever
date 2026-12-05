@@ -63,6 +63,29 @@ function Professions.Observe(c, reading, now, settled)
   return not same or count ~= 0
 end
 
+-- The ranks by the cap each one gives.
+Professions.RANKS = {
+  { name = "Apprentice", max = 75 },
+  { name = "Journeyman", max = 150 },
+  { name = "Expert", max = 225 },
+  { name = "Artisan", max = 300 },
+}
+
+-- What a skill's cap says about it: { name, next = { name, max } or nil,
+-- capped = the skill is at the cap }. nil when the cap isn't a known rank's.
+function Professions.Rank(p)
+  for i, rank in ipairs(Professions.RANKS) do
+    if p.max == rank.max then
+      return {
+        name = rank.name,
+        next = Professions.RANKS[i + 1],
+        capped = p.skill ~= nil and p.skill >= p.max,
+      }
+    end
+  end
+  return nil
+end
+
 -- "142/150", or just "142" when the limit isn't known.
 function Professions.Text(p)
   if p.max and p.max > 0 then
