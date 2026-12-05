@@ -13,6 +13,8 @@ local ROW_H, TAB_H, TAB_GAP = 18, 22, 4
 -- The section list's width, the status line's height, and where the body
 -- starts under the title bar and tabs.
 local SIDE_W, SIDE_ROW, FOOT_H = 132, 20, 22
+-- A card row in the section list (Playing now): tag, name and a line under.
+local CARD_ROW = 46
 local BODY_TOP = 24 + 4 + TAB_H + 8
 local ICONS = "Interface\\Icons\\"
 local WARN_RGB, GOLD_RGB = { 0.88, 0.63, 0.25 }, { 1, 0.82, 0 }
@@ -914,6 +916,15 @@ local function sideRow(i)
     b.label:SetPoint("RIGHT", b.icon, "LEFT", -4, 0)
     b.label:SetJustifyH("LEFT")
     b.label:SetWordWrap(false)
+    -- Only a card row (Playing now) shows these: a tag above the name and a
+    -- dim line under it.
+    b.tag = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    b.tag:SetPoint("TOPLEFT", 9, -4)
+    b.sub = b:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    b.sub:SetPoint("BOTTOMLEFT", 9, 4)
+    b.sub:SetPoint("RIGHT", -6, 0)
+    b.sub:SetJustifyH("LEFT")
+    b.sub:SetWordWrap(false)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     b:SetScript("OnClick", function(self, button)
       if self.entry and self.entry.onClick then
@@ -934,7 +945,8 @@ end
 
 -- Draws the list: entries are { head = "text" } or { text, badge,
 -- badgeRgb (amber when not given), icon = { texture, rgb }, note, selected,
--- key, onClick(self, button), onEnter(self) }.
+-- key, onClick(self, button), onEnter(self), card = { tag, sub } }. A card
+-- row is taller, framed, with the tag above the name and sub under it.
 function MainWindow.SetSide(entries)
   for _, b in pairs(sideRows) do
     b:Hide()
@@ -975,13 +987,21 @@ function MainWindow.SetSide(entries)
         b.icon:Hide()
       end
       b.note:SetText(entry.note or "")
-      b.mark:SetColorTexture(e[1], e[2], e[3], entry.selected and 0.22 or 0)
-      b.bar:SetColorTexture(tr, tg, tb, entry.selected and 1 or 0)
+      local card = entry.card
+      local height = card and CARD_ROW or SIDE_ROW
+      b.tag:SetText(card and card.tag or "")
+      b.tag:SetTextColor(tr, tg, tb)
+      b.sub:SetText(card and card.sub or "")
+      -- A card is always tinted, more so while it's the one open.
+      local tint = entry.selected and 0.22 or (card and 0.1 or 0)
+      b.mark:SetColorTexture(e[1], e[2], e[3], tint)
+      b.bar:SetColorTexture(tr, tg, tb, (entry.selected or card) and 1 or 0)
+      b:SetHeight(height)
       b:ClearAllPoints()
       b:SetPoint("TOPLEFT", side.list, "TOPLEFT", 2, -y)
       b:SetWidth(SIDE_W - 6)
       b:Show()
-      y = y + SIDE_ROW + 1
+      y = y + height + (card and 6 or 1)
     end
   end
   side.list:SetHeight(math.max(10, y))
@@ -1027,33 +1047,52 @@ local function altTooltip(self)
   GameTooltip:Show()
 end
 
--- The Character tab's list: levelling alts, then max level, each with a
--- mail icon colored by how soon their mail expires and their Legacy points
--- to spend in gold (Attention).
+-- The line under the Playing now card's name: "29 Tauren Hunter", and how
+-- rested while levelling.
+local function playingSub(c, now, max)
+  local sub = string.format("%s %s %s", tostring(c.level or "?"), c.race or "", c.class or "")
+  if c.rest and (c.level or 0) < max then
+    sub = sub .. " · Rested " .. ns.Rest.PercentText(ns.Rest.Project(c.rest, now, c.wellRested))
+  end
+  return sub
+end
+
+-- The Character tab's list: the alt you're on as a Playing now card at the
+-- top, then levelling alts, then max level, each with a mail icon colored
+-- by how soon their mail expires and their Legacy points to spend in gold
+-- (Attention).
 local function characterSide()
   local db, now, max = ns.db, ns.Game.Now(), ns.Game.MaxLevel()
-  local levelling, top = {}, {}
+  local current = ns.Game.CurrentKey()
+  local playing, levelling, top = {}, {}, {}
   for _, c in ipairs(ns.Roster.Characters(db.characters)) do
-    table.insert((c.level or 0) >= max and top or levelling, c)
+    if c.key == current then
+      playing[1] = c
+    else
+      table.insert((c.level or 0) >= max and top or levelling, c)
+    end
   end
   altKeys = {}
   local entries = {}
-  local function add(head, group)
+  local function add(head, group, card)
     if #group == 0 then
       return
     end
-    entries[#entries + 1] = { head = head }
+    if head then
+      entries[#entries + 1] = { head = head }
+    end
     for _, c in ipairs(group) do
       altKeys[#altKeys + 1] = c.key
       local a = ns.Attention.For(db, db.characters[c.key], now, ns.Legacy, ns.Mail, ns.Format)
       entries[#entries + 1] = {
+        card = card and { tag = "Playing now", sub = playingSub(db.characters[c.key], now, max) },
         key = c.key,
         text = classColored(ns.Roster.DisplayName(c, settings().hideSurnames), c.classFile),
         badge = a.legacy and tostring(a.legacy) or nil,
         badgeRgb = GOLD_RGB,
         icon = a.mail and { MAIL_ICON, ns.Attention.MAIL_RGB[a.mail.state] } or nil,
         attention = a,
-        note = tostring(c.level or "?"),
+        note = not card and tostring(c.level or "?") or nil,
         selected = c.key == ns.CharacterView.Shown(),
         onClick = function(self, button)
           if button == "RightButton" then
@@ -1066,6 +1105,7 @@ local function characterSide()
       }
     end
   end
+  add(nil, playing, true)
   add("Levelling", levelling)
   add("Max level", top)
   return entries
