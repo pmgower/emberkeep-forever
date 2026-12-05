@@ -2243,6 +2243,51 @@ describe("the addon in a stand-in client", function()
       assert.is_nil(dragger._scripts.OnUpdate, "the drag stops following")
     end)
 
+    it("grows the window by just the cursor's movement when its grip is dragged", function()
+      local frame, grip
+      for _, f in ipairs(wow.frames) do
+        if f._scripts.OnDragStart and f._scripts.OnSizeChanged and f._shown then
+          frame = f
+        end
+        local at = rawget(f, "_point")
+        if f._scripts.OnMouseDown and at and at[1] == "BOTTOMRIGHT" and at[2] == -3 and at[3] == 3 then
+          grip = f
+        end
+      end
+      assert.truthy(grip, "the size grip")
+      rawset(frame, "GetLeft", function()
+        return 100
+      end)
+      rawset(frame, "GetTop", function()
+        return 500
+      end)
+      rawset(frame, "GetEffectiveScale", function()
+        return 0.5
+      end)
+      frame:SetSize(600, 400)
+      local cursor = { 300, 900 }
+      local saved = _G.GetCursorPosition
+      _G.GetCursorPosition = function()
+        return cursor[1], cursor[2]
+      end
+      grip._scripts.OnMouseDown(grip, "LeftButton")
+      local dragger
+      for _, f in ipairs(wow.frames) do
+        if f._scripts.OnUpdate and f ~= frame then
+          dragger = f
+        end
+      end
+      cursor = { 340, 860 }
+      dragger._scripts.OnUpdate(dragger, 0.01)
+      _G.GetCursorPosition = saved
+      assert.are.equal(680, frame._w, "40 px of cursor at scale 0.5 is 80 wider")
+      assert.are.equal(480, frame._h)
+      assert.are.same({ "TOPLEFT", UIParent, "BOTTOMLEFT", 100, 500 }, frame._point, "the top-left stays put")
+      grip._scripts.OnMouseUp(grip)
+      assert.is_nil(dragger._scripts.OnUpdate, "the size stops following")
+      assert.are.same({ 680, 480 }, EmberkeepDB.settings.window.size)
+    end)
+
     it("lists the Roster's focuses down the left, with Legacy marked while an alt has points", function()
       local legacy = find("Legacy")
       assert.truthy(legacy, "a Legacy row in the section list")
