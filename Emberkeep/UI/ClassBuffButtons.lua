@@ -12,7 +12,11 @@ end
 local function button(b)
   local spell = ns.Group.KnownSpell(b.spell)
   local lines
-  if b.unit == "player" then
+  if b.blessing then
+    local who = b.unit == "player" and "You have" or b.name .. " has"
+    local on = b.unit == "player" and "yourself" or "them"
+    lines = { string.format("%s no blessing from you. Click to cast %s on %s.", who, b.spell, on) }
+  elseif b.unit == "player" then
     lines = { "You don't have " .. b.spell .. ". Click to cast it on yourself." }
   else
     lines = { b.name .. " doesn't have " .. b.spell .. ". Click to cast it on them." }
