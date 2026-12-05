@@ -521,6 +521,44 @@ describe("the addon in a stand-in client", function()
       assert.are.equal("#showtooltip\n/use [nocombat] item:13", macros[2].body)
     end)
 
+    it("reads the drawn tooltip when the tooltip data has no Use text, as on Forever", function()
+      local macros = macroClient()
+      state.bag = {
+        size = 4,
+        [1] = { id = 14, name = "Longjaw Mud Snapper", count = 8, tip = { "" } },
+      }
+      local drawn = {
+        "Longjaw Mud Snapper",
+        "Use: Restores 664 health over 24 sec.  Must remain seated while eating. You will become "
+          .. "well fed. Additionally, experience gained from kills is increased by 5%.",
+      }
+      local create = _G.CreateFrame
+      _G.CreateFrame = function(kind, ...)
+        local f = create(kind, ...)
+        if kind == "GameTooltip" then
+          rawset(f, "NumLines", function()
+            return #drawn
+          end)
+          for i, text in ipairs(drawn) do
+            _G["EmberkeepScanTooltipTextLeft" .. i] = {
+              GetText = function()
+                return text
+              end,
+            }
+          end
+        end
+        return f
+      end
+      ns.Macros.Update()
+      local foods = ns.Items.WellFedFoods()
+      _G.CreateFrame = create
+      for i in ipairs(drawn) do
+        _G["EmberkeepScanTooltipTextLeft" .. i] = nil
+      end
+      assert.are.equal("#showtooltip\n/use [nocombat] item:14", macros[2].body)
+      assert.are.equal(14, foods[1] and foods[1].id, "and it counts as XP food")
+    end)
+
     it("waits for combat to end before changing them", function()
       local macros = macroClient()
       state.bag = {

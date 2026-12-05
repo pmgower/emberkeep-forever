@@ -45,7 +45,7 @@ read_globals = {
   -- Sleeping bag rest
   "C_UnitAuras", "UnitBuff", "GetTime", "InCombatLockdown",
   -- Buff buttons
-  "UnitIsDeadOrGhost", "C_TooltipInfo", "C_Spell", "GetSpellInfo", "IsSpellInRange", "UnitInRange",
+  "UnitIsDeadOrGhost", "C_TooltipInfo", "TooltipUtil", "C_Spell", "GetSpellInfo", "IsSpellInRange", "UnitInRange",
   "UnitIsVisible", "UnitIsConnected", "UnitPowerType", "UnitExists", "IsInGroup", "SendChatMessage",
   -- Button on the Character window
   "CharacterFrame",
