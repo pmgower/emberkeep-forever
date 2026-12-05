@@ -276,8 +276,12 @@ function Items.ModifiedClick(link)
   end
 end
 
--- Well-fed food: whether each item makes you Well Fed, by item ID. Read once
--- from the item's tooltip; an item whose tooltip hasn't loaded is asked again.
+-- XP food, by item ID: only a yes is kept. A food's tooltip loads in parts:
+-- first "Use: Restores 72 health ... while eating.", and only later the
+-- spell text with "experience gained from kills is increased by 5%". No
+-- line says the tooltip is complete, so a no is never kept and the tooltip
+-- is read again on the next look (Spiced Wolf Meat and Slitherskin Mackerel
+-- were missed for a whole session when an early no was kept).
 local wellFed = {}
 local CONSUMABLE = 0
 local scanner
@@ -358,20 +362,14 @@ local function isWellFedFood(id)
   -- plain consumable, not under Food & Drink, so the tooltip decides.
   local _, _, _, _, _, class = C_Item.GetItemInfoInstant(id)
   if plain(class) ~= CONSUMABLE then
-    wellFed[id] = false
+    wellFed[id] = false -- not a consumable: that never changes
     return false
   end
-  local lines = tooltipLines(id)
-  if #lines < 2 then
-    return false -- not loaded yet
+  if ns.XpBuffs.MentionsWellFed(tooltipLines(id)) then
+    wellFed[id] = true
+    return true
   end
-  -- A no is only kept once the "Use:" text has loaded; before that, the
-  -- food is asked again next time (Spiced Wolf Meat was missed this way).
-  local mentions = ns.XpBuffs.MentionsWellFed(lines)
-  if mentions or ns.XpBuffs.UseTextLoaded(lines) then
-    wellFed[id] = mentions
-  end
-  return mentions
+  return false
 end
 
 -- The tooltip's "Use:" line, or how many lines it had without one.
@@ -522,7 +520,11 @@ function Items.Consumables()
         local tries = unloadedReads[id] or 0
         if #lines >= 2 and minLevel and (ns.XpBuffs.UseTextLoaded(lines) or tries >= MAX_UNLOADED_READS) then
           what = ns.Consumables.Classify(lines) or false
-          consumable[id] = what
+          -- Food's "well fed" sentence loads after its "Use:" line, so food
+          -- that doesn't say it yet is read again next time, not kept.
+          if not (what and (what.kind == "food" or what.kind == "both") and not what.wellFed) then
+            consumable[id] = what
+          end
         elseif #lines >= 2 and minLevel then
           unloadedReads[id] = tries + 1
         end
