@@ -508,6 +508,19 @@ describe("the addon in a stand-in client", function()
       assert.truthy(last:find("Made macros EK Drink, EK Health, EK Bandage.", 1, true))
     end)
 
+    it("reads food again whose Use text hadn't loaded yet", function()
+      local macros = macroClient()
+      _G.C_Timer = { After = function() end } -- retries are driven by hand here
+      local shank = { id = 13, name = "Wild Hog Shank", count = 17, tip = { "Requires Level 25" } }
+      state.bag = { size = 4, [1] = shank }
+      ns.Macros.Update()
+      assert.are.equal("#showtooltip", macros[2].body, "nothing to eat yet")
+      shank.tip =
+        { "Use: Restores 1,054 health over 27 sec.  Must remain seated while eating.", "Requires Level 25" }
+      ns.Macros.Update()
+      assert.are.equal("#showtooltip\n/use [nocombat] item:13", macros[2].body)
+    end)
+
     it("waits for combat to end before changing them", function()
       local macros = macroClient()
       state.bag = {
