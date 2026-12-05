@@ -2123,6 +2123,41 @@ describe("the addon in a stand-in client", function()
       SlashCmdList.EMBERKEEP("")
     end)
 
+    it("keeps the grabbed spot under the cursor while the window is dragged", function()
+      local frame
+      for _, f in ipairs(wow.frames) do
+        if f._scripts.OnDragStart and f._scripts.OnSizeChanged and f._shown then
+          frame = f
+        end
+      end
+      assert.truthy(frame, "the main window")
+      rawset(frame, "GetLeft", function()
+        return 100
+      end)
+      rawset(frame, "GetTop", function()
+        return 500
+      end)
+      rawset(frame, "GetEffectiveScale", function()
+        return 0.5
+      end)
+      local cursor = { 300, 900 }
+      local saved = _G.GetCursorPosition
+      _G.GetCursorPosition = function()
+        return cursor[1], cursor[2]
+      end
+      local before = #wow.frames
+      frame._scripts.OnDragStart(frame)
+      local dragger = wow.frames[before + 1]
+      assert.truthy(dragger and dragger._scripts.OnUpdate, "a drag follows the cursor")
+      cursor = { 320, 880 }
+      dragger._scripts.OnUpdate(dragger, 0.01)
+      _G.GetCursorPosition = saved
+      assert.are.same({ "TOPLEFT", UIParent, "BOTTOMLEFT", 140, 460 }, frame._point)
+      frame._scripts.OnDragStop(frame)
+      assert.are.equal("TOPLEFT", EmberkeepDB.settings.window.point[1])
+      assert.is_nil(dragger._scripts.OnUpdate, "the drag stops following")
+    end)
+
     it("lists the Roster's focuses down the left, with Legacy marked while an alt has points", function()
       local legacy = find("Legacy")
       assert.truthy(legacy, "a Legacy row in the section list")
