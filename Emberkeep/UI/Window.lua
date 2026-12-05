@@ -167,6 +167,41 @@ function W:SavePosition()
   self.store.point = { p, nil, rp, x, y }
 end
 
+-- The cursor in the window's own units.
+local function cursorIn(frame)
+  local x, y = GetCursorPosition()
+  local s = num(frame:GetEffectiveScale(), 1)
+  if s <= 0 then
+    s = 1
+  end
+  return (x or 0) / s, (y or 0) / s
+end
+
+-- Moves the window by how far the cursor has gone since the drag started,
+-- so the spot that was grabbed stays under the cursor. The game's
+-- StartMoving made the window jump to centre on the cursor on Forever.
+function W:BeginDrag()
+  local f = self.frame
+  local left, top = f:GetLeft(), f:GetTop()
+  if not (left and top) then
+    return
+  end
+  local cx, cy = cursorIn(f)
+  self.moving = true
+  self.dragger = self.dragger or CreateFrame("Frame", nil, f)
+  self.dragger:SetScript("OnUpdate", function()
+    local x, y = cursorIn(f)
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left + x - cx, top + y - cy)
+  end)
+end
+
+function W:EndDrag()
+  if self.dragger then
+    self.dragger:SetScript("OnUpdate", nil)
+  end
+end
+
 -- The whole window drags: the frame, the title bar and any rows forward a
 -- left-drag here. Without this a drag that starts on a child is swallowed.
 function W:ForwardDrag(child)
@@ -174,12 +209,14 @@ function W:ForwardDrag(child)
   child:RegisterForDrag("LeftButton")
   child:SetScript("OnDragStart", function()
     if not self:IsLocked() then
-      self.moving = true
-      self.frame:StartMoving()
+      self:BeginDrag()
     end
   end)
   child:SetScript("OnDragStop", function()
-    self.frame:StopMovingOrSizing()
+    if not self.moving then
+      return
+    end
+    self:EndDrag()
     if self.frame.SetUserPlaced then
       self.frame:SetUserPlaced(false)
     end -- our store owns the position
