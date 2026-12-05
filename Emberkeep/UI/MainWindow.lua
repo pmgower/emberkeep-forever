@@ -13,6 +13,12 @@ local ROW_H, TAB_H, TAB_GAP = 18, 22, 4
 -- The section list's width, the status line's height, and where the body
 -- starts under the title bar and tabs.
 local SIDE_W, SIDE_ROW, FOOT_H = 132, 20, 22
+-- The Character tab's alt list takes this share of the window's width, so
+-- longer names fit as the window grows; the paper doll keeps its size.
+local ALT_LIST_SHARE, ALT_LIST_MAX = 0.2, 220
+-- The window opens at this size, big enough for every area, and can be
+-- resized from there down to the smallest.
+local SIZE, MIN = { 840, 520 }, { 680, 460 }
 -- A card row in the section list (Playing now): tag, name and a line under.
 local CARD_ROW = 46
 local BODY_TOP = 24 + 4 + TAB_H + 8
@@ -847,6 +853,7 @@ end
 -- note on the right; the open one is marked.
 local side
 local sideRows, sideHeads = {}, {}
+local sideW = SIDE_W
 
 local function buildSide()
   side = CreateFrame("Frame", nil, win.frame)
@@ -999,7 +1006,7 @@ function MainWindow.SetSide(entries)
       b:SetHeight(height)
       b:ClearAllPoints()
       b:SetPoint("TOPLEFT", side.list, "TOPLEFT", 2, -y)
-      b:SetWidth(SIDE_W - 6)
+      b:SetWidth(sideW - 6)
       b:Show()
       y = y + height + (card and 6 or 1)
     end
@@ -1119,9 +1126,16 @@ local function placeSide()
     if area == "character" and not ns.CharacterView.Shown() then
       ns.CharacterView.Select(ns.Game.CurrentKey())
     end
+    sideW = SIDE_W
+    if area == "character" then
+      local w = ns.Window.Num(win.frame:GetWidth(), SIZE[1])
+      sideW = math.max(SIDE_W, math.min(ALT_LIST_MAX, math.floor(w * ALT_LIST_SHARE)))
+    end
+    side:SetWidth(sideW)
+    side.list:SetWidth(sideW - 2)
     MainWindow.SetSide(area == "roster" and rosterSide() or characterSide())
     side:Show()
-    return ns.Window.PAD + SIDE_W + 8
+    return ns.Window.PAD + sideW + 8
   end
   MainWindow.SetSide({}) -- so no row of another area keeps its key
   side:Hide()
@@ -1282,10 +1296,8 @@ local function layout(grid)
   return width + 4, height
 end
 
--- The window opens at this size, big enough for every area, and can be
--- resized from there. Sizes saved by the old auto-fitting window can be
--- too small for it, so those start over.
-local SIZE, MIN = { 840, 520 }, { 680, 460 }
+-- Sizes saved by the old auto-fitting window can be too small for it, so
+-- those start over.
 
 local function build()
   local store = settings().window
