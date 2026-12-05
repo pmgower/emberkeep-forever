@@ -1,24 +1,13 @@
-## Unreleased
+## 0.6.0
 
-- Overview tab: a Legacy column shows how many Legacy points each alt has left to spend, in gold while there are some. Log in on each alt once to read it
-- The row tooltip shows Legacy points spent of the total
-- A popup at login when the character you're on has Legacy points to spend, listing your other alts with points too. Click an alt in it to open their Character tab, or the button to open the Legacy focus. Tick "Don't show again" to stop it, and turn it back on in the options. /emberkeep legacy shows it any time
-- Buff buttons: a small row of buttons for XP buffs you're missing. Click one to eat food that makes you Well Fed (+5% XP from kills), or to lie down in your Cozy Sleeping Bag until its XP buff has 3 stacks
-- Class buffs on the same row: a button for each buff your class gives (Mark of the Wild, Arcane Intellect, Power Word: Fortitude, armors, shields, Battle Shout and more) that you or someone in your party is missing. Each click buffs the next one who needs it, and the number shows how many still do
-- Ask for buffs: when someone in your party can give a buff you don't have (a mage, but no Arcane Intellect), a button shows it. Click it to whisper them a polite ask. It won't offer to ask the same person for the same buff again for 5 minutes
-- Right-click a button to unlock the row, drag it where you like (Ctrl + mouse wheel resizes it), then right-click to lock it. It hides in combat, the XP buttons only show below max level, and each button can be turned off in the options (or all of them with /emberkeep buffs)
-- A new window layout: icon tabs along the top (Roster, Professions, Search), the Roster's focuses listed down the left, a status line along the bottom and an options button beside the tabs. The window now opens at one size for every tab and can still be resized
-- Roster: a Legacy focus lists each alt's points to spend and spent, marked with ! while any alt has points
-- Character tab: replaces the panel that docked beside the window. Your alts are listed down the left with a mail icon when they have mail to collect (green, orange within a week of expiring, red within 3 days) and their Legacy points to spend in gold. Hover an alt for the details. Their gear sits on a paper doll like the game's character sheet, coloured by quality with item level on each slot and an amber corner on gear they've outgrown, around a crest in their class color. Under it: rested, item level, gold, Legacy points, played and where they are. Bags, Bank and Mail are a list beside it, and the status line says when each was last saved
-- Clicking an alt anywhere (a Roster row, a search result, the button on the game's Character window) opens their Character tab
-- Character tab: the character you're on stands between the gear slots as their 3D model. Left-drag it to turn it. A slim strip along its bottom shows their professions and, while levelling, how far into the level and how rested they are
-- Other alts get a card there instead, over a dimmed map of the zone they logged out in: their face in a ring of their class color, level and class, when and where they were last seen, up to four professions with skill bars, and while levelling how far into the level and how rested they are
-- XP bar: Emberkeep's own XP bar in place of the game's while levelling. It shows your rested XP, the XP waiting in quests (gold when ready to turn in, faint gold while in progress) and a mark every 10%, with chips for the sleeping bag bonus, XP per hour and time to level. Hover it for the breakdown. Right-click it to unlock, drag to move, right-click to lock
-- Every part of the XP bar can be turned on or off on its own XP bar options page. /emberkeep xpbar turns it off and gives you the game's bar back
-- Resize the XP bar with the Bar scale setting (50% to 200%), or unlock it with a right-click and use Ctrl + mouse wheel
-- Classic colors for the XP bar, on its options page: blue while you have rested XP and purple when you don't, like the game's own bar. Quests stay gold
-- Sell junk: your grey items sell when you open a vendor, 12 at a time so you can always buy one back. Hold Shift while opening the vendor to keep them
-- Food, drink and healing macros: EK Drink (drink and eat; a mana potion in combat), EK Health (healthstone, then a healing potion in combat; food out of it) and EK Bandage, kept up to date with the best items in your bags. Find them in /macro under General macros. Both can be turned off on the new Helpers options page
+- New window layout: icon tabs along the top (Roster, Character, Professions, Search), the Roster's focuses down the left (Rested, Overview, Legacy) and a status line along the bottom
+- Character tab: replaces the side panel. The character you're on is pinned at the top as Playing now. Gear on a paper doll with item levels, your character's 3D model, and a card for your other alts with their face and the map of the zone they logged out in, all with their professions (hover for rank) and level and rested bars. Bags, Bank and Mail sit beside it
+- Legacy points: a column and a Legacy focus show each alt's points to spend, and a popup at login tells you when you have some (tick "Don't show again" to stop it, or use /emberkeep legacy)
+- Mail at a glance: a mail icon beside each alt, green, orange within a week of expiring, red within 3 days
+- Buff buttons: a row of click-to-use buttons for buffs you're missing: XP food, the Cozy Sleeping Bag, your class buffs for you and your party, and a polite whisper to a party member who can give you one. Right-click to unlock it, drag to move, Ctrl + mouse wheel to resize
+- XP bar: Emberkeep's own XP bar with your rested XP, XP from quests, XP per hour and time to level. Right-click to unlock it, drag to move, Ctrl + mouse wheel to resize. Turn any part off, switch to the game's classic colors, or go back to the game's bar with /emberkeep xpbar
+- Sell junk: grey items sell when you open a vendor, 12 at a time so you can always buy one back. Hold Shift to keep them, or turn it off on the Helpers options page
+- Food, drink and healing macros: EK Drink, EK Health and EK Bandage, kept up to date with the best items in your bags. Turn them off on the Helpers options page
 
 ## 0.5.1
 
