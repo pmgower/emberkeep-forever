@@ -1245,6 +1245,27 @@ describe("the addon in a stand-in client", function()
       end
     )
 
+    it("widens the alt list with the window so longer names fit", function()
+      ns.MainWindow.ShowFocus("character")
+      local side, frame
+      for _, f in ipairs(wow.frames) do
+        if rawget(f, "edge") and rawget(f, "list") and rawget(f, "scroll") then
+          side = f
+        end
+        if f._scripts.OnDragStart and f._scripts.OnSizeChanged then
+          frame = f
+        end
+      end
+      frame:SetSize(1000, 600)
+      ns.MainWindow.Render()
+      assert.are.equal(200, side._w)
+      frame:SetSize(680, 460)
+      ns.MainWindow.Render()
+      assert.are.equal(136, side._w)
+      ns.MainWindow.ShowFocus("overview")
+      assert.are.equal(132, side._w, "the Roster's list keeps its width")
+    end)
+
     it("names a profession's rank and next rank when its icon is hovered", function()
       EmberkeepDB.characters["Quill-Nightfall"].professions =
         { skills = { Mining = { name = "Mining", skill = 150, max = 150 } }, at = 1 }
