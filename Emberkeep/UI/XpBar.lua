@@ -163,7 +163,10 @@ local function showTooltip()
   end
   local perHour = session and ns.XpBar.PerHour(session, now())
   local tip = ns.XpBar.Tooltip(r, perHour, ns.Format)
-  GameTooltip:SetOwner(bar, "ANCHOR_TOP")
+  -- Lined up with the bar's left edge, above it.
+  GameTooltip:SetOwner(bar, "ANCHOR_NONE")
+  GameTooltip:ClearAllPoints()
+  GameTooltip:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", 0, 4)
   GameTooltip:AddLine(tip.title)
   for _, line in ipairs(tip.lines) do
     GameTooltip:AddDoubleLine(line[1], line[2], 1, 1, 1, 1, 1, 1)
@@ -176,6 +179,20 @@ local function showTooltip()
     GameTooltip:AddLine("Ctrl + mouse wheel to resize.", 0.3, 0.9, 0.3)
   end
   GameTooltip:Show()
+  -- A bar near the top of the screen has no room above it: show it below.
+  -- Measured from the bar, since the game keeps tooltips on screen by
+  -- sliding them down over the bar, so the tooltip's own top never says.
+  local function scale(f)
+    local v = tonumber(f:GetEffectiveScale())
+    return (v and v > 0) and v or 1
+  end
+  local barTop, height = tonumber(bar:GetTop()), tonumber(GameTooltip:GetHeight())
+  local screen = tonumber(UIParent:GetTop())
+  local needed = barTop and height and (barTop * scale(bar) + (height + 4) * scale(GameTooltip))
+  if needed and screen and screen > 0 and needed > screen * scale(UIParent) then
+    GameTooltip:ClearAllPoints()
+    GameTooltip:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -4)
+  end
 end
 
 local function create()

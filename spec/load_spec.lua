@@ -619,6 +619,27 @@ describe("the addon in a stand-in client", function()
       assert.are.same({ 1000, 1, 500, 1 }, { r.done, r.doneCount, r.open, r.openCount })
     end)
 
+    it("shows its tooltip from the bar's left edge, below it when there's no room above", function()
+      ns.XpBarUI.Refresh()
+      local bar = ns.XpBarUI.Frame()
+      bar._scripts.OnEnter(bar)
+      assert.are.same({ "BOTTOMLEFT", bar, "TOPLEFT", 0, 4 }, GameTooltip._point)
+      -- The bar 100 below the screen's top; a 150-tall tooltip doesn't fit above.
+      rawset(bar, "GetTop", function()
+        return 900
+      end)
+      rawset(GameTooltip, "GetHeight", function()
+        return 150
+      end)
+      rawset(UIParent, "GetTop", function()
+        return 1000
+      end)
+      bar._scripts.OnEnter(bar)
+      rawset(GameTooltip, "GetHeight", nil)
+      rawset(UIParent, "GetTop", nil)
+      assert.are.same({ "TOPLEFT", bar, "BOTTOMLEFT", 0, -4 }, GameTooltip._point)
+    end)
+
     it("repaints in the game's classic colors when that option is ticked", function()
       ns.XpBarUI.Refresh()
       assert.is_false(EmberkeepDB.settings.xpBarClassic, "off by default")
