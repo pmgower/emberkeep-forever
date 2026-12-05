@@ -151,6 +151,10 @@ local function build()
   y = y - ROW_H - 4
   local hint = page:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   hint:SetPoint("TOPLEFT", page, "TOPLEFT", LEFT, y - 8)
+  -- Wrapped inside the panel, which can be narrower than the sentence.
+  hint:SetPoint("RIGHT", page, "RIGHT", -LEFT, 0)
+  hint:SetJustifyH("LEFT")
+  hint:SetWordWrap(true)
   hint:SetText(
     "Right-click the bar to unlock it, drag to move, right-click to lock."
       .. " While unlocked, Ctrl + mouse wheel resizes it. /emberkeep reset puts both back."

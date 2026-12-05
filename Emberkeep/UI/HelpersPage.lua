@@ -80,6 +80,10 @@ local function build()
   end
   local hint = page:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   hint:SetPoint("TOPLEFT", page, "TOPLEFT", LEFT, y - 8)
+  -- Wrapped inside the panel, which can be narrower than the sentence.
+  hint:SetPoint("RIGHT", page, "RIGHT", -LEFT, 0)
+  hint:SetJustifyH("LEFT")
+  hint:SetWordWrap(true)
   hint:SetText(
     "Turning the macros off leaves them as they are; delete them in /macro if you don't want them."
   )
