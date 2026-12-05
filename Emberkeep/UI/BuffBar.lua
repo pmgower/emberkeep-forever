@@ -106,8 +106,8 @@ local function newButton(i)
   -- Ctrl + mouse wheel resizes the row while it's unlocked.
   b:EnableMouseWheel(true)
   b:SetScript("OnMouseWheel", function(_, delta)
-    if unlocked() and IsControlKeyDown and IsControlKeyDown() then
-      BuffBar.SetScale((settings().buffBarScale or 1) + delta * SCALE_STEP)
+    if mover then
+      mover:Wheel(delta)
     end
   end)
   b:SetScript("PostClick", function(self, mouse)
@@ -144,6 +144,9 @@ local function create()
     and ns.Mover.New(bar, {
       save = function(p, rp, x, y)
         settings().buffBar = { p, rp, x, y }
+      end,
+      resize = function(step)
+        BuffBar.SetScale((settings().buffBarScale or 1) + step * SCALE_STEP)
       end,
       changed = function()
         BuffBar.Refresh()
