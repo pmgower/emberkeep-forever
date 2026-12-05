@@ -1107,6 +1107,18 @@ describe("the addon in a stand-in client", function()
       assert.are.equal("Quill-Nightfall", ns.CharacterView.Key())
     end)
 
+    it("pins the alt you're on at the top as a Playing now card, open by default", function()
+      ns.MainWindow.ShowFocus("character")
+      assert.are.equal("Brakka-Nightfall", ns.CharacterView.Key())
+      assert.are.equal("Brakka-Nightfall", ns.MainWindow.AltKeys()[1])
+      local brakka, quill = row("Brakka-Nightfall"), row("Quill-Nightfall")
+      assert.are.equal("Playing now", brakka.tag._text)
+      assert.truthy(tostring(brakka.sub._text):match("^%d+ "), "level, race and class under the name")
+      assert.are.equal("", quill.tag._text, "the others are plain rows")
+      assert.are.equal("18", quill.note._text)
+      assert.is_true(drawn("Levelling"))
+    end)
+
     it("links an item on shift-click, and does nothing on a plain click", function()
       click("Brakka-Nightfall")
       for _, f in ipairs(wow.frames) do
