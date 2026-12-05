@@ -1157,7 +1157,9 @@ describe("the addon in a stand-in client", function()
 
         ns.CharacterView.Step(1) -- Quill, never seen since race and sex were saved
         assert.is_true(crest()._shown)
-        assert.is_true(drawn("to show their model"))
+        assert.is_true(drawn("Log in on Quill once"), "what one login adds")
+        assert.is_true(drawn("their face and zone map, gear, bags and professions"))
+        assert.is_true(drawn("Gold"), "what is known instead")
 
         local quill = EmberkeepDB.characters["Quill-Nightfall"]
         quill.raceId, quill.sex = 4, 3

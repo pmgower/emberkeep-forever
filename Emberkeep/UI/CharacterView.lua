@@ -13,7 +13,6 @@ local COLUMN_H = 7 * SLOT + 6 * SLOT_GAP
 local CELL, CELL_GAP = 34, 2
 local ROW_H, ICON, SEG_H = 34, 28, 22
 local DIM, WARN, GOLD = "|cff8f98a5", "|cffe0a040", "|cffffd100"
-local MEDIA = "Interface\\AddOns\\Emberkeep\\Media\\"
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 local COIN = "Interface\\Icons\\INV_Misc_Coin_01"
 local SUBS = {
@@ -281,6 +280,11 @@ local function buildCard(stageW)
   card.dim = card:CreateTexture(nil, "BORDER")
   card.dim:SetAllPoints()
   card.dim:SetColorTexture(0.035, 0.055, 0.08, 0.62)
+  -- With no map: their class's emblem, large and faint, over its color.
+  card.emblem = card:CreateTexture(nil, "ARTWORK", nil, -8)
+  card.emblem:SetSize(170, 170)
+  card.emblem:SetPoint("CENTER", 0, -10)
+  masked(card.emblem)
 
   -- The zone they're in, small and white in the top right.
   card.zone = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -321,6 +325,24 @@ local function buildCard(stageW)
     r:SetWidth(innerW - 60)
     card.facts[i] = { l, r }
   end
+
+  -- For an alt not read since this version: what one login adds.
+  card.cta = CreateFrame("Frame", nil, card, "BackdropTemplate")
+  card.cta:SetWidth(innerW + 8)
+  if card.cta.SetBackdrop then
+    card.cta:SetBackdrop({
+      bgFile = "Interface\\Buttons\\WHITE8x8",
+      edgeFile = "Interface\\Buttons\\WHITE8x8",
+      edgeSize = 1,
+    })
+    card.cta:SetBackdropColor(0.04, 0.06, 0.09, 0.9)
+    card.cta:SetBackdropBorderColor(1, 0.82, 0, 0.8)
+  end
+  card.cta.text = card.cta:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  card.cta.text:SetPoint("TOPLEFT", 6, -5)
+  card.cta.text:SetWidth(innerW - 4)
+  card.cta.text:SetJustifyH("LEFT")
+  card.cta.text:SetSpacing(2)
 
   -- Why there's no model, just above the strip.
   card.race = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -810,8 +832,8 @@ local function paintCrest(c, modelShown)
     return doll.crest:Hide()
   end
   local hint = ""
-  if settings().characterModels and not (c.raceId and c.sex) then
-    hint = DIM .. "Log in on them once to show their model|r"
+  if not (c.raceId and c.sex) then
+    hint = "" -- the card's own line says what logging in adds
   elseif settings().characterModels and modelOnlyLive then
     hint = DIM .. "Log in on them to see their model|r"
   elseif settings().characterModels and modelError then
@@ -905,11 +927,42 @@ local function paintFacts(card, facts)
   card.factsBack:Show()
 end
 
--- Instead of a model: their card.
+-- An alt not read since race, gender and zone map were saved: what one
+-- login on them adds, naming them.
+local function ctaText(c)
+  local adds = { c.mapId and "their face" or "their face and zone map" }
+  if not c.gear then
+    adds[#adds + 1] = "gear"
+  end
+  if not c.bags then
+    adds[#adds + 1] = "bags"
+  end
+  if not (c.professions and next(c.professions.skills or {})) then
+    adds[#adds + 1] = "professions"
+  end
+  local words = adds[1]
+  if #adds > 1 then
+    words = table.concat(adds, ", ", 1, #adds - 1) .. " and " .. adds[#adds]
+  end
+  return GOLD .. "Log in on " .. (c.name or "them") .. " once|r\n" .. DIM .. "to add " .. words .. ".|r"
+end
+
+-- Instead of a model: their card. An alt read before race and gender were
+-- saved gets their class crest on a class-colored field, what is known about
+-- them, and what one login adds.
 local function paintCard(c, r, g, b)
   local card = doll.crest
+  local unread = not (c.raceId and c.sex)
   local hasArt = paintArt(card, c.mapId)
-  card.wash:SetColorTexture(r, g, b, hasArt and 0 or 0.12)
+  card.wash:SetColorTexture(r, g, b, hasArt and 0 or 0.4)
+  local classIcon = c.classFile and ("Interface\\Icons\\ClassIcon_" .. c.classFile)
+  card.emblem:SetTexture(classIcon or QUESTION)
+  card.emblem:SetAlpha(0.12)
+  if hasArt then
+    card.emblem:Hide()
+  else
+    card.emblem:Show()
+  end
   card.ring:SetColorTexture(r, g, b, 1)
   local race = RACE_ICONS[c.raceId]
   local sexWord = c.sex == 3 and "female" or (c.sex == 2 and "male" or nil)
@@ -917,16 +970,18 @@ local function paintCard(c, r, g, b)
     local sex = c.sex == 3 and "Female" or "Male"
     card.icon:SetTexture("Interface\\Icons\\Achievement_Character_" .. race .. "_" .. sex)
   else
-    card.icon:SetTexture(MEDIA .. "emberkeep")
+    card.icon:SetTexture(classIcon or QUESTION)
   end
-  local classIcon = c.classFile and ("|TInterface\\Icons\\ClassIcon_" .. c.classFile .. ":14:14|t ") or ""
+  -- The class icon beside the level, unless the ring already holds it.
+  local inline = (classIcon and not unread) and ("|T" .. classIcon .. ":14:14|t ") or ""
   card.level:SetText(
-    classIcon .. classColored("Level " .. tostring(c.level or "?") .. " " .. (c.class or ""), c.classFile)
+    inline .. classColored("Level " .. tostring(c.level or "?") .. " " .. (c.class or ""), c.classFile)
   )
   card.who:SetText(table.concat({ c.race or "", sexWord or "" }, " "))
   card.zone:SetText(c.zone or "")
 
-  local info = ns.AltCard.Build(c, ns.Game.Now(), {
+  local now = ns.Game.Now()
+  local info = ns.AltCard.Build(c, now, {
     Rest = ns.Rest,
     Format = ns.Format,
     Professions = ns.Professions,
@@ -936,7 +991,21 @@ local function paintCard(c, r, g, b)
   if info.where and info.where ~= c.zone then
     facts[#facts + 1] = { "Where", info.where }
   end
+  if unread then
+    facts[#facts + 1] = { "Gold", moneyText(c.money) }
+    local played = ns.Played.Total(c, now, false)
+    if played and #facts < FACTS then
+      facts[#facts + 1] = { "Played", ns.Format.Duration(played) }
+    end
+  end
   paintFacts(card, facts)
+  if unread then
+    card.cta.text:SetText(ctaText(c))
+    card.cta:SetHeight(math.max(30, ns.Window.Num(card.cta.text:GetStringHeight(), 24) + 10))
+    card.cta:Show()
+  else
+    card.cta:Hide()
+  end
   return info
 end
 
@@ -1006,6 +1075,8 @@ local function paintDoll(c)
   local stripH = paintStrip(info)
   doll.crest.race:ClearAllPoints()
   doll.crest.race:SetPoint("BOTTOM", doll.crest, "BOTTOM", 0, stripH + 4)
+  doll.crest.cta:ClearAllPoints()
+  doll.crest.cta:SetPoint("BOTTOM", doll.crest, "BOTTOM", 0, stripH + 6)
   if gearView then
     doll.summary:SetText(ns.Gear.Summary(gearView))
   else
