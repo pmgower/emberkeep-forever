@@ -282,26 +282,67 @@ local wellFed = {}
 local CONSUMABLE = 0
 local scanner
 
-local function tooltipLines(id)
+-- Lines from the game's tooltip data. Some builds hand the text over only
+-- after TooltipUtil.SurfaceArgs, and some leave the "Use:" line empty here.
+local function dataLines(id)
   local lines = {}
-  if C_TooltipInfo and C_TooltipInfo.GetItemByID then
-    local ok, data = pcall(C_TooltipInfo.GetItemByID, id)
-    for _, line in ipairs(ok and type(data) == "table" and data.lines or {}) do
-      lines[#lines + 1] = plain(line.leftText)
-    end
+  if not (C_TooltipInfo and C_TooltipInfo.GetItemByID) then
     return lines
   end
-  -- Older clients: a hidden tooltip of our own, read line by line.
+  local ok, data = pcall(C_TooltipInfo.GetItemByID, id)
+  if not (ok and type(data) == "table") then
+    return lines
+  end
+  if TooltipUtil and TooltipUtil.SurfaceArgs then
+    pcall(TooltipUtil.SurfaceArgs, data)
+  end
+  for _, line in ipairs(data.lines or {}) do
+    if TooltipUtil and TooltipUtil.SurfaceArgs then
+      pcall(TooltipUtil.SurfaceArgs, line)
+    end
+    local text = plain(line.leftText)
+    if text and text ~= "" then
+      lines[#lines + 1] = text
+    end
+  end
+  return lines
+end
+
+-- Lines from a hidden tooltip of our own, read as the game draws it: the
+-- same text you see on hover, green "Use:" line included.
+local function drawnLines(id)
+  local lines = {}
+  if not (CreateFrame and UIParent) then
+    return lines
+  end
   if not scanner then
     scanner = CreateFrame("GameTooltip", "EmberkeepScanTooltip", UIParent, "GameTooltipTemplate")
   end
   scanner:SetOwner(UIParent, "ANCHOR_NONE")
-  scanner:SetItemByID(id)
-  for i = 1, scanner:NumLines() or 0 do
+  pcall(scanner.SetItemByID, scanner, id)
+  for i = 1, plain(scanner:NumLines()) or 0 do
     local left = _G["EmberkeepScanTooltipTextLeft" .. i]
-    lines[#lines + 1] = left and plain(left:GetText())
+    local text = left and plain(left:GetText())
+    if text and text ~= "" then
+      lines[#lines + 1] = text
+    end
   end
   scanner:Hide()
+  return lines
+end
+
+-- Forever's tooltip data came back without the "Use:" text for every food
+-- (/emberkeep debug, 2026-12-05), so XP food and the macros never saw it.
+-- The data is tried first; when it has no "Use:" text, the drawn tooltip.
+local function tooltipLines(id)
+  local lines = dataLines(id)
+  if ns.XpBuffs.UseTextLoaded(lines) then
+    return lines
+  end
+  local drawn = drawnLines(id)
+  if ns.XpBuffs.UseTextLoaded(drawn) or #drawn > #lines then
+    return drawn
+  end
   return lines
 end
 
@@ -333,8 +374,18 @@ local function isWellFedFood(id)
   return mentions
 end
 
+-- The tooltip's "Use:" line, or how many lines it had without one.
+local function useLine(lines)
+  for _, line in ipairs(lines) do
+    if tostring(line):lower():sub(1, 4) == "use:" then
+      return line
+    end
+  end
+  return "no Use: line in " .. #lines .. " lines"
+end
+
 -- For /emberkeep debug: each carried consumable's ID, whether it counts as
--- well-fed food, and its tooltip's last line (where the "Use:" text is).
+-- well-fed food, and its tooltip's "Use:" line.
 function Items.FoodReport()
   local out, seen = {}, {}
   local reading = Items.Carried()
@@ -347,7 +398,7 @@ function Items.FoodReport()
         id = it.id,
         name = Items.Name(it.id),
         fed = isWellFedFood(it.id),
-        use = lines[#lines],
+        use = useLine(lines),
       }
     end
   end
