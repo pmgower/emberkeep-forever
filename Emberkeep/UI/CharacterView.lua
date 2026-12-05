@@ -16,9 +16,9 @@ local DIM, WARN, GOLD = "|cff8f98a5", "|cffe0a040", "|cffffd100"
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 local COIN = "Interface\\Icons\\INV_Misc_Coin_01"
 local SUBS = {
-  { key = "bags", title = "Bags" },
-  { key = "bank", title = "Bank" },
-  { key = "mail", title = "Mail" },
+  { key = "bags", title = "Bags", icon = "Interface\\Icons\\INV_Misc_Bag_08" },
+  { key = "bank", title = "Bank", icon = "Interface\\Icons\\INV_Box_02" },
+  { key = "mail", title = "Mail", icon = "Interface\\Icons\\INV_Letter_15" },
 }
 -- The game's own names for the slots, for their empty-slot pictures.
 local SLOT_NAMES = {
@@ -119,13 +119,19 @@ local function linkOnClick(self)
   end
 end
 
--- A themed button with a centred label, for the Bags / Bank / Mail switch.
-local function segButton(parent, title, onClick)
+-- A themed button with a centred icon and label, like the window's tabs,
+-- for the Bags / Bank / Mail switch.
+local function segButton(parent, title, icon, onClick)
   local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
   b:SetHeight(SEG_H)
   b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  b.label:SetPoint("CENTER")
+  b.label:SetPoint("CENTER", 9, 0)
   b.label:SetText(title)
+  b.icon = b:CreateTexture(nil, "ARTWORK")
+  b.icon:SetSize(14, 14)
+  b.icon:SetPoint("RIGHT", b.label, "LEFT", -5, 0)
+  b.icon:SetTexture(icon)
+  b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   if b.SetBackdrop then
     b:SetBackdrop({
       edgeFile = "Interface\\Buttons\\WHITE8x8",
@@ -450,7 +456,7 @@ local function build(window)
   list:SetPoint("BOTTOMRIGHT")
   win:ForwardDrag(list)
   for i, s in ipairs(SUBS) do
-    segs[i] = segButton(list, s.title, function()
+    segs[i] = segButton(list, s.title, s.icon, function()
       settings().panelTab = s.key
       CharacterView.Refresh()
     end)
@@ -499,6 +505,8 @@ local function paintSegs()
     else
       b.label:SetTextColor(0.56, 0.6, 0.65)
     end
+    b.icon:SetDesaturated(not on)
+    b.icon:SetAlpha(on and 1 or 0.7)
   end
 end
 
