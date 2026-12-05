@@ -9,6 +9,8 @@
 --   })
 --   m:Handle(region) -- drag and right-click on region (default: the frame)
 --   m:Toggle(), m:SetUnlocked(on), m:Unlocked(), m:Hint() -> text, r, g, b
+--   m:Wheel(delta) -- from the frame's OnMouseWheel: Ctrl + wheel resizes
+--                  -- while unlocked, through opts.resize(step)
 --
 -- A secure button that already takes right clicks calls m:Toggle() from its
 -- own PostClick instead, and passes { rightClick = false } to Handle.
@@ -19,12 +21,63 @@ ns.Mover = Mover
 local all = {}
 local UNLOCKED_COLOR = { 0.3, 0.9, 0.3 }
 
+local function ctrlDown()
+  return IsControlKeyDown and IsControlKeyDown() and true or false
+end
+
 local function inCombat()
   return InCombatLockdown and InCombatLockdown() or false
 end
 
 local Instance = {}
 Instance.__index = Instance
+
+-- While Ctrl is held after a resize starts, a screen-wide catcher takes the
+-- wheel, so a frame that shrinks out from under the cursor (or a gap between
+-- buttons) keeps resizing instead of zooming the camera. It takes the wheel
+-- only, never clicks, and goes away when Ctrl is let go or the frame locks.
+local catcher, resizing -- resizing: the Mover the catcher feeds
+
+local function endResize()
+  resizing = nil
+  if catcher then
+    catcher:Hide()
+  end
+end
+
+local function catcherFrame()
+  if not catcher then
+    catcher = CreateFrame("Frame", nil, UIParent)
+    catcher:SetAllPoints(UIParent)
+    catcher:SetFrameStrata("FULLSCREEN_DIALOG")
+    catcher:EnableMouse(false)
+    if catcher.EnableMouseWheel then
+      catcher:EnableMouseWheel(true)
+    end
+    catcher:SetScript("OnMouseWheel", function(_, delta)
+      if resizing then
+        resizing:Wheel(delta)
+      end
+    end)
+    catcher:Hide()
+  end
+  return catcher
+end
+
+-- The catcher while a resize is under way, else nil (for tests).
+function Mover.Resizing()
+  return resizing and catcher or nil
+end
+
+function Instance:Wheel(delta)
+  if not (self.unlocked and ctrlDown() and self.opts.resize) then
+    endResize()
+    return
+  end
+  self.opts.resize(delta > 0 and 1 or -1)
+  resizing = self
+  catcherFrame():Show()
+end
 
 function Mover.New(frame, opts)
   frame:SetMovable(true)
@@ -44,6 +97,9 @@ function Instance:SetUnlocked(on)
     return
   end
   self.unlocked = on
+  if not on and resizing == self then
+    endResize()
+  end
   if self.opts.changed then
     self.opts.changed(on)
   end
@@ -101,7 +157,15 @@ end
 
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_REGEN_DISABLED")
-events:SetScript("OnEvent", function()
+events:RegisterEvent("MODIFIER_STATE_CHANGED")
+events:SetScript("OnEvent", function(_, event)
+  if event == "MODIFIER_STATE_CHANGED" then
+    if not ctrlDown() then
+      endResize()
+    end
+    return
+  end
+  endResize()
   for _, m in ipairs(all) do
     if m.moving then
       m.moving = false
