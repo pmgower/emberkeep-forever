@@ -202,11 +202,12 @@ local function modelFrame(kind)
 end
 
 -- The card that stands in for a model: a dimmed picture of the zone they
--- logged out in behind their round face, level, when and where they were
--- last seen, their professions, and their level and rested bars while they
--- are still levelling.
-local CARD_PAD, ROW_H_SMALL, BAR_H = 10, 20, 4
+-- logged out in behind their round face, their level, the zone's name top
+-- right, and when they were last seen. The strip along the bottom, shared
+-- with the model, holds their professions and level and rested bars.
+local CARD_PAD, BAR_H = 10, 4
 local STRIP_ROW, STRIP_BARS = 20, 28
+local FACT_Y, FACT_ROW, FACTS = -110, 13, 3
 local MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 
 local function masked(t)
@@ -239,6 +240,33 @@ local function pair(parent, font)
   return left, right
 end
 
+-- A profession's hover: its name, rank and skill, and at the cap which rank
+-- to train next.
+local function professionTooltip(self)
+  local p = self.prof
+  if not p then
+    return
+  end
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:AddLine(p.name)
+  local rank = ns.Professions.Rank(p)
+  if rank then
+    GameTooltip:AddLine(rank.name, 0.79, 0.81, 0.84)
+  end
+  GameTooltip:AddLine(p.max and ("Skill " .. p.skill .. " of " .. p.max) or ("Skill " .. p.skill), 1, 1, 1)
+  if rank and rank.capped and rank.next then
+    GameTooltip:AddLine(
+      "At the cap: train " .. rank.next.name .. " to go up to " .. rank.next.max,
+      0.88,
+      0.63,
+      0.25
+    )
+  elseif rank and rank.capped then
+    GameTooltip:AddLine("Highest rank, fully trained", 0.56, 0.6, 0.65)
+  end
+  GameTooltip:Show()
+end
+
 local function buildCard(stageW)
   local card = CreateFrame("Frame", nil, doll.stage)
   card:SetAllPoints(doll.stage)
@@ -254,9 +282,18 @@ local function buildCard(stageW)
   card.dim:SetAllPoints()
   card.dim:SetColorTexture(0.035, 0.055, 0.08, 0.62)
 
+  -- The zone they're in, small and white in the top right.
+  card.zone = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  card.zone:SetPoint("TOPRIGHT", -6, -5)
+  card.zone:SetWidth(innerW)
+  card.zone:SetJustifyH("RIGHT")
+  card.zone:SetWordWrap(false)
+  card.zone:SetTextColor(1, 1, 1)
+  pcall(card.zone.SetShadowOffset, card.zone, 1, -1)
+
   card.ring = card:CreateTexture(nil, "ARTWORK")
   card.ring:SetSize(52, 52)
-  card.ring:SetPoint("TOP", 0, -6)
+  card.ring:SetPoint("TOP", 0, -20)
   masked(card.ring)
   card.icon = card:CreateTexture(nil, "OVERLAY")
   card.icon:SetSize(46, 46)
@@ -270,55 +307,29 @@ local function buildCard(stageW)
   card.who = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   card.who:SetPoint("TOP", card.level, "BOTTOM", 0, -2)
 
-  local y = -98
-  card.seenL, card.seenR = pair(card)
-  card.whereL, card.whereR = pair(card)
-  for _, row in ipairs({ { card.seenL, card.seenR }, { card.whereL, card.whereR } }) do
-    row[1]:SetPoint("TOPLEFT", CARD_PAD, y)
-    row[2]:SetPoint("TOPRIGHT", -CARD_PAD, y)
-    row[2]:SetWidth(innerW - 60)
-    y = y - 14
-  end
-  card.seenL:SetText(DIM .. "Last seen|r")
-  card.whereL:SetText(DIM .. "Where|r")
-
-  card.profs = {}
-  y = y - 6
-  for i = 1, ns.AltCard.MAX_PROFESSIONS do
-    local r = {}
-    r.icon = card:CreateTexture(nil, "OVERLAY")
-    r.icon:SetSize(16, 16)
-    r.icon:SetPoint("TOPLEFT", CARD_PAD, y - (i - 1) * ROW_H_SMALL)
-    r.name, r.value = pair(card)
-    r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 5, 1)
-    r.value:SetPoint("TOPRIGHT", card, "TOPLEFT", stageW - CARD_PAD, y - (i - 1) * ROW_H_SMALL + 1)
-    r.bar = bar(card, { 0.79, 0.65, 0.29 })
-    r.bar:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 5, -12)
-    r.bar:SetWidth(innerW - 21)
-    card.profs[i] = r
+  -- What's known about them, in rows on a darker panel.
+  card.factsBack = card:CreateTexture(nil, "BORDER", nil, 1)
+  card.factsBack:SetPoint("TOPLEFT", CARD_PAD - 4, FACT_Y + 4)
+  card.factsBack:SetWidth(innerW + 8)
+  card.factsBack:SetColorTexture(0.03, 0.05, 0.07, 0.6)
+  card.facts = {}
+  for i = 1, FACTS do
+    local l, r = pair(card)
+    local y = FACT_Y - (i - 1) * FACT_ROW
+    l:SetPoint("TOPLEFT", CARD_PAD, y)
+    r:SetPoint("TOPRIGHT", -CARD_PAD, y)
+    r:SetWidth(innerW - 60)
+    card.facts[i] = { l, r }
   end
 
-  -- From the bottom up: the hint, the rested bar, the level bar.
+  -- Why there's no model, just above the strip.
   card.race = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   card.race:SetPoint("BOTTOM", 0, 4)
   card.race:SetWidth(innerW)
   card.race:SetSpacing(2)
-  card.restBar = bar(card, { 0.31, 0.56, 0.84 })
-  card.restBar:SetPoint("BOTTOMLEFT", CARD_PAD, 20)
-  card.restBar:SetWidth(innerW)
-  card.restL, card.restR = pair(card)
-  card.restL:SetPoint("BOTTOMLEFT", card.restBar, "TOPLEFT", 0, 3)
-  card.restR:SetPoint("BOTTOMRIGHT", card.restBar, "TOPRIGHT", 0, 3)
-  card.levelBar = bar(card, { 0.54, 0.36, 0.84 })
-  card.levelBar:SetPoint("BOTTOMLEFT", card.restL, "TOPLEFT", 0, 5)
-  card.levelBar:SetWidth(innerW)
-  card.levelL, card.levelR = pair(card)
-  card.levelL:SetPoint("BOTTOMLEFT", card.levelBar, "TOPLEFT", 0, 3)
-  card.levelR:SetPoint("BOTTOMRIGHT", card.levelBar, "TOPRIGHT", 0, 3)
-  card.restL:SetText(DIM .. "Rested|r")
 
-  -- Under a model: a slim strip with their professions, and while levelling
-  -- how far into the level and how rested they are.
+  -- Along the bottom of the model or the card: their professions, and while
+  -- levelling how far into the level and how rested they are.
   local strip = CreateFrame("Frame", nil, doll.stage)
   strip:SetPoint("BOTTOMLEFT")
   strip:SetPoint("BOTTOMRIGHT")
@@ -336,6 +347,12 @@ local function buildCard(stageW)
     r.value = strip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     r.value:SetJustifyH("LEFT")
     r.value:SetPoint("LEFT", r.icon, "RIGHT", 3, 0)
+    -- Hovering the icon or its number names the profession.
+    r.hit = CreateFrame("Button", nil, strip)
+    r.hit:SetPoint("TOPLEFT", r.icon, "TOPLEFT", -2, 2)
+    r.hit:SetSize(slotW - 24, 20)
+    r.hit:SetScript("OnEnter", professionTooltip)
+    r.hit:SetScript("OnLeave", hideTooltip)
     r.slotW = slotW
     strip.profs[i] = r
   end
@@ -873,6 +890,21 @@ local function paintArt(card, mapId)
   return true
 end
 
+-- Fills the fact rows from { { label, value } }, hiding the rest, and sizes
+-- the panel behind them.
+local function paintFacts(card, facts)
+  for i, row in ipairs(card.facts) do
+    local f = facts[i]
+    row[1]:SetText(f and (DIM .. f[1] .. "|r") or "")
+    row[2]:SetText(f and f[2] or "")
+  end
+  if #facts == 0 then
+    return card.factsBack:Hide()
+  end
+  card.factsBack:SetHeight(#facts * FACT_ROW + 6)
+  card.factsBack:Show()
+end
+
 -- Instead of a model: their card.
 local function paintCard(c, r, g, b)
   local card = doll.crest
@@ -892,6 +924,7 @@ local function paintCard(c, r, g, b)
     classIcon .. classColored("Level " .. tostring(c.level or "?") .. " " .. (c.class or ""), c.classFile)
   )
   card.who:SetText(table.concat({ c.race or "", sexWord or "" }, " "))
+  card.zone:SetText(c.zone or "")
 
   local info = ns.AltCard.Build(c, ns.Game.Now(), {
     Rest = ns.Rest,
@@ -899,51 +932,11 @@ local function paintCard(c, r, g, b)
     Professions = ns.Professions,
     maxLevel = ns.Game.MaxLevel(),
   })
-  card.seenR:SetText(info.seen)
-  card.whereR:SetText(info.where or (DIM .. "unknown|r"))
-  for i, row in ipairs(card.profs) do
-    local p = info.professions[i]
-    local parts = { row.icon, row.name, row.value, row.bar, row.bar.fill }
-    for _, part in ipairs(parts) do
-      if p then
-        part:Show()
-      else
-        part:Hide()
-      end
-    end
-    if p then
-      row.icon:SetTexture("Interface\\Icons\\" .. (PROFESSION_ICONS[p.title] or "INV_Misc_QuestionMark"))
-      row.name:SetText(p.name)
-      row.value:SetText(p.max and (p.skill .. " of " .. p.max) or tostring(p.skill))
-      setBar(row.bar, p.fraction or 0, card.innerW - 21)
-    end
+  local facts = { { "Last seen", info.seen } }
+  if info.where and info.where ~= c.zone then
+    facts[#facts + 1] = { "Where", info.where }
   end
-
-  local levelling = { card.levelBar, card.levelBar.fill, card.levelL, card.levelR }
-  for _, part in ipairs(levelling) do
-    if info.levelFraction then
-      part:Show()
-    else
-      part:Hide()
-    end
-  end
-  if info.levelFraction then
-    card.levelL:SetText(DIM .. "Level " .. tostring(info.level) .. "|r")
-    card.levelR:SetText(math.floor(info.levelFraction * 100) .. "% to " .. tostring(info.nextLevel))
-    setBar(card.levelBar, info.levelFraction, card.innerW)
-  end
-  local rested = { card.restBar, card.restBar.fill, card.restL, card.restR }
-  for _, part in ipairs(rested) do
-    if info.restedText then
-      part:Show()
-    else
-      part:Hide()
-    end
-  end
-  if info.restedText then
-    card.restR:SetText(info.restedText)
-    setBar(card.restBar, info.restedFraction, card.innerW)
-  end
+  paintFacts(card, facts)
   return info
 end
 
@@ -957,24 +950,27 @@ local function showAll(parts, on)
   end
 end
 
--- The strip under a model: professions in a row, centred, then the level
--- and rested bars side by side. Hidden when there's nothing to show, or no
--- model.
-local function paintStrip(info, modelShown)
+-- The strip along the bottom of the model or card: professions two to a
+-- row, centred, then the level and rested bars side by side. Hidden when
+-- there's nothing to show. Returns its height.
+local function paintStrip(info)
   local strip = doll.strip
   local profs = info.professions
   local bars = info.levelFraction ~= nil or info.restedText ~= nil
-  if not modelShown or (#profs == 0 and not bars) then
-    return strip:Hide()
+  if #profs == 0 and not bars then
+    strip:Hide()
+    return 0
   end
   -- Two professions to a row, so "142/150" fits beside each icon.
   local n = #profs
   local rows = math.ceil(n / 2)
-  strip:SetHeight(rows * STRIP_ROW + (bars and STRIP_BARS or 6))
+  local height = rows * STRIP_ROW + (bars and STRIP_BARS or 6)
+  strip:SetHeight(height)
   local first = (doll.stage:GetWidth() - math.min(n, 2) * strip.profs[1].slotW) / 2
   for i, r in ipairs(strip.profs) do
     local p = profs[i]
-    showAll({ r.icon, r.value }, p ~= nil)
+    showAll({ r.icon, r.value, r.hit }, p ~= nil)
+    r.hit.prof = p
     if p then
       r.icon:ClearAllPoints()
       local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
@@ -994,6 +990,7 @@ local function paintStrip(info, modelShown)
     setBar(strip.restBar, info.restedFraction, strip.half)
   end
   strip:Show()
+  return height
 end
 
 local function paintDoll(c)
@@ -1006,7 +1003,9 @@ local function paintDoll(c)
   local gearView = ns.Gear.View(c, ns.Items.Info)
   local modelShown = paintModel(c, shownKey, gearView)
   paintCrest(c, modelShown)
-  paintStrip(info, modelShown)
+  local stripH = paintStrip(info)
+  doll.crest.race:ClearAllPoints()
+  doll.crest.race:SetPoint("BOTTOM", doll.crest, "BOTTOM", 0, stripH + 4)
   if gearView then
     doll.summary:SetText(ns.Gear.Summary(gearView))
   else
