@@ -296,7 +296,8 @@ local EVENTS = {
 }
 
 -- Party members walk in and out of range without an event, so in a group
--- the row is redrawn every few seconds as well.
+-- the row is redrawn every few seconds as well. So is it while a source sets
+-- BuffBar.wantsTick (XP food missing: its tooltip may still be loading).
 local GROUP_TICK = 5
 
 local function handle(event, unit)
@@ -334,7 +335,7 @@ function BuffBar.Init()
   end)
   if C_Timer and C_Timer.NewTicker then
     C_Timer.NewTicker(GROUP_TICK, function()
-      if IsInGroup and IsInGroup() then
+      if (IsInGroup and IsInGroup()) or BuffBar.wantsTick then
         BuffBar.Queue()
       end
     end)

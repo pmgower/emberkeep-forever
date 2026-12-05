@@ -521,6 +521,26 @@ describe("the addon in a stand-in client", function()
       assert.are.equal("#showtooltip\n/use [nocombat] item:13", macros[2].body)
     end)
 
+    it("reads food again until its well fed sentence loads, so XP food is saved for XP", function()
+      macroClient()
+      local wolf = {
+        id = 2680,
+        name = "Spiced Wolf Meat",
+        count = 3,
+        tip = { "Use: Restores 72 health over 18 sec.  Must remain seated while eating." },
+      }
+      state.bag = { size = 4, [1] = wolf }
+      local first = ns.Items.Consumables()
+      assert.is_falsy(first[1] and first[1].wellFed, "half loaded: not well fed yet")
+      wolf.tip = {
+        "Use: Restores 72 health over 18 sec.  Must remain seated while eating. If you spend"
+          .. " at least 10 sec eating, you will become well fed and gain 1 Agility for 15 min."
+          .. " Additionally, experience gained from kills is increased by 5%. (1 |4Sec:Sec; Cooldown)",
+      }
+      local later = ns.Items.Consumables()
+      assert.is_true(later[1] and later[1].wellFed, "found once the sentence loads, not kept as plain food")
+    end)
+
     it("reads the drawn tooltip when the tooltip data has no Use text, as on Forever", function()
       local macros = macroClient()
       state.bag = {
@@ -751,6 +771,37 @@ describe("the addon in a stand-in client", function()
       assert.are.same({ type = "item", item = "item:211527" }, bag.action)
       assert.are.equal("0/3", bag.badge)
       assert.is_true(ns.BuffBar.Shown()[1].empty, "no well-fed food in the bags")
+    end)
+
+    it("offers XP food once its tooltip's XP line loads, even after an early read without it", function()
+      local wolf = 2680
+      local use = "Use: Restores 72 health over 18 sec.  Must remain seated while eating."
+      state.bag = { size = 16, [1] = { id = wolf, name = "Spiced Wolf Meat", count = 4 } }
+      local real = { info = _G.C_Item.GetItemInfoInstant, get = _G.C_Item.GetItemInfo }
+      _G.C_Item.GetItemInfoInstant = function(id)
+        return id, nil, nil, "", 133974, 0 -- a consumable
+      end
+      _G.C_Item.GetItemInfo = function(id)
+        return "Spiced Wolf Meat", nil, 1, 15, 5 -- required level 5
+      end
+      _G.C_TooltipInfo = {
+        GetItemByID = function()
+          return { lines = { { leftText = "Spiced Wolf Meat" }, { leftText = use } } }
+        end,
+      }
+      state.buffs = {}
+      ns.BuffBar.Refresh()
+      assert.is_true(ns.BuffBar.Shown()[1].empty, "the XP line hasn't loaded yet")
+      use = use
+        .. " If you spend at least 10 sec eating, you will become well fed and gain 1 Agility"
+        .. " for 15 min. Additionally, experience gained from kills is increased by 5%."
+      ns.BuffBar.Refresh()
+      local food = ns.BuffBar.Shown()[1]
+      assert.is_nil(food.empty, "found on the next look, not kept as a no")
+      assert.are.same({ type = "item", item = "item:2680" }, food.action)
+      assert.is_true(ns.BuffBar.wantsTick, "keeps looking while food is missing")
+      _G.C_TooltipInfo, state.bag = nil, nil
+      _G.C_Item.GetItemInfoInstant, _G.C_Item.GetItemInfo = real.info, real.get
     end)
 
     it("drops a button once its buff is on, and has none at max level", function()

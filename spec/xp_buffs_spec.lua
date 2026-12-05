@@ -128,20 +128,55 @@ end)
 
 describe("XpBuffs.UseTextLoaded", function()
   it("knows a tooltip whose Use: text has loaded", function()
-    local wolf = {
-      "Spiced Wolf Meat",
-      "Use: Restores 72 health over 18 sec. Must remain seated while eating. If you spend at least 10 sec"
-        .. " eating, you will become well fed and gain 1 Agility for 15 min. Additionally, experience gained"
-        .. " from kills is increased by 5%. (1 Sec Cooldown)",
-    }
-    assert.is_true(XpBuffs.UseTextLoaded(wolf))
-    assert.is_true(XpBuffs.MentionsWellFed(wolf))
+    assert.is_true(XpBuffs.UseTextLoaded({ "Spiced Wolf Meat", "Use: Restores 72 health over 18 sec." }))
   end)
 
   it("says not yet while only the name and item lines are there", function()
     assert.is_false(XpBuffs.UseTextLoaded({ "Spiced Wolf Meat", "Requires Level 10", "Sell Price:" }))
     assert.is_false(XpBuffs.UseTextLoaded({ "Spiced Wolf Meat", "Use: " }))
     assert.is_false(XpBuffs.UseTextLoaded(nil))
+  end)
+
+  -- Why a no for XP food is never kept: a food's Use: line arrives before its
+  -- XP sentence, so "loaded" can't tell a stat-only food from a half-read one.
+  it("calls a half-loaded food tooltip loaded, before its XP line is there", function()
+    local partial =
+      { "Spiced Wolf Meat", "Use: Restores 72 health over 18 sec.  Must remain seated while eating." }
+    assert.is_true(XpBuffs.UseTextLoaded(partial))
+    assert.is_false(XpBuffs.MentionsWellFed(partial))
+  end)
+end)
+
+describe("XpBuffs.MentionsWellFed with Paul's tooltips (/emberkeep debug, 2026-12-05)", function()
+  local function tip(name, use)
+    return { name, use }
+  end
+
+  -- Each food's Use: line, word for word.
+  local WOLF = "Use: Restores 72 health over 18 sec.  Must remain seated while eating."
+    .. " If you spend at least 10 sec eating, you will become well fed and gain 1 Agility"
+    .. " for 15 min. Additionally, experience gained from kills is increased by 5%."
+    .. " (1 |4Sec:Sec; Cooldown)"
+  local MACKEREL = "Use: Restores 294 health over 21 sec.  Must remain seated while eating."
+    .. " If you spend at least 10 sec eating, you will become well fed and gain 6 Attack Power"
+    .. " for 15 min. Additionally, experience gained from kills is increased by 5%."
+    .. " (1 |4Sec:Sec; Cooldown)"
+
+  it("finds the XP foods", function()
+    assert.is_true(XpBuffs.MentionsWellFed(tip("Spiced Wolf Meat", WOLF)))
+    assert.is_true(XpBuffs.MentionsWellFed(tip("Slitherskin Mackerel", MACKEREL)))
+  end)
+
+  it("skips food, elixirs and the rest that say nothing of experience", function()
+    for _, use in ipairs({
+      "Use: Restores 72 health over 18 sec.  Must remain seated while eating.",
+      "Use: Regenerate 2 health every 5 sec for 1 |4hour:hrs;.",
+      "Use: Increases Physical damage by 1 for 30 min.",
+      "Use: Increases the target's Armor by 60 for 30 min. (1 |4Sec:Sec; Cooldown)",
+      "Use: Heals 144 damage over 6 sec.",
+    }) do
+      assert.is_false(XpBuffs.MentionsWellFed(tip("Item", use)), use)
+    end
   end)
 end)
 
