@@ -1,3 +1,14 @@
+## 0.6.1
+
+- Fixed: Ctrl + mouse wheel on the buff row or XP bar zoomed the camera once the cursor slipped off the bar, and the bar jumped as it resized. It now grows and shrinks from its middle and keeps resizing until you let go of Ctrl
+- Fixed: XP food such as Spiced Wolf Meat and Slitherskin Mackerel wasn't offered when its tooltip loaded slowly. The EK food macros now save XP food for XP too
+- Paladin blessings: a paladin's buff row now blesses the whole party, with the blessing that fits each class. Asking a paladin names the blessing you need, one from each paladin in your party, skipping any you already have
+- Pick your XP food: choose which XP food each character eats, on the options page or by Shift-right-clicking the XP food button. When it runs out, the next XP food in your bags is used
+- Shift-right-click any buff button for a menu that opens Emberkeep's options
+- The color scheme and window scale options are now dropdowns
+- The buff bar's options have their own page: Options > AddOns > Emberkeep > Buff bar
+- Fixed: the Characters options page sometimes said "No characters saved yet"
+
 ## 0.6.0
 
 - New window layout: icon tabs along the top (Roster, Character, Professions, Search), the Roster's focuses down the left (Rested, Overview, Legacy) and a status line along the bottom
