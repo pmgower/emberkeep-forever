@@ -30,22 +30,6 @@ function XpBuffButtons.SetPreferred(id)
   end
 end
 
--- The next pick along, for the options page: Emberkeep's choice, then each
--- food in turn, wrapping round.
-function XpBuffButtons.StepPreferred(by)
-  local order = { false }
-  for _, c in ipairs(XpBuffButtons.Choices()) do
-    order[#order + 1] = c.id
-  end
-  local mine, at = XpBuffButtons.Preferred() or false, 1
-  for i, id in ipairs(order) do
-    if id == mine then
-      at = i
-    end
-  end
-  XpBuffButtons.SetPreferred(order[(at - 1 + by) % #order + 1] or nil)
-end
-
 -- The XP food a character can pick from: those in the bags, plus their
 -- pick when it has run out, as { id, name, count }.
 function XpBuffButtons.Choices()
