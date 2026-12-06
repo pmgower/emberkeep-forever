@@ -70,7 +70,7 @@ local function fakeObject(kind)
           self._scale = ...
         elseif k == "SetFrameLevel" then
           self._level = ...
-        elseif k == "GetScale" then
+        elseif k == "GetScale" or k == "GetEffectiveScale" then
           return self._scale or 1
         elseif k == "GetCenter" then
           return 600, 400

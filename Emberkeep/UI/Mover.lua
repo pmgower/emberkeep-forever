@@ -69,12 +69,35 @@ function Mover.Resizing()
   return resizing and catcher or nil
 end
 
+-- Keeps the frame's center where it was on screen before a resize. A frame
+-- grows and shrinks from its anchor, so one anchored by a corner slid away
+-- under the cursor with each step. It's anchored again by its bottom-left
+-- corner, so a row that gains buttons still grows to the right.
+local function keepCenter(m, cx, cy, before)
+  local frame = m.frame
+  local after = frame.GetEffectiveScale and frame:GetEffectiveScale()
+  if not (cx and cy and before and after and before > 0 and after > 0) then
+    return
+  end
+  local x = cx * before / after - (frame:GetWidth() or 0) / 2
+  local y = cy * before / after - (frame:GetHeight() or 0) / 2
+  frame:ClearAllPoints()
+  frame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y)
+  if m.opts.save then
+    m.opts.save("BOTTOMLEFT", "BOTTOMLEFT", x, y)
+  end
+end
+
 function Instance:Wheel(delta)
   if not (self.unlocked and ctrlDown() and self.opts.resize) then
     endResize()
     return
   end
+  local frame = self.frame
+  local cx, cy = frame:GetCenter()
+  local before = frame.GetEffectiveScale and frame:GetEffectiveScale()
   self.opts.resize(delta > 0 and 1 or -1)
+  keepCenter(self, cx, cy, before)
   resizing = self
   catcherFrame():Show()
 end
