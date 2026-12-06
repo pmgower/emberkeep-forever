@@ -75,14 +75,24 @@ function XpBuffs.UseTextLoaded(lines)
   return false
 end
 
--- The food to eat: the highest-level well-fed food the character can eat,
--- then the bigger stack, then the lower item ID so the pick doesn't flicker.
--- foods is a list of { id, count, minLevel }.
-function XpBuffs.PickFood(foods, level)
+local function edible(f, level)
+  return (tonumber(f.minLevel) or 0) <= (tonumber(level) or 0) and (tonumber(f.count) or 0) > 0
+end
+
+-- The food to eat: the one the player picked (preferred, an item ID) while
+-- they carry it, else the highest-level well-fed food the character can
+-- eat, then the bigger stack, then the lower item ID so the pick doesn't
+-- flicker. foods is a list of { id, count, minLevel }.
+function XpBuffs.PickFood(foods, level, preferred)
+  for _, f in ipairs(foods or {}) do
+    if preferred and f.id == preferred and edible(f, level) then
+      return f
+    end
+  end
   local best
   for _, f in ipairs(foods or {}) do
     local need = tonumber(f.minLevel) or 0
-    if need <= (tonumber(level) or 0) and (tonumber(f.count) or 0) > 0 then
+    if edible(f, level) then
       local bestNeed = best and (tonumber(best.minLevel) or 0)
       if
         not best
@@ -114,7 +124,9 @@ end
 --   { key = "food", item = id, count = n } eat this,
 --   { key = "food", empty = true } not Well Fed, and no well-fed food carried,
 --   { key = "bag", item = BAG_ITEM, stacks = s } lie down in the bag.
--- r: { level, maxLevel, dead, auras, foods, bagCount, inBag, show = { food, bag } }.
+-- A food button also says whether it's the player's pick (picked), or that
+-- their pick has run out (pickOut).
+-- r: { level, maxLevel, dead, auras, foods, preferred, bagCount, inBag, show = { food, bag } }.
 -- Nothing at max level or while dead. nil when the auras couldn't be read
 -- (the game hides them in combat), so the caller keeps what it shows.
 function XpBuffs.Reminders(r)
@@ -128,11 +140,15 @@ function XpBuffs.Reminders(r)
   local show = r.show or {}
   local found = XpBuffs.Find(r.auras)
   if show.food ~= false and not found.food then
-    local food = XpBuffs.PickFood(r.foods, r.level)
+    local food = XpBuffs.PickFood(r.foods, r.level, r.preferred)
+    -- nil rather than false, so a list without a pick reads as before.
+    local picked = (r.preferred ~= nil and food ~= nil and food.id == r.preferred) or nil
+    local pickOut = (r.preferred ~= nil and not picked) or nil
     if food then
-      list[#list + 1] = { key = "food", item = food.id, count = food.count }
+      list[#list + 1] =
+        { key = "food", item = food.id, count = food.count, picked = picked, pickOut = pickOut }
     else
-      list[#list + 1] = { key = "food", empty = true }
+      list[#list + 1] = { key = "food", empty = true, pickOut = pickOut }
     end
   end
   -- Only for a character carrying the bag, and not while lying in it: the

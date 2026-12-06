@@ -199,3 +199,42 @@ describe("XpBuffs.Action and Badge", function()
     assert.are.equal("1/3", XpBuffs.Badge({ key = "bag", stacks = 1 }))
   end)
 end)
+
+describe("XpBuffs picking your own XP food", function()
+  local foods = {
+    { id = 2680, count = 3, minLevel = 5 }, -- Spiced Wolf Meat
+    { id = 787, count = 9, minLevel = 15 }, -- Slitherskin Mackerel
+  }
+  local base = { level = 20, maxLevel = 60, auras = {}, foods = foods }
+  local function food(over)
+    local r = {}
+    for k, v in pairs(base) do
+      r[k] = v
+    end
+    for k, v in pairs(over or {}) do
+      r[k] = v
+    end
+    return XpBuffs.Reminders(r)[1]
+  end
+
+  it("eats your pick while you carry it, over the higher-level food", function()
+    assert.are.equal(787, food().item, "no pick: the highest level")
+    local r = food({ preferred = 2680 })
+    assert.are.equal(2680, r.item)
+    assert.is_true(r.picked)
+    assert.is_nil(r.pickOut)
+  end)
+
+  it("falls back to the next XP food when your pick runs out, and says so", function()
+    local r = food({ preferred = 4592, foods = { foods[2] } })
+    assert.are.equal(787, r.item)
+    assert.is_true(r.pickOut)
+    local none = food({ preferred = 4592, foods = {} })
+    assert.is_true(none.empty)
+    assert.is_true(none.pickOut)
+  end)
+
+  it("skips a pick the character is too low to eat", function()
+    assert.are.equal(2680, XpBuffs.PickFood(foods, 10, 787).id)
+  end)
+end)
