@@ -7,7 +7,9 @@
 -- hides when combat starts and comes back, updated, when it ends.
 --
 -- What goes on the row comes from sources (BuffBar.AddSource). Each returns a
--- list of buttons: { key, icon, badge, action, empty, onClick, tooltip = { title, lines } },
+-- list of buttons: { key, icon, badge, action, empty, onClick, menu, menuHint, tooltip = { title, lines } },
+-- where menu(root) adds a button's own entries to its Shift-right-click menu (every
+-- button's menu also opens Emberkeep's options) and menuHint says what they are.
 -- where action is what a click runs securely ({ type = "item", item } or
 -- { type = "spell", spell, unit }) and onClick a plain function
 -- run after it (for what needs no secure button, like a whisper).
@@ -69,6 +71,7 @@ local function showTooltip(button)
   for _, line in ipairs(b.tooltip and b.tooltip.lines or {}) do
     GameTooltip:AddLine(line, 1, 1, 1, true)
   end
+  GameTooltip:AddLine("Shift-right-click: " .. (b.menuHint or "Emberkeep options") .. ".", 0.6, 0.6, 0.6)
   if mover then
     GameTooltip:AddLine(mover:Hint())
     if mover:Unlocked() then
@@ -111,6 +114,10 @@ local function newButton(i)
     end
   end)
   b:SetScript("PostClick", function(self, mouse)
+    if mouse == "RightButton" and self.reminder and IsShiftKeyDown and IsShiftKeyDown() then
+      BuffBar.Menu(self, self.reminder)
+      return
+    end
     if mouse == "RightButton" then
       if mover then
         mover:Toggle()
@@ -184,6 +191,25 @@ local function paint(b, reminder)
   else
     b.cooldown:SetCooldown(0, 0)
   end
+end
+
+-- A button's Shift-right-click menu: its own entries, then Emberkeep's options.
+function BuffBar.Menu(owner, reminder)
+  if not (MenuUtil and MenuUtil.CreateContextMenu) then
+    if ns.OptionsPage then
+      ns.OptionsPage.Open()
+    end
+    return
+  end
+  GameTooltip:Hide()
+  MenuUtil.CreateContextMenu(owner, function(_, root)
+    if reminder.menu then
+      reminder.menu(root)
+    end
+    root:CreateButton("Emberkeep options", function()
+      ns.OptionsPage.Open()
+    end)
+  end)
 end
 
 -- Everything the sources want shown, in order.

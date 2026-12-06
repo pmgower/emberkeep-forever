@@ -72,6 +72,12 @@ local function fakeObject(kind)
           self._level = ...
         elseif k == "GetScale" or k == "GetEffectiveScale" then
           return self._scale or 1
+        elseif k == "SetAttribute" then
+          local name, value = ...
+          rawset(self, "_attrs", rawget(self, "_attrs") or {})
+          self._attrs[name] = value
+        elseif k == "GetAttribute" then
+          return (rawget(self, "_attrs") or {})[...]
         elseif k == "GetCenter" then
           return 600, 400
         elseif k:match("^Create") then

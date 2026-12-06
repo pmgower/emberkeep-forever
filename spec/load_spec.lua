@@ -808,6 +808,84 @@ describe("the addon in a stand-in client", function()
       _G.C_Item.GetItemInfoInstant, _G.C_Item.GetItemInfo = real.info, real.get
     end)
 
+    it(
+      "eats the XP food you pick from the Shift-right-click menu or the options, and opens them there",
+      function()
+        state.bag = {
+          size = 16,
+          [1] = { id = 2680, name = "Spiced Wolf Meat", count = 4 },
+          [2] = { id = 787, name = "Slitherskin Mackerel", count = 9 },
+        }
+        local names = { [2680] = { "Spiced Wolf Meat", 5 }, [787] = { "Slitherskin Mackerel", 15 } }
+        local real =
+          { info = _G.C_Item.GetItemInfoInstant, get = _G.C_Item.GetItemInfo, shift = _G.IsShiftKeyDown }
+        _G.C_Item.GetItemInfoInstant = function(id)
+          return id, nil, nil, "", 133974, 0
+        end
+        _G.C_Item.GetItemInfo = function(id)
+          local n = names[id]
+          return n and n[1], nil, 1, 15, n and n[2]
+        end
+        _G.C_TooltipInfo = {
+          GetItemByID = function(id)
+            return {
+              lines = {
+                { leftText = names[id][1] },
+                { leftText = "Use: ... Additionally, experience gained from kills is increased by 5%." },
+              },
+            }
+          end,
+        }
+        state.buffs = {}
+        ns.BuffBar.Refresh()
+        assert.are.same(
+          { type = "item", item = "item:787" },
+          ns.BuffBar.Shown()[1].action,
+          "Emberkeep's choice"
+        )
+        local b
+        for _, f in ipairs(wow.frames) do
+          local r = rawget(f, "reminder")
+          if type(r) == "table" and r.key == "food" then
+            b = f
+          end
+        end
+        _G.IsShiftKeyDown = function()
+          return true
+        end
+        b._scripts.PostClick(b, "RightButton", false)
+        _G.IsShiftKeyDown = real.shift
+        assert.is_false(ns.BuffBar.Unlocked(), "Shift-right-click opens the menu, it doesn't unlock")
+        assert.are.same({ "Your XP food" }, wow.menu.titles)
+        assert.truthy(wow.menu.buttons["Emberkeep options"], "the options are a click away")
+        wow.menu.buttons["Spiced Wolf Meat (4)"]()
+        ns.BuffBar.Refresh()
+        local food = ns.BuffBar.Shown()[1]
+        assert.are.same({ type = "item", item = "item:2680" }, food.action, "your pick")
+        assert.are.equal(2680, EmberkeepDB.characters[ns.Game.CurrentKey()].xpFood, "kept for this character")
+        state.bag[1] = nil
+        ns.BuffBar.Refresh()
+        food = ns.BuffBar.Shown()[1]
+        assert.are.same(
+          { type = "item", item = "item:787" },
+          food.action,
+          "the next one when your pick runs out"
+        )
+        assert.truthy(food.tooltip.lines[2]:find("has run out", 1, true))
+        local pick = ns.OptionsPage.controls.xpFood
+        ns.OptionsPage.Refresh()
+        assert.are.equal("Spiced Wolf Meat (none left)", pick.value._text, "the options show the pick")
+        pick.forward._scripts.OnClick(pick.forward)
+        assert.are.equal("Emberkeep chooses", pick.value._text, "and step through the choices")
+        pick.forward._scripts.OnClick(pick.forward)
+        assert.are.equal("Slitherskin Mackerel", pick.value._text)
+        assert.are.equal(787, EmberkeepDB.characters[ns.Game.CurrentKey()].xpFood)
+        EmberkeepDB.characters[ns.Game.CurrentKey()].xpFood = nil
+        _G.C_TooltipInfo, state.bag = nil, nil
+        _G.C_Item.GetItemInfoInstant, _G.C_Item.GetItemInfo = real.info, real.get
+      end
+    )
+
     it("drops a button once its buff is on, and has none at max level", function()
       _G.C_Item.GetItemCount = function(id)
         return id == 211527 and 1 or 0

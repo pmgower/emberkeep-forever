@@ -200,6 +200,35 @@ local function stepScale(current, by)
   return math.max(ns.Settings.SCALE_MIN, math.min(ns.Settings.SCALE_MAX, scale))
 end
 
+-- This character's XP food: Emberkeep's choice or one of the XP foods in
+-- the bags, the same pick as the food button's Shift-right-click menu.
+local function addFoodPick(y)
+  local text = "   XP food to eat"
+  local help = "Which XP food this character eats when you click the food button."
+    .. " Each food gives a different stat, so each alt keeps its own pick. When it runs out,"
+    .. " the next XP food in your bags is used. Also on the food button: Shift-right-click."
+  label(text, y - 4)
+  local back, forward = button("<", 28), button(">", 28)
+  back:SetPoint("TOPLEFT", page, "TOPLEFT", CONTROL_X, y)
+  local value = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  value:SetPoint("LEFT", back, "RIGHT", 8, 0)
+  value:SetWidth(180)
+  forward:SetPoint("LEFT", value, "RIGHT", 8, 0)
+  back:SetScript("OnClick", function()
+    ns.XpBuffButtons.StepPreferred(-1)
+  end)
+  forward:SetScript("OnClick", function()
+    ns.XpBuffButtons.StepPreferred(1)
+  end)
+  tooltip(back, text, help)
+  tooltip(forward, text, help)
+  local control = { back = back, forward = forward, value = value }
+  control.refresh = function()
+    value:SetText(ns.XpBuffButtons.PickLabel())
+  end
+  OptionsPage.controls.xpFood = control
+end
+
 local function build()
   page = CreateFrame("Frame")
   local title = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
@@ -209,6 +238,10 @@ local function build()
   for _, row in ipairs(CHECKBOXES) do
     addCheckbox(row, y)
     y = y - ROW_H
+    if row[1] == "foodButton" then
+      addFoodPick(y - 4)
+      y = y - ROW_H - 4
+    end
   end
   addStepper("theme", "Color scheme", "Colors for the Emberkeep window.", y - 4, themeName, stepTheme)
   y = y - ROW_H - 4
