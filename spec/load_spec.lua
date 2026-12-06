@@ -1234,6 +1234,12 @@ describe("the addon in a stand-in client", function()
     assert.truthy(#names > 0, "a row for each saved character")
   end)
 
+  it("gives the buff bar its own options page", function()
+    assert.is_not_nil(wow.settings.pages["Buff bar"])
+    assert.truthy(ns.OptionsPage.controls.foodButton, "with the buff options on it")
+    assert.truthy(ns.OptionsPage.controls.xpFood, "and the XP food to eat")
+  end)
+
   it("won't remove the logged-in character", function()
     assert.is_false(ns.CharactersPage.Remove("Brakka-Nightfall"))
     assert.is_not_nil(EmberkeepDB.characters["Brakka-Nightfall"])

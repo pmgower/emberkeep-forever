@@ -52,9 +52,13 @@ local CHECKBOXES = {
     "On the Character tab, show the character you're on as a 3D model between the gear slots."
       .. " Other alts show their card there. Turn off to show your card instead.",
   },
+}
+
+-- The Buff bar page: the row and each kind of button on it.
+local BUFF_CHECKBOXES = {
   {
     "buffButtons",
-    "Buff buttons",
+    "Show the buff bar",
     "A row of buttons for buffs you're missing. Click one to get the buff back."
       .. " To move the row, right-click a button to unlock it, drag it, then right-click to lock it again."
       .. " /emberkeep reset puts it back. Same as /emberkeep buffs.",
@@ -85,7 +89,9 @@ local CHECKBOXES = {
 
 local LEFT, CONTROL_X, ROW_H, TOP = 20, 260, 30, 60
 
-local category, page
+local category, page, buffPage
+-- The page the helpers below add controls to while it is being built.
+local building
 -- The controls, by setting key, so the page can show the saved values when it
 -- opens and specs can work them.
 OptionsPage.controls = {}
@@ -109,8 +115,8 @@ function OptionsPage.Set(key, value)
 end
 
 local function label(text, y)
-  local fs = page:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  fs:SetPoint("TOPLEFT", page, "TOPLEFT", LEFT, y)
+  local fs = building:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  fs:SetPoint("TOPLEFT", building, "TOPLEFT", LEFT, y)
   fs:SetText(text)
   return fs
 end
@@ -128,7 +134,7 @@ local function tooltip(frame, title, text)
 end
 
 local function button(text, width)
-  local b = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+  local b = CreateFrame("Button", nil, building, "UIPanelButtonTemplate")
   b:SetSize(width, 22)
   b:SetText(text)
   return b
@@ -137,8 +143,8 @@ end
 local function addCheckbox(row, y)
   local key, text, help = row[1], row[2], row[3]
   label(text, y - 6)
-  local box = CreateFrame("CheckButton", nil, page, "UICheckButtonTemplate")
-  box:SetPoint("TOPLEFT", page, "TOPLEFT", CONTROL_X, y)
+  local box = CreateFrame("CheckButton", nil, building, "UICheckButtonTemplate")
+  box:SetPoint("TOPLEFT", building, "TOPLEFT", CONTROL_X, y)
   box:SetScript("OnClick", function(self)
     OptionsPage.Set(key, self:GetChecked() and true or false)
   end)
@@ -163,7 +169,7 @@ end
 local function addDropdown(key, text, help, y, current, choices, pick)
   label(text, y - 4)
   local b = button("", 200)
-  b:SetPoint("TOPLEFT", page, "TOPLEFT", CONTROL_X, y)
+  b:SetPoint("TOPLEFT", building, "TOPLEFT", CONTROL_X, y)
   local arrow = b:CreateTexture(nil, "OVERLAY")
   arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
   arrow:SetSize(12, 12)
@@ -229,6 +235,7 @@ local FOOD_HELP = "Which XP food this character eats when you click the food but
 
 local function build()
   page = CreateFrame("Frame")
+  building = page
   local title = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
   title:SetPoint("TOPLEFT", LEFT, -16)
   title:SetText("Emberkeep")
@@ -236,20 +243,6 @@ local function build()
   for _, row in ipairs(CHECKBOXES) do
     addCheckbox(row, y)
     y = y - ROW_H
-    if row[1] == "foodButton" then
-      addDropdown(
-        "xpFood",
-        "   XP food to eat",
-        FOOD_HELP,
-        y - 4,
-        ns.XpBuffButtons.PickLabel,
-        foodChoices,
-        function(id)
-          ns.XpBuffButtons.SetPreferred(id or nil)
-        end
-      )
-      y = y - ROW_H - 4
-    end
   end
   addDropdown(
     "theme",
@@ -292,6 +285,45 @@ local function build()
   page:SetScript("OnShow", OptionsPage.Refresh)
 end
 
+-- Options > AddOns > Emberkeep > Buff bar: the row of buff buttons, each
+-- kind of button on it, and this character's XP food.
+local function buildBuffs()
+  buffPage = CreateFrame("Frame")
+  building = buffPage
+  local title = buffPage:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+  title:SetPoint("TOPLEFT", LEFT, -16)
+  title:SetText("Buff bar")
+  local y = -TOP
+  for _, row in ipairs(BUFF_CHECKBOXES) do
+    addCheckbox(row, y)
+    y = y - ROW_H
+    if row[1] == "foodButton" then
+      addDropdown(
+        "xpFood",
+        "      XP food to eat",
+        FOOD_HELP,
+        y - 4,
+        ns.XpBuffButtons.PickLabel,
+        foodChoices,
+        function(id)
+          ns.XpBuffButtons.SetPreferred(id or nil)
+        end
+      )
+      y = y - ROW_H - 4
+    end
+  end
+  local hint = buffPage:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  hint:SetPoint("TOPLEFT", buffPage, "TOPLEFT", LEFT, y - 8)
+  hint:SetPoint("RIGHT", buffPage, "RIGHT", -LEFT, 0)
+  hint:SetJustifyH("LEFT")
+  hint:SetWordWrap(true)
+  hint:SetText(
+    "On the bar: right-click a button to unlock it, drag to move, Ctrl + mouse wheel to resize,"
+      .. " right-click to lock. Shift-right-click a button for its menu."
+  )
+  buffPage:SetScript("OnShow", OptionsPage.Refresh)
+end
+
 -- Shows the saved values, when the page opens and after a change.
 function OptionsPage.Refresh()
   if not (page and ns.db) then
@@ -309,6 +341,8 @@ function OptionsPage.Init()
   build()
   category = Settings.RegisterCanvasLayoutCategory(page, "Emberkeep")
   ns.CharactersPage.Init(category)
+  buildBuffs()
+  Settings.RegisterCanvasLayoutSubcategory(category, buffPage, "Buff bar")
   ns.XpBarPage.Init(category)
   ns.HelpersPage.Init(category)
   Settings.RegisterAddOnCategory(category)
