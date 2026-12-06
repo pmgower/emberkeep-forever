@@ -736,8 +736,12 @@ describe("the addon in a stand-in client", function()
       _G.IsControlKeyDown = ctrl
       assert.are.equal("110%", ns.XpBar.ScaleLabel(EmberkeepDB.settings.xpBarScale))
       assert.are.equal(EmberkeepDB.settings.xpBarScale, bar:GetScale())
-      local x = EmberkeepDB.settings.xpBarPos[3]
-      assert.is_true(math.abs(x - 100 / 1.1) < 0.001)
+      -- Its center stays where it was on screen (600, 400 at 100%).
+      local pos = EmberkeepDB.settings.xpBarPos
+      assert.are.same({ "BOTTOMLEFT", "BOTTOMLEFT" }, { pos[1], pos[2] })
+      local cx = pos[3] + (bar:GetWidth() or 0) / 2
+      local cy = pos[4] + (bar:GetHeight() or 0) / 2
+      assert.is_true(math.abs(cx * 1.1 - 600) < 0.001 and math.abs(cy * 1.1 - 400) < 0.001)
       ns.XpBarPage.controls.xpBarScale.back._scripts.OnClick()
       ns.XpBarUI.Mover():Toggle()
       assert.are.equal("100%", ns.XpBar.ScaleLabel(EmberkeepDB.settings.xpBarScale))
