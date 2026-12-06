@@ -874,12 +874,16 @@ describe("the addon in a stand-in client", function()
         assert.truthy(food.tooltip.lines[2]:find("has run out", 1, true))
         local pick = ns.OptionsPage.controls.xpFood
         ns.OptionsPage.Refresh()
-        assert.are.equal("Spiced Wolf Meat (none left)", pick.value._text, "the options show the pick")
-        pick.forward._scripts.OnClick(pick.forward)
-        assert.are.equal("Emberkeep chooses", pick.value._text, "and step through the choices")
-        pick.forward._scripts.OnClick(pick.forward)
-        assert.are.equal("Slitherskin Mackerel", pick.value._text)
+        assert.are.equal("Spiced Wolf Meat (none left)", pick.value, "the options show the pick")
+        pick.button._scripts.OnClick(pick.button)
+        assert.truthy(wow.menu.buttons["Emberkeep chooses"], "a dropdown of the choices")
+        assert.truthy(wow.menu.buttons["* Spiced Wolf Meat (0)"], "your pick, marked")
+        wow.menu.buttons["Slitherskin Mackerel (9)"]()
+        assert.are.equal("Slitherskin Mackerel", pick.value)
         assert.are.equal(787, EmberkeepDB.characters[ns.Game.CurrentKey()].xpFood)
+        pick.button._scripts.OnClick(pick.button)
+        wow.menu.buttons["Emberkeep chooses"]()
+        assert.is_nil(EmberkeepDB.characters[ns.Game.CurrentKey()].xpFood)
         EmberkeepDB.characters[ns.Game.CurrentKey()].xpFood = nil
         _G.C_TooltipInfo, state.bag = nil, nil
         _G.C_Item.GetItemInfoInstant, _G.C_Item.GetItemInfo = real.info, real.get
@@ -1142,17 +1146,15 @@ describe("the addon in a stand-in client", function()
       assert.is_true(controls[key]:GetChecked() == (EmberkeepDB.settings[key] == true), key)
     end
     SlashCmdList.EMBERKEEP("")
-    controls.theme.forward._scripts.OnClick(controls.theme.forward)
+    controls.theme.button._scripts.OnClick(controls.theme.button)
+    assert.truthy(wow.menu.buttons["* Frost Steel"], "a dropdown, the current scheme marked")
+    wow.menu.buttons["Deepwater"]()
     assert.are.equal("deepwater", ns.Window.Current().key)
-    assert.are.equal("Deepwater", controls.theme.value._text)
-    controls.theme.back._scripts.OnClick(controls.theme.back)
-    controls.theme.back._scripts.OnClick(controls.theme.back)
-    assert.are.equal("classic", ns.Window.Current().key, "wraps round")
-    EmberkeepDB.settings.scale = 1.45
-    controls.scale.forward._scripts.OnClick(controls.scale.forward)
-    controls.scale.forward._scripts.OnClick(controls.scale.forward)
-    assert.are.equal(1.5, EmberkeepDB.settings.scale, "no bigger than the most")
-    assert.are.equal("150%", controls.scale.value._text)
+    assert.are.equal("Deepwater", controls.theme.value)
+    controls.scale.button._scripts.OnClick(controls.scale.button)
+    wow.menu.buttons["150%"]()
+    assert.are.equal(1.5, EmberkeepDB.settings.scale)
+    assert.are.equal("150%", controls.scale.value)
     local scaled
     for _, f in ipairs(wow.frames) do
       if f._scale == 1.5 then

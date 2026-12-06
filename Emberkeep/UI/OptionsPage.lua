@@ -84,7 +84,6 @@ local CHECKBOXES = {
 }
 
 local LEFT, CONTROL_X, ROW_H, TOP = 20, 260, 30, 60
-local SCALE_STEP = 0.05
 
 local category, page
 -- The controls, by setting key, so the page can show the saved values when it
@@ -150,41 +149,6 @@ local function addCheckbox(row, y)
   OptionsPage.controls[key] = box
 end
 
--- A value with a button either side: the color scheme and the window scale.
-local function addStepper(key, text, help, y, show, step)
-  label(text, y - 4)
-  local back, forward = button("<", 28), button(">", 28)
-  back:SetPoint("TOPLEFT", page, "TOPLEFT", CONTROL_X, y)
-  local value = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  value:SetPoint("LEFT", back, "RIGHT", 8, 0)
-  value:SetWidth(120)
-  forward:SetPoint("LEFT", value, "RIGHT", 8, 0)
-  back:SetScript("OnClick", function()
-    OptionsPage.Set(key, step(settings()[key], -1))
-  end)
-  forward:SetScript("OnClick", function()
-    OptionsPage.Set(key, step(settings()[key], 1))
-  end)
-  tooltip(back, text, help)
-  tooltip(forward, text, help)
-  local control = { back = back, forward = forward, value = value }
-  control.refresh = function()
-    value:SetText(show(settings()[key]))
-  end
-  OptionsPage.controls[key] = control
-end
-
--- The next color scheme along, wrapping round.
-local function stepTheme(current, by)
-  local themes, at = ns.Window.THEMES, 1
-  for i, t in ipairs(themes) do
-    if t.key == current then
-      at = i
-    end
-  end
-  return themes[(at - 1 + by) % #themes + 1].key
-end
-
 local function themeName(key)
   for _, t in ipairs(ns.Window.THEMES) do
     if t.key == key then
@@ -194,40 +158,74 @@ local function themeName(key)
   return tostring(key)
 end
 
-local function stepScale(current, by)
-  local scale = (tonumber(current) or 1) + by * SCALE_STEP
-  scale = math.floor(scale / SCALE_STEP + 0.5) * SCALE_STEP
-  return math.max(ns.Settings.SCALE_MIN, math.min(ns.Settings.SCALE_MAX, scale))
+-- A dropdown: a button showing the current value that opens a list to pick
+-- from. choices() returns { { label, value, selected } }; pick(value) saves.
+local function addDropdown(key, text, help, y, current, choices, pick)
+  label(text, y - 4)
+  local b = button("", 200)
+  b:SetPoint("TOPLEFT", page, "TOPLEFT", CONTROL_X, y)
+  local arrow = b:CreateTexture(nil, "OVERLAY")
+  arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+  arrow:SetSize(12, 12)
+  arrow:SetPoint("RIGHT", -8, 0)
+  arrow:SetRotation(-math.pi / 2)
+  b:SetScript("OnClick", function(self)
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then
+      return
+    end
+    GameTooltip:Hide()
+    MenuUtil.CreateContextMenu(self, function(_, root)
+      root:CreateTitle((text:gsub("^%s+", "")))
+      for _, c in ipairs(choices()) do
+        root:CreateButton((c.selected and "* " or "") .. c.label, function()
+          pick(c.value)
+          OptionsPage.Refresh()
+        end)
+      end
+    end)
+  end)
+  tooltip(b, text, help)
+  local control = { button = b }
+  control.refresh = function()
+    control.value = current()
+    b:SetText(control.value)
+  end
+  OptionsPage.controls[key] = control
+end
+
+local SCALES = { 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5 }
+
+local function themeChoices()
+  local list = {}
+  for _, t in ipairs(ns.Window.THEMES) do
+    list[#list + 1] = { label = t.name, value = t.key, selected = t.key == settings().theme }
+  end
+  return list
+end
+
+local function scaleChoices()
+  local list = {}
+  for _, v in ipairs(SCALES) do
+    local now = math.abs((tonumber(settings().scale) or 1) - v) < 0.001
+    list[#list + 1] = { label = ns.Settings.ScaleLabel(v), value = v, selected = now }
+  end
+  return list
 end
 
 -- This character's XP food: Emberkeep's choice or one of the XP foods in
 -- the bags, the same pick as the food button's Shift-right-click menu.
-local function addFoodPick(y)
-  local text = "   XP food to eat"
-  local help = "Which XP food this character eats when you click the food button."
-    .. " Each food gives a different stat, so each alt keeps its own pick. When it runs out,"
-    .. " the next XP food in your bags is used. Also on the food button: Shift-right-click."
-  label(text, y - 4)
-  local back, forward = button("<", 28), button(">", 28)
-  back:SetPoint("TOPLEFT", page, "TOPLEFT", CONTROL_X, y)
-  local value = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  value:SetPoint("LEFT", back, "RIGHT", 8, 0)
-  value:SetWidth(180)
-  forward:SetPoint("LEFT", value, "RIGHT", 8, 0)
-  back:SetScript("OnClick", function()
-    ns.XpBuffButtons.StepPreferred(-1)
-  end)
-  forward:SetScript("OnClick", function()
-    ns.XpBuffButtons.StepPreferred(1)
-  end)
-  tooltip(back, text, help)
-  tooltip(forward, text, help)
-  local control = { back = back, forward = forward, value = value }
-  control.refresh = function()
-    value:SetText(ns.XpBuffButtons.PickLabel())
+local function foodChoices()
+  local mine = ns.XpBuffButtons.Preferred()
+  local list = { { label = "Emberkeep chooses", value = false, selected = mine == nil } }
+  for _, c in ipairs(ns.XpBuffButtons.Choices()) do
+    list[#list + 1] = { label = c.name .. " (" .. c.count .. ")", value = c.id, selected = c.id == mine }
   end
-  OptionsPage.controls.xpFood = control
+  return list
 end
+
+local FOOD_HELP = "Which XP food this character eats when you click the food button."
+  .. " Each food gives a different stat, so each alt keeps its own pick. When it runs out,"
+  .. " the next XP food in your bags is used. Also on the food button: Shift-right-click."
 
 local function build()
   page = CreateFrame("Frame")
@@ -239,14 +237,48 @@ local function build()
     addCheckbox(row, y)
     y = y - ROW_H
     if row[1] == "foodButton" then
-      addFoodPick(y - 4)
+      addDropdown(
+        "xpFood",
+        "   XP food to eat",
+        FOOD_HELP,
+        y - 4,
+        ns.XpBuffButtons.PickLabel,
+        foodChoices,
+        function(id)
+          ns.XpBuffButtons.SetPreferred(id or nil)
+        end
+      )
       y = y - ROW_H - 4
     end
   end
-  addStepper("theme", "Color scheme", "Colors for the Emberkeep window.", y - 4, themeName, stepTheme)
+  addDropdown(
+    "theme",
+    "Color scheme",
+    "Colors for the Emberkeep window.",
+    y - 4,
+    function()
+      return themeName(settings().theme)
+    end,
+    themeChoices,
+    function(key)
+      OptionsPage.Set("theme", key)
+    end
+  )
   y = y - ROW_H - 4
   local scaleHelp = "Size of the Emberkeep window."
-  addStepper("scale", "Window scale", scaleHelp, y - 4, ns.Settings.ScaleLabel, stepScale)
+  addDropdown(
+    "scale",
+    "Window scale",
+    scaleHelp,
+    y - 4,
+    function()
+      return ns.Settings.ScaleLabel(settings().scale)
+    end,
+    scaleChoices,
+    function(v)
+      OptionsPage.Set("scale", v)
+    end
+  )
   y = y - ROW_H - 12
   local report = button("Report a bug", 160)
   report:SetPoint("TOPLEFT", page, "TOPLEFT", LEFT, y)
