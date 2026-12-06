@@ -122,7 +122,12 @@ local function build()
   empty = text(child, COLS.name, "GameFontDisableSmall")
   empty:SetPoint("TOPLEFT", child, "TOPLEFT", COLS.name, -4)
   empty:SetText("No characters saved yet.")
+  empty:Hide()
   page:SetScript("OnShow", CharactersPage.Refresh)
+  -- A new frame starts out shown, so the first time the Settings window
+  -- showed it, OnShow never fired: the table stayed unbuilt and only "No
+  -- characters saved yet" showed. Hidden now, the first showing fires it.
+  page:Hide()
 end
 
 -- Adds the page under the Emberkeep category.
@@ -132,4 +137,5 @@ function CharactersPage.Init(category)
   end
   build()
   Settings.RegisterCanvasLayoutSubcategory(category, page, "Characters")
+  CharactersPage.Refresh()
 end

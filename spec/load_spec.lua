@@ -1220,6 +1220,20 @@ describe("the addon in a stand-in client", function()
     assert.is_nil(EmberkeepDB.characters["Quill-Nightfall"])
   end)
 
+  it("lists saved characters on the Characters options page the first time it shows", function()
+    local page = wow.settings.pages.Characters
+    assert.is_false(page:IsShown(), "starts hidden, so the Settings window's first showing fires OnShow")
+    page._scripts.OnShow(page)
+    local names = {}
+    for _, f in ipairs(wow.frames) do
+      local name = rawget(f, "name")
+      if type(name) == "table" and name._shown ~= false and name._text then
+        names[#names + 1] = name._text
+      end
+    end
+    assert.truthy(#names > 0, "a row for each saved character")
+  end)
+
   it("won't remove the logged-in character", function()
     assert.is_false(ns.CharactersPage.Remove("Brakka-Nightfall"))
     assert.is_not_nil(EmberkeepDB.characters["Brakka-Nightfall"])
