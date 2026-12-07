@@ -166,32 +166,50 @@ end
 
 -- The best blessing for a class that the unit doesn't hold yet, or nil.
 -- known(kind) (optional) limits it to blessings the paladin has learned.
--- The blessings in the order a character wants them: their own first
--- choice (first, a kind or nil), then their class's order.
-function ClassBuffs.BlessingOrder(class, first)
-  local order = ClassBuffs.BLESSING_ORDER[class] or DEFAULT_ORDER
-  if not first then
-    return order
+-- The blessings players ask for: the three lasting ones. Salvation, Light
+-- and Sanctuary are for certain fights and roles (Paul, 2026-12-07), so
+-- they're never asked for; a paladin's own bar can still cast them.
+ClassBuffs.BLESSING_KINDS = { "Kings", "Might", "Wisdom" }
+
+local function isKind(kind)
+  for _, k in ipairs(ClassBuffs.BLESSING_KINDS) do
+    if k == kind then
+      return true
+    end
   end
-  local list = { first }
-  for _, kind in ipairs(order) do
-    if kind ~= first then
+  return false
+end
+
+-- The order a character asks paladins for blessings in, all of
+-- BLESSING_KINDS: their own order (a list of kinds, or nil) with any kind it
+-- leaves out added, or else their class's order then the kinds it skips.
+function ClassBuffs.BlessingOrder(class, order)
+  local list, seen = {}, {}
+  local function add(kind)
+    if isKind(kind) and not seen[kind] then
+      seen[kind] = true
       list[#list + 1] = kind
     end
+  end
+  for _, kind in ipairs(type(order) == "table" and order or {}) do
+    add(kind)
+  end
+  for _, kind in ipairs(ClassBuffs.BLESSING_ORDER[class] or DEFAULT_ORDER) do
+    add(kind)
+  end
+  for _, kind in ipairs(ClassBuffs.BLESSING_KINDS) do
+    add(kind)
   end
   return list
 end
 
--- Every kind of blessing, for the pick menus.
-ClassBuffs.BLESSING_KINDS = { "Kings", "Might", "Wisdom", "Salvation", "Light", "Sanctuary" }
-
--- first (optional) is the unit's own first choice, as for BlessingOrder.
-function ClassBuffs.BestBlessing(class, u, known, first)
+-- order (optional) replaces the class's order, as for BlessingOrder.
+function ClassBuffs.BestBlessing(class, u, known, order)
   local have = {}
   for _, b in ipairs(blessingsOn(u)) do
     have[b.kind] = true
   end
-  for _, kind in ipairs(ClassBuffs.BlessingOrder(class, first)) do
+  for _, kind in ipairs(order or ClassBuffs.BLESSING_ORDER[class] or DEFAULT_ORDER) do
     if not have[kind] and (not known or known(kind)) then
       return kind
     end
@@ -323,60 +341,29 @@ local function recentlyAsked(asked, name, key, now)
   return at and now - at < ClassBuffs.ASK_COOLDOWN
 end
 
--- Blessings to ask for: one from each paladin in the party who hasn't
--- blessed you, each the next best kind you don't hold. Paladins can ask
--- other paladins too, since each gives a different kind.
--- prefs (optional): { first = the kind you want most, from = { [paladin
--- name] = the kind you want from them } }. A paladin you picked a kind for
--- is asked for it, unless you already hold it; the others share out the
--- rest in your order.
-local function blessingAsks(myClass, me, party, asked, now, prefs)
-  prefs = prefs or {}
-  local picks = prefs.from or {}
+-- Blessings to ask for: one from each paladin in the group who hasn't
+-- blessed you, each the next kind down your priority list that you don't
+-- hold. Paladins can ask other paladins too, since each gives a different
+-- kind. order (optional): the player's own priority, as for BlessingOrder.
+local function blessingAsks(myClass, me, party, asked, now, order)
   local holding = { blessings = {} }
-  local held = {}
   for _, b in ipairs(blessingsOn(me)) do
     holding.blessings[#holding.blessings + 1] = b
-    held[b.kind] = true
   end
-  local paladins = {}
+  local priority = ClassBuffs.BlessingOrder(myClass, order)
+  local list = {}
   for _, u in ipairs(party) do
     if u.class == "PALADIN" and canGive(u) and not blessedBy(me, u.name) then
-      paladins[#paladins + 1] = u
-    end
-  end
-  -- Saved for each paladin as it's chosen, so the next one is asked for
-  -- another kind. Picks first, so the others don't take a picked kind.
-  local kinds = {}
-  for _, u in ipairs(paladins) do
-    local pick = picks[u.name]
-    if pick and not held[pick] then
-      kinds[u.name] = pick
-      held[pick] = true
-      holding.blessings[#holding.blessings + 1] = { kind = pick, from = u.name }
-    end
-  end
-  for _, u in ipairs(paladins) do
-    if not kinds[u.name] then
-      local kind = ClassBuffs.BestBlessing(myClass, holding, nil, prefs.first)
-      if kind then
-        kinds[u.name] = kind
-        holding.blessings[#holding.blessings + 1] = { kind = kind, from = u.name }
+      local kind = ClassBuffs.BestBlessing(myClass, holding, nil, priority)
+      if not kind then
+        break
       end
-    end
-  end
-  local list = {}
-  for _, u in ipairs(paladins) do
-    local kind = kinds[u.name]
-    if kind and not recentlyAsked(asked, u.name, "blessing", now) then
-      list[#list + 1] = {
-        key = "blessing",
-        blessing = kind,
-        from = u.name,
-        to = u.whisper or u.name,
-        class = u.class,
-        picked = picks[u.name] == kind or nil,
-      }
+      -- Saved for this paladin, so the next one is asked for the next kind.
+      holding.blessings[#holding.blessings + 1] = { kind = kind, from = u.name }
+      if not recentlyAsked(asked, u.name, "blessing", now) then
+        list[#list + 1] =
+          { key = "blessing", blessing = kind, from = u.name, to = u.whisper or u.name, class = u.class }
+      end
     end
   end
   return list
@@ -388,14 +375,14 @@ end
 -- each paladin, naming the kind). Not ones the player's own class gives, nor
 -- from someone dead, offline or out of range, nor one asked for in the last ASK_COOLDOWN
 -- seconds. me: the player's unit entry; party: the others. asked maps
--- "name:key" to when the player last asked. prefs: the blessing picks, as
--- for blessingAsks.
-function ClassBuffs.ToAsk(myClass, me, party, asked, now, prefs)
+-- "name:key" to when the player last asked. order (optional): the player's
+-- blessing priority, as for BlessingOrder.
+function ClassBuffs.ToAsk(myClass, me, party, asked, now, order)
   local list = {}
   for _, buff in ipairs(ClassBuffs.LIST) do
     if buff.blessing then
       if wants(buff, me) then
-        for _, a in ipairs(blessingAsks(myClass, me, party, asked, now, prefs)) do
+        for _, a in ipairs(blessingAsks(myClass, me, party, asked, now, order)) do
           list[#list + 1] = a
         end
       end

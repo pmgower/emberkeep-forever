@@ -248,20 +248,6 @@ describe("ClassBuffs blessings", function()
       assert.are.equal("Kings", list[1].blessing)
     end)
 
-    it("asks a paladin for the blessing you picked from them, and the others for the rest", function()
-      local me = unit("player", "Paul", "ROGUE", {}, { blessings = {} })
-      local list = ClassBuffs.ToAsk("ROGUE", me, { tus, sir }, {}, 1000, { from = { Sir = "Might" } })
-      assert.are.same({ "Tus", "Kings" }, { list[1].from, list[1].blessing })
-      assert.is_nil(list[1].picked)
-      assert.are.same({ "Sir", "Might", true }, { list[2].from, list[2].blessing, list[2].picked })
-    end)
-
-    it("skips a pick you already hold from someone else", function()
-      local me = unit("player", "Paul", "ROGUE", {}, { blessings = blessed({ "Kings", "Stranger" }) })
-      local list = ClassBuffs.ToAsk("ROGUE", me, { tus }, {}, 1000, { from = { Tus = "Kings" } })
-      assert.are.equal("Might", list[1].blessing)
-    end)
-
     it("waits to ask until the one who can give it is in range", function()
       local far = unit("party1", "Tus", "PALADIN", {}, { inRange = false })
       local me = unit("player", "Paul", "ROGUE", {}, { blessings = {} })
@@ -273,13 +259,19 @@ describe("ClassBuffs blessings", function()
       assert.are.same({}, ClassBuffs.ToAsk("HUNTER", hunter, { mage }, {}, 1000))
     end)
 
-    it("puts your first choice ahead of your class's order", function()
-      local me = unit("player", "Paul", "ROGUE", {}, { blessings = {} })
-      local list = ClassBuffs.ToAsk("ROGUE", me, { tus, sir }, {}, 1000, { first = "Salvation" })
-      assert.are.same({ "Salvation", "Might" }, { list[1].blessing, list[2].blessing })
+    it("goes down your own blessing priority, one kind from each paladin", function()
+      local me = unit("player", "Paul", "ROGUE", {}, { blessings = blessed({ "Kings", "Stranger" }) })
+      local order = { "Wisdom", "Kings", "Might" }
+      local list = ClassBuffs.ToAsk("ROGUE", me, { tus, sir }, {}, 1000, order)
+      assert.are.same({ "Wisdom", "Might" }, { list[1].blessing, list[2].blessing })
+    end)
+
+    it("lists Might, Wisdom and Kings only: your order, then your class's, then the rest", function()
+      assert.are.same({ "Might", "Kings", "Wisdom" }, ClassBuffs.BlessingOrder("WARRIOR"))
+      assert.are.same({ "Wisdom", "Kings", "Might" }, ClassBuffs.BlessingOrder("PRIEST"))
       assert.are.same(
-        { "Salvation", "Might", "Kings", "Light", "Sanctuary" },
-        ClassBuffs.BlessingOrder("ROGUE", "Salvation")
+        { "Kings", "Might", "Wisdom" },
+        ClassBuffs.BlessingOrder("ROGUE", { "Salvation", "Kings", "Nonsense", "Kings" })
       )
     end)
   end)

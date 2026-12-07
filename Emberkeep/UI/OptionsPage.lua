@@ -95,7 +95,7 @@ local BUFF_CHECKBOXES = {
 
 local LEFT, CONTROL_X, ROW_H, TOP = 20, 260, 30, 60
 
-local category, page, buffPage
+local category, page, buffPage, buffCategory
 -- The page the helpers below add controls to while it is being built.
 local building
 -- The controls, by setting key, so the page can show the saved values when it
@@ -249,20 +249,59 @@ local function weaponChoices(hand)
   end
 end
 
--- This character's first choice of blessing, asked of the first paladin
--- they haven't picked a blessing from.
-local function blessingChoices()
-  local first = ns.AskBuffButtons.BlessingPrefs().first
-  local list = { { label = "Best for your class", value = false, selected = first == nil } }
-  for _, kind in ipairs(ns.ClassBuffs.BLESSING_KINDS) do
-    list[#list + 1] = { label = "Blessing of " .. kind, value = kind, selected = kind == first }
-  end
-  return list
-end
+local BLESSING_HELP = "The order this character asks paladins for blessings in."
+  .. " Each paladin gives one kind, so the first paladin is asked for the top one you don't have,"
+  .. " the next paladin for the next, and so on. Starts as your class's order."
+  .. " Also on a paladin's ask button: Shift-right-click."
 
-local BLESSING_HELP = "The paladin blessing this character asks for first."
-  .. " Each paladin gives one kind, so the next paladin is asked for the next one."
-  .. " To ask a certain paladin for a certain blessing, Shift-right-click their ask button."
+-- The blessing priority: a row per blessing, each with up and down buttons, and a
+-- button back to the class's order. Returns the y below it.
+local function addBlessingOrder(y)
+  label("      Paladin blessing priority", y - 6)
+  local rows = {}
+  for i = 1, #ns.ClassBuffs.BLESSING_KINDS do
+    local rowY = y - (i - 1) * 24
+    local text = building:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    text:SetPoint("TOPLEFT", building, "TOPLEFT", CONTROL_X, rowY - 6)
+    local up = button("Up", 44)
+    up:SetPoint("TOPLEFT", building, "TOPLEFT", CONTROL_X + 170, rowY)
+    up:SetScript("OnClick", function()
+      ns.AskBuffButtons.MoveBlessing(i, -1)
+    end)
+    local down = button("Down", 54)
+    down:SetPoint("LEFT", up, "RIGHT", 4, 0)
+    down:SetScript("OnClick", function()
+      ns.AskBuffButtons.MoveBlessing(i, 1)
+    end)
+    tooltip(up, "Paladin blessing priority", BLESSING_HELP)
+    tooltip(down, "Paladin blessing priority", BLESSING_HELP)
+    rows[i] = { text = text, up = up, down = down }
+  end
+  local n = #rows
+  local reset = button("Use my class's order", 170)
+  reset:SetPoint("TOPLEFT", building, "TOPLEFT", CONTROL_X, y - n * 24 - 4)
+  reset:SetScript("OnClick", function()
+    ns.AskBuffButtons.ResetBlessingOrder()
+  end)
+  tooltip(
+    reset,
+    "Use my class's order",
+    "Puts the blessings back in the order Emberkeep picks for your class."
+  )
+  local control = { rows = rows, reset = reset }
+  control.refresh = function()
+    local order = ns.AskBuffButtons.BlessingOrder()
+    control.value = order
+    for i, row in ipairs(rows) do
+      row.text:SetText(i .. ". Blessing of " .. tostring(order[i]))
+      row.up:SetEnabled(i > 1)
+      row.down:SetEnabled(i < n)
+    end
+    reset:SetEnabled(ns.AskBuffButtons.CustomOrder())
+  end
+  OptionsPage.controls.blessingOrder = control
+  return y - n * 24 - 34
+end
 
 local WEAPON_HELP = "What this character puts on this weapon when you click its weapon button."
   .. " Lists what fits the weapon you hold now. When your pick isn't in your bags, the next best is used."
@@ -350,21 +389,7 @@ local function buildBuffs()
       )
       y = y - ROW_H - 4
     elseif row[1] == "askBuffButtons" then
-      addDropdown(
-        "blessingFirst",
-        "      Paladin blessing you prefer",
-        BLESSING_HELP,
-        y - 4,
-        function()
-          local first = ns.AskBuffButtons.BlessingPrefs().first
-          return first and ("Blessing of " .. first) or "Best for your class"
-        end,
-        blessingChoices,
-        function(v)
-          ns.AskBuffButtons.SetFirst(v or nil)
-        end
-      )
-      y = y - ROW_H - 4
+      y = addBlessingOrder(y - 4)
     elseif row[1] == "weaponButtons" then
       for _, hand in ipairs({ { "main", "Main hand (or two-hand)" }, { "off", "Off hand" } }) do
         addDropdown(
@@ -414,11 +439,20 @@ function OptionsPage.Init()
   category = Settings.RegisterCanvasLayoutCategory(page, "Emberkeep")
   ns.CharactersPage.Init(category)
   buildBuffs()
-  Settings.RegisterCanvasLayoutSubcategory(category, buffPage, "Buff bar")
+  buffCategory = Settings.RegisterCanvasLayoutSubcategory(category, buffPage, "Buff bar")
   ns.XpBarPage.Init(category)
   ns.HelpersPage.Init(category)
   Settings.RegisterAddOnCategory(category)
   OptionsPage.Refresh()
+end
+
+-- Opens the Buff bar page, where the blessing priority is.
+function OptionsPage.OpenBuffBar()
+  if buffCategory and buffCategory.GetID and Settings and Settings.OpenToCategory then
+    Settings.OpenToCategory(buffCategory:GetID())
+    return true
+  end
+  return OptionsPage.Open()
 end
 
 function OptionsPage.Open()

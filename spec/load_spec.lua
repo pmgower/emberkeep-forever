@@ -1122,19 +1122,27 @@ describe("the addon in a stand-in client", function()
       end
       b._scripts.PostClick(b, "RightButton", false)
       _G.IsShiftKeyDown = shift
-      assert.are.same({ "Blessing to ask Tus for" }, wow.menu.titles)
-      wow.menu.buttons["Blessing of Kings"]()
-      ns.BuffBar.Refresh()
-      local r = rawget(b, "reminder")
-      assert.are.equal("Ask for Blessing of Kings", r.tooltip.title, "your pick from Tus")
-      assert.are.same(
-        { from = { Tus = "Kings" } },
-        EmberkeepDB.characters[ns.Game.CurrentKey()].blessings,
+      assert.are.same("Your blessing priority", wow.menu.titles[1])
+      assert.are.same("1. Blessing of Might", wow.menu.titles[2], "a rogue's class order to start")
+      local order = ns.OptionsPage.controls.blessingOrder
+      ns.OptionsPage.Refresh()
+      order.rows[2].up._scripts.OnClick(order.rows[2].up)
+      assert.are.equal("Kings", order.value[1], "moved up on the options page")
+      assert.are.equal(
+        "Kings",
+        EmberkeepDB.characters[ns.Game.CurrentKey()].blessingOrder[1],
         "kept for this character"
       )
-      ns.OptionsPage.Refresh()
-      assert.are.equal("Best for your class", ns.OptionsPage.controls.blessingFirst.value)
-      EmberkeepDB.characters[ns.Game.CurrentKey()].blessings = nil
+      ns.BuffBar.Refresh()
+      assert.are.equal(
+        "Ask for Blessing of Kings",
+        rawget(b, "reminder").tooltip.title,
+        "asks for the new top one"
+      )
+      wow.menu.buttons["Change the order"]()
+      assert.are.equal(7, wow.settings.opened, "opens the options")
+      order.reset._scripts.OnClick(order.reset)
+      assert.is_nil(EmberkeepDB.characters[ns.Game.CurrentKey()].blessingOrder, "back to the class's order")
       -- In a raid, Tus is raid2 and the player is raid1.
       _G.IsInRaid = function()
         return true
