@@ -339,8 +339,9 @@ function BuffBar.Ticking()
 end
 
 local function handle(event, unit)
-  if event == "UNIT_AURA" and not (unit == "player" or tostring(unit):find("^party%d$")) then
-    return -- target, nameplates, raid members outside the party
+  local u = tostring(unit)
+  if event == "UNIT_AURA" and not (u == "player" or u:find("^party%d$") or u:find("^raid%d+$")) then
+    return -- target, nameplates
   end
   if event == "UNIT_INVENTORY_CHANGED" and unit ~= "player" then
     return

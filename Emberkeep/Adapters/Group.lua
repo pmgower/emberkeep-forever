@@ -139,12 +139,32 @@ local function unitEntry(unit, spell)
   }
 end
 
--- The player then each party member, for ClassBuffs. spell (optional) is a
--- buff spell to test range with. nil when the game hides auras (in combat).
--- In a raid these are the player's own subgroup.
+-- The units in the group, the player first: the party, or in a raid every
+-- raid member (raid1..raid40 includes the player, who is left out there).
+local function groupUnits()
+  local list = { "player" }
+  if IsInRaid and plain(IsInRaid()) then
+    local n = plain(GetNumGroupMembers and GetNumGroupMembers()) or 0
+    for i = 1, n do
+      local unit = "raid" .. i
+      if not plain(UnitIsUnit and UnitIsUnit(unit, "player")) then
+        list[#list + 1] = unit
+      end
+    end
+    return list
+  end
+  for i = 1, 4 do
+    list[#list + 1] = "party" .. i
+  end
+  return list
+end
+
+-- The player then each party or raid member, for ClassBuffs. spell
+-- (optional) is a buff spell to test range with. nil when the game hides
+-- auras (in combat).
 function Group.Units(spell)
   local list = {}
-  for i, unit in ipairs({ "player", "party1", "party2", "party3", "party4" }) do
+  for i, unit in ipairs(groupUnits()) do
     if i == 1 or (UnitExists and plain(UnitExists(unit))) then
       local entry, hidden = unitEntry(unit, spell)
       if hidden then

@@ -1135,7 +1135,40 @@ describe("the addon in a stand-in client", function()
       ns.OptionsPage.Refresh()
       assert.are.equal("Best for your class", ns.OptionsPage.controls.blessingFirst.value)
       EmberkeepDB.characters[ns.Game.CurrentKey()].blessings = nil
-      _G.UnitIsVisible = nil
+      -- In a raid, Tus is raid2 and the player is raid1.
+      _G.IsInRaid = function()
+        return true
+      end
+      _G.GetNumGroupMembers = function()
+        return 2
+      end
+      _G.UnitIsUnit = function(a, b2)
+        return a == "raid1" and b2 == "player"
+      end
+      _G.UnitExists = function(u)
+        return u == "raid2"
+      end
+      local realName = _G.UnitName
+      _G.UnitName = function(u)
+        if u == "raid2" then
+          return "Tus", "Praytell"
+        end
+        return realName(u)
+      end
+      local realClass = _G.UnitClass
+      _G.UnitClass = function(u)
+        if u == "raid2" then
+          return "Paladin", "PALADIN"
+        end
+        return realClass(u)
+      end
+      ns.BuffBar.Refresh()
+      local found = false
+      for _, shown in ipairs(ns.BuffBar.Shown()) do
+        found = found or shown.key == "ask-blessing-Tus"
+      end
+      assert.is_true(found, "a raid paladin is asked too")
+      _G.IsInRaid, _G.GetNumGroupMembers, _G.UnitIsUnit, _G.UnitIsVisible = nil, nil, nil, nil
       _G.UnitExists, _G.SendChatMessage = nil, nil
       _G.UnitName, _G.UnitClass = real.UnitName, real.UnitClass
     end)

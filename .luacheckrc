@@ -47,6 +47,7 @@ read_globals = {
   -- Buff buttons
   "UnitIsDeadOrGhost", "C_TooltipInfo", "TooltipUtil", "C_Spell", "GetSpellInfo", "IsSpellInRange", "UnitInRange",
   "UnitIsVisible", "UnitIsConnected", "UnitPowerType", "UnitExists", "IsInGroup", "SendChatMessage",
+  "IsInRaid", "GetNumGroupMembers", "UnitIsUnit",
   -- Button on the Character window
   "CharacterFrame",
   -- XP bar
