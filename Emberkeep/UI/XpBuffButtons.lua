@@ -156,12 +156,11 @@ function XpBuffButtons.List()
   end
   -- While food is missing, look again every few seconds: a food's XP line
   -- loads after the rest of its tooltip, with no event to say so.
-  ns.BuffBar.wantsTick = false
+  local foodMissing = false
   for _, r in ipairs(reminders) do
-    if r.key == "food" then
-      ns.BuffBar.wantsTick = true
-    end
+    foodMissing = foodMissing or r.key == "food"
   end
+  ns.BuffBar.WantTick("food", foodMissing)
   local list = {}
   for _, r in ipairs(reminders) do
     list[#list + 1] = r.key == "bag" and bagButton(r) or foodButton(r)

@@ -20,6 +20,7 @@ Settings.DEFAULTS = {
   foodButton = true, -- on it: XP food
   bagButton = true, -- on it: the sleeping bag
   classBuffButtons = true, -- on it: your class buffs, for you and your party
+  weaponButtons = true, -- on it: a stone, oil, poison or imbue for each weapon
   askBuffButtons = true, -- on it: buffs a party member could give you, to ask for
   xpBar = true, -- Emberkeep's XP bar in place of the game's
   xpBarText = true, -- level, XP and rested written on the bar

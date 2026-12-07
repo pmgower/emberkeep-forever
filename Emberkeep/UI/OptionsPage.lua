@@ -80,6 +80,12 @@ local BUFF_CHECKBOXES = {
       .. " that you or someone in your party is missing. Click to cast it on them.",
   },
   {
+    "weaponButtons",
+    "   Weapon buffs",
+    "A button for each weapon with no stone, oil, poison or imbue on it, or under 2 minutes left,"
+      .. " when you carry one that fits or can cast one. Click to put it on that weapon.",
+  },
+  {
     "askBuffButtons",
     "   Ask for buffs",
     "A button when someone in your party can give a buff you don't have, like a mage and Arcane Intellect."
@@ -229,6 +235,24 @@ local function foodChoices()
   return list
 end
 
+-- This character's weapon buff for one hand, the same pick as the weapon
+-- button's Shift-right-click menu.
+local function weaponChoices(hand)
+  return function()
+    local mine = ns.WeaponBuffButtons.Preferred(hand)
+    local list = { { label = "Emberkeep chooses", value = false, selected = mine == nil } }
+    for _, c in ipairs(ns.WeaponBuffButtons.Choices(hand)) do
+      list[#list + 1] =
+        { label = ns.WeaponBuffButtons.ChoiceLabel(c), value = c.value, selected = c.value == mine }
+    end
+    return list
+  end
+end
+
+local WEAPON_HELP = "What this character puts on this weapon when you click its weapon button."
+  .. " Lists what fits the weapon you hold now. When your pick isn't in your bags, the next best is used."
+  .. " Also on the weapon button: Shift-right-click."
+
 local FOOD_HELP = "Which XP food this character eats when you click the food button."
   .. " Each food gives a different stat, so each alt keeps its own pick. When it runs out,"
   .. " the next XP food in your bags is used. Also on the food button: Shift-right-click."
@@ -310,6 +334,23 @@ local function buildBuffs()
         end
       )
       y = y - ROW_H - 4
+    elseif row[1] == "weaponButtons" then
+      for _, hand in ipairs({ { "main", "Main hand (or two-hand)" }, { "off", "Off hand" } }) do
+        addDropdown(
+          "weapon_" .. hand[1],
+          "      " .. hand[2],
+          WEAPON_HELP,
+          y - 4,
+          function()
+            return ns.WeaponBuffButtons.PickLabel(hand[1])
+          end,
+          weaponChoices(hand[1]),
+          function(v)
+            ns.WeaponBuffButtons.SetPreferred(hand[1], v or nil)
+          end
+        )
+        y = y - ROW_H - 4
+      end
     end
   end
   local hint = buffPage:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
