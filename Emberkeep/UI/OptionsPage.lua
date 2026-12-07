@@ -249,6 +249,21 @@ local function weaponChoices(hand)
   end
 end
 
+-- This character's first choice of blessing, asked of the first paladin
+-- they haven't picked a blessing from.
+local function blessingChoices()
+  local first = ns.AskBuffButtons.BlessingPrefs().first
+  local list = { { label = "Best for your class", value = false, selected = first == nil } }
+  for _, kind in ipairs(ns.ClassBuffs.BLESSING_KINDS) do
+    list[#list + 1] = { label = "Blessing of " .. kind, value = kind, selected = kind == first }
+  end
+  return list
+end
+
+local BLESSING_HELP = "The paladin blessing this character asks for first."
+  .. " Each paladin gives one kind, so the next paladin is asked for the next one."
+  .. " To ask a certain paladin for a certain blessing, Shift-right-click their ask button."
+
 local WEAPON_HELP = "What this character puts on this weapon when you click its weapon button."
   .. " Lists what fits the weapon you hold now. When your pick isn't in your bags, the next best is used."
   .. " Also on the weapon button: Shift-right-click."
@@ -331,6 +346,22 @@ local function buildBuffs()
         foodChoices,
         function(id)
           ns.XpBuffButtons.SetPreferred(id or nil)
+        end
+      )
+      y = y - ROW_H - 4
+    elseif row[1] == "askBuffButtons" then
+      addDropdown(
+        "blessingFirst",
+        "      Paladin blessing you prefer",
+        BLESSING_HELP,
+        y - 4,
+        function()
+          local first = ns.AskBuffButtons.BlessingPrefs().first
+          return first and ("Blessing of " .. first) or "Best for your class"
+        end,
+        blessingChoices,
+        function(v)
+          ns.AskBuffButtons.SetFirst(v or nil)
         end
       )
       y = y - ROW_H - 4
