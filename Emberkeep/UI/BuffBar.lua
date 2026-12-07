@@ -11,7 +11,7 @@
 -- where menu(root) adds a button's own entries to its Shift-right-click menu (every
 -- button's menu also opens Emberkeep's options) and menuHint says what they are.
 -- where action is what a click runs securely ({ type = "item", item } or
--- { type = "spell", spell, unit }) and onClick a plain function
+-- { type = "spell", spell, unit } or { type = "macro", macrotext }) and onClick a plain function
 -- run after it (for what needs no secure button, like a whisper).
 -- or nil when it can't tell right now, which keeps its buttons as they are.
 local _, ns = ...
@@ -170,6 +170,7 @@ local function setAction(b, action)
   b:SetAttribute("item1", action.item)
   b:SetAttribute("spell1", action.spell)
   b:SetAttribute("unit1", action.unit)
+  b:SetAttribute("macrotext1", action.macrotext)
 end
 
 local function paint(b, reminder)
@@ -319,16 +320,30 @@ local EVENTS = {
   "SPELLS_CHANGED",
   "UNIT_CONNECTION",
   "UNIT_AURA",
+  "UNIT_INVENTORY_CHANGED", -- a weapon swapped, or its buff put on or run out
 }
 
 -- Party members walk in and out of range without an event, so in a group
--- the row is redrawn every few seconds as well. So is it while a source sets
--- BuffBar.wantsTick (XP food missing: its tooltip may still be loading).
+-- the row is redrawn every few seconds as well. So is it while a source asks
+-- for it with BuffBar.WantTick (XP food missing: its tooltip may still be
+-- loading; a weapon buff counting down to its last 2 minutes).
 local GROUP_TICK = 5
+local tickers = {}
+
+function BuffBar.WantTick(source, on)
+  tickers[source] = on and true or nil
+end
+
+function BuffBar.Ticking()
+  return next(tickers) ~= nil
+end
 
 local function handle(event, unit)
   if event == "UNIT_AURA" and not (unit == "player" or tostring(unit):find("^party%d$")) then
     return -- target, nameplates, raid members outside the party
+  end
+  if event == "UNIT_INVENTORY_CHANGED" and unit ~= "player" then
+    return
   end
   if event == "PLAYER_REGEN_DISABLED" then
     -- The last moment before combat locks the buttons. Locked again, so
@@ -361,7 +376,7 @@ function BuffBar.Init()
   end)
   if C_Timer and C_Timer.NewTicker then
     C_Timer.NewTicker(GROUP_TICK, function()
-      if (IsInGroup and IsInGroup()) or BuffBar.wantsTick then
+      if (IsInGroup and IsInGroup()) or BuffBar.Ticking() then
         BuffBar.Queue()
       end
     end)

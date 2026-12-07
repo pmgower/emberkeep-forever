@@ -777,6 +777,92 @@ describe("the addon in a stand-in client", function()
       assert.is_true(ns.BuffBar.Shown()[1].empty, "no well-fed food in the bags")
     end)
 
+    it("puts the stone you pick on each weapon of a dual wielder, by slot", function()
+      local names = {
+        [500] = { "Sword", 2, 7, "INVTYPE_WEAPON", 1 },
+        [501] = { "Mace", 2, 4, "INVTYPE_WEAPON", 1 },
+        [2862] = { "Rough Sharpening Stone", 0, 8, "", 1 },
+        [2871] = { "Heavy Sharpening Stone", 0, 8, "", 15 },
+        [3239] = { "Rough Weightstone", 0, 8, "", 1 },
+      }
+      state.worn = { [16] = { id = 500, name = "Sword" }, [17] = { id = 501, name = "Mace" } }
+      state.bag = {
+        size = 16,
+        [1] = { id = 2862, name = "Rough Sharpening Stone", count = 5 },
+        [2] = { id = 2871, name = "Heavy Sharpening Stone", count = 2 },
+        [3] = { id = 3239, name = "Rough Weightstone", count = 3 },
+      }
+      local enchants = { false, nil, nil, nil, false, nil }
+      local real = {
+        info = _G.C_Item.GetItemInfoInstant,
+        get = _G.C_Item.GetItemInfo,
+        shift = _G.IsShiftKeyDown,
+      }
+      _G.C_Item.GetItemInfoInstant = function(id)
+        local n = names[id]
+        return id, nil, nil, n and n[4] or "", 134400, n and n[2], n and n[3]
+      end
+      _G.C_Item.GetItemInfo = function(id)
+        local n = names[id]
+        return n and n[1], nil, 1, 15, n and n[5]
+      end
+      _G.GetWeaponEnchantInfo = function()
+        return unpack(enchants, 1, 6)
+      end
+      state.buffs = {}
+      local function weapon(hand)
+        for _, b in ipairs(ns.BuffBar.Shown()) do
+          if b.key == "weapon-" .. hand then
+            return b
+          end
+        end
+      end
+      ns.BuffBar.Refresh()
+      assert.are.same(
+        { type = "macro", macrotext = "/use item:2871\n/use 16" },
+        weapon("main").action,
+        "the best sharpening stone on the sword"
+      )
+      assert.are.same(
+        { type = "macro", macrotext = "/use item:3239\n/use 17" },
+        weapon("off").action,
+        "a weightstone on the mace"
+      )
+      local b
+      for _, f in ipairs(wow.frames) do
+        local r = rawget(f, "reminder")
+        if type(r) == "table" and r.key == "weapon-main" then
+          b = f
+        end
+      end
+      assert.are.equal("/use item:2871\n/use 16", b:GetAttribute("macrotext1"))
+      _G.IsShiftKeyDown = function()
+        return true
+      end
+      b._scripts.PostClick(b, "RightButton", false)
+      _G.IsShiftKeyDown = real.shift
+      assert.are.same({ "Main hand: your weapon buff" }, wow.menu.titles)
+      wow.menu.buttons["Rough Sharpening Stone (5)"]()
+      ns.BuffBar.Refresh()
+      assert.are.same("/use item:2862\n/use 16", weapon("main").action.macrotext, "your pick")
+      assert.are.same({ main = 2862 }, EmberkeepDB.characters[ns.Game.CurrentKey()].weaponBuffs)
+      local pick = ns.OptionsPage.controls.weapon_main
+      ns.OptionsPage.Refresh()
+      assert.are.equal("Rough Sharpening Stone", pick.value, "the options show the pick")
+      enchants = { true, 600000, 0, 1, true, 90000 }
+      ns.BuffBar.Refresh()
+      assert.is_nil(weapon("main"), "10 minutes left is plenty")
+      assert.truthy(weapon("off").tooltip.lines[1]:find("runs out in 1 min", 1, true))
+      assert.is_true(ns.BuffBar.Ticking(), "watches the buff count down")
+      EmberkeepDB.settings.weaponButtons = false
+      ns.BuffBar.Refresh()
+      assert.is_nil(weapon("off"), "turned off in the options")
+      EmberkeepDB.settings.weaponButtons = true
+      EmberkeepDB.characters[ns.Game.CurrentKey()].weaponBuffs = nil
+      _G.GetWeaponEnchantInfo, state.worn, state.bag = nil, nil, nil
+      _G.C_Item.GetItemInfoInstant, _G.C_Item.GetItemInfo = real.info, real.get
+    end)
+
     it("offers XP food once its tooltip's XP line loads, even after an early read without it", function()
       local wolf = 2680
       local use = "Use: Restores 72 health over 18 sec.  Must remain seated while eating."
@@ -803,7 +889,7 @@ describe("the addon in a stand-in client", function()
       local food = ns.BuffBar.Shown()[1]
       assert.is_nil(food.empty, "found on the next look, not kept as a no")
       assert.are.same({ type = "item", item = "item:2680" }, food.action)
-      assert.is_true(ns.BuffBar.wantsTick, "keeps looking while food is missing")
+      assert.is_true(ns.BuffBar.Ticking(), "keeps looking while food is missing")
       _G.C_TooltipInfo, state.bag = nil, nil
       _G.C_Item.GetItemInfoInstant, _G.C_Item.GetItemInfo = real.info, real.get
     end)

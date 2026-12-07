@@ -35,6 +35,7 @@ Core\Attention.lua
 Core\AltCard.lua
 Core\XpBuffs.lua
 Core\ClassBuffs.lua
+Core\WeaponBuffs.lua
 Core\XpBar.lua
 Core\Junk.lua
 Core\Consumables.lua
@@ -58,6 +59,7 @@ UI\Mover.lua
 UI\BuffBar.lua
 UI\XpBuffButtons.lua
 UI\ClassBuffButtons.lua
+UI\WeaponBuffButtons.lua
 UI\AskBuffButtons.lua
 UI\XpBar.lua
 UI\XpBarPage.lua

@@ -29,7 +29,7 @@ read_globals = {
   -- Location column
   "GetSubZoneText",
   -- Gear
-  "C_Item", "GetInventoryItemID", "GetInventoryItemLink",
+  "C_Item", "GetInventoryItemID", "GetInventoryItemLink", "GetWeaponEnchantInfo",
   "GetInventorySlotInfo", "HandleModifiedItemClick", "IsModifiedClick",
   "ITEM_QUALITY_COLORS",
   -- Professions

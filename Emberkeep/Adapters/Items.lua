@@ -430,6 +430,68 @@ function Items.WellFedFoods()
 end
 
 -- How many of an item are in the bags.
+-- The weapons in the main and off hand that a weapon buff can go on:
+-- { main = { id, subclass, twoHand }, off = ... }. A shield or held-in-off-hand
+-- item isn't a weapon (item class 2), so the off hand is left out then.
+local WEAPON = 2
+function Items.Weapons()
+  local out = {}
+  if not (GetInventoryItemID and C_Item and C_Item.GetItemInfoInstant) then
+    return out
+  end
+  for _, hand in ipairs(ns.WeaponBuffs.HANDS) do
+    local id = plain(GetInventoryItemID("player", hand.slot))
+    if id then
+      local _, _, _, equipLoc, _, classId, subclass = C_Item.GetItemInfoInstant(id)
+      if plain(classId) == WEAPON and plain(subclass) then
+        out[hand.key] = { id = id, subclass = subclass, twoHand = equipLoc == "INVTYPE_2HWEAPON" or nil }
+      end
+    end
+  end
+  return out
+end
+
+-- Each hand's temporary buff: { main = { has, msLeft }, off = ... }, or nil
+-- when the game can't say.
+function Items.WeaponEnchants()
+  if not GetWeaponEnchantInfo then
+    return nil
+  end
+  local hasMain, mainLeft, _, _, hasOff, offLeft = GetWeaponEnchantInfo()
+  return {
+    main = { has = plain(hasMain) and true or false, msLeft = plain(mainLeft) },
+    off = { has = plain(hasOff) and true or false, msLeft = plain(offLeft) },
+  }
+end
+
+-- Stones, oils and poisons in the bags: { { id, name, count, minLevel } }.
+-- Told apart by name (WeaponBuffs.Kind). Items whose name hasn't loaded are
+-- asked for and read next time.
+function Items.WeaponBuffItems()
+  local reading = Items.Carried()
+  local counts, order = {}, {}
+  for _, it in ipairs(reading and reading.items or {}) do
+    if not counts[it.id] then
+      order[#order + 1] = it.id
+      counts[it.id] = 0
+    end
+    counts[it.id] = counts[it.id] + (it.count or 1)
+  end
+  local list = {}
+  for _, id in ipairs(order) do
+    local name, _, _, _, minLevel = C_Item.GetItemInfo(id)
+    name = plain(name)
+    if name then
+      if ns.WeaponBuffs.Kind(name) then
+        list[#list + 1] = { id = id, name = name, count = counts[id], minLevel = plain(minLevel) or 0 }
+      end
+    elseif C_Item.RequestLoadItemDataByID then
+      C_Item.RequestLoadItemDataByID(id)
+    end
+  end
+  return list
+end
+
 function Items.Count(id)
   local count = C_Item.GetItemCount and plain(C_Item.GetItemCount(id))
   return tonumber(count) or 0
