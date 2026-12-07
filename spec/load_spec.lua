@@ -1101,6 +1101,26 @@ describe("the addon in a stand-in client", function()
       b._scripts.PostClick(b, "LeftButton", false)
       assert.are.same({ { ns.ClassBuffs.AskText("blessing", "Might"), "WHISPER", "Tus-Praytell" } }, whispers)
       ns.AskBuffButtons.Forget()
+      ns.BuffBar.Refresh()
+      local shift = _G.IsShiftKeyDown
+      _G.IsShiftKeyDown = function()
+        return true
+      end
+      b._scripts.PostClick(b, "RightButton", false)
+      _G.IsShiftKeyDown = shift
+      assert.are.same({ "Blessing to ask Tus for" }, wow.menu.titles)
+      wow.menu.buttons["Blessing of Kings"]()
+      ns.BuffBar.Refresh()
+      local r = rawget(b, "reminder")
+      assert.are.equal("Ask for Blessing of Kings", r.tooltip.title, "your pick from Tus")
+      assert.are.same(
+        { from = { Tus = "Kings" } },
+        EmberkeepDB.characters[ns.Game.CurrentKey()].blessings,
+        "kept for this character"
+      )
+      ns.OptionsPage.Refresh()
+      assert.are.equal("Best for your class", ns.OptionsPage.controls.blessingFirst.value)
+      EmberkeepDB.characters[ns.Game.CurrentKey()].blessings = nil
       _G.UnitExists, _G.SendChatMessage = nil, nil
       _G.UnitName, _G.UnitClass = real.UnitName, real.UnitClass
     end)
