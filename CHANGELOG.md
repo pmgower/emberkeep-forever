@@ -1,3 +1,11 @@
+## 0.6.2
+
+- Weapon buffs: the buff bar now reminds you when a weapon has no stone, oil, poison or shaman imbue on it, or under 2 minutes left, and you have one that fits. Click to put it on that weapon. Dual wielders get a button for each hand
+- Pick your weapon buff for each hand by Shift-right-clicking its button or on the Buff bar options page. When your pick runs out, the next best is used
+- Blessing priority: set the order you want Might, Wisdom and Kings in on the Buff bar options page (it starts as your class's order). Each paladin is asked for the next blessing down the list that you don't have. Shift-right-click a paladin's ask button to see the order and change it
+- Raids: the buff bar now covers the whole raid, not just your party: class buffs to cast and buffs to ask for
+- Asking for a buff now waits until the player who can give it is close enough to cast it on you
+
 ## 0.6.1
 
 - Fixed: Ctrl + mouse wheel on the buff row or XP bar zoomed the camera once the cursor slipped off the bar, and the bar jumped as it resized. It now grows and shrinks from its middle and keeps resizing until you let go of Ctrl
