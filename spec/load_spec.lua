@@ -1044,6 +1044,16 @@ describe("the addon in a stand-in client", function()
       _G.SendChatMessage = function(text, kind, _, to)
         whispers[#whispers + 1] = { text, kind, to }
       end
+      local near = false
+      _G.UnitIsVisible = function()
+        return true
+      end
+      _G.UnitInRange = function()
+        return near, true
+      end
+      ns.BuffBar.Refresh()
+      assert.are.same({}, keys(), "not while the mage is out of range")
+      near = true
       ns.BuffBar.Refresh()
       assert.are.same({ "ask-intellect" }, keys())
       local b
@@ -1062,6 +1072,7 @@ describe("the addon in a stand-in client", function()
       ns.BuffBar.Refresh()
       assert.are.same({}, keys(), "not asked again straight away")
       ns.AskBuffButtons.Forget()
+      _G.UnitIsVisible, _G.UnitInRange = nil, nil
       _G.UnitExists, _G.SendChatMessage = nil, nil
       _G.UnitName, _G.UnitClass = real.UnitName, real.UnitClass
     end)
@@ -1087,6 +1098,9 @@ describe("the addon in a stand-in client", function()
       end
       _G.SendChatMessage = function(text, kind, _, to)
         whispers[#whispers + 1] = { text, kind, to }
+      end
+      _G.UnitIsVisible = function()
+        return true
       end
       ns.BuffBar.Refresh()
       local b
@@ -1121,6 +1135,7 @@ describe("the addon in a stand-in client", function()
       ns.OptionsPage.Refresh()
       assert.are.equal("Best for your class", ns.OptionsPage.controls.blessingFirst.value)
       EmberkeepDB.characters[ns.Game.CurrentKey()].blessings = nil
+      _G.UnitIsVisible = nil
       _G.UnitExists, _G.SendChatMessage = nil, nil
       _G.UnitName, _G.UnitClass = real.UnitName, real.UnitClass
     end)

@@ -311,6 +311,13 @@ function ClassBuffs.ToCast(class, known, units)
   return list
 end
 
+-- Who can be asked for a buff: alive, online, and close enough to cast it
+-- on you (the same range check as buffing them). A whisper reaches anyone,
+-- but asking someone across the zone only gets a "come here first".
+local function canGive(u)
+  return not u.dead and not u.offline and u.inRange ~= false
+end
+
 local function recentlyAsked(asked, name, key, now)
   local at = asked and asked[name .. ":" .. key]
   return at and now - at < ClassBuffs.ASK_COOLDOWN
@@ -334,7 +341,7 @@ local function blessingAsks(myClass, me, party, asked, now, prefs)
   end
   local paladins = {}
   for _, u in ipairs(party) do
-    if u.class == "PALADIN" and not u.dead and not u.offline and not blessedBy(me, u.name) then
+    if u.class == "PALADIN" and canGive(u) and not blessedBy(me, u.name) then
       paladins[#paladins + 1] = u
     end
   end
@@ -379,7 +386,7 @@ end
 -- { key, from (their name), to (who to whisper), class, blessing }: one for
 -- each buff, from the first party member of that class (blessings: one from
 -- each paladin, naming the kind). Not ones the player's own class gives, nor
--- from someone dead or offline, nor one asked for in the last ASK_COOLDOWN
+-- from someone dead, offline or out of range, nor one asked for in the last ASK_COOLDOWN
 -- seconds. me: the player's unit entry; party: the others. asked maps
 -- "name:key" to when the player last asked. prefs: the blessing picks, as
 -- for blessingAsks.
@@ -394,7 +401,7 @@ function ClassBuffs.ToAsk(myClass, me, party, asked, now, prefs)
       end
     elseif buff.ask and buff.class ~= myClass and wants(buff, me) and not ClassBuffs.Has(buff, me.auras) then
       for _, u in ipairs(party) do
-        if u.class == buff.class and not u.dead and not u.offline then
+        if u.class == buff.class and canGive(u) then
           if not recentlyAsked(asked, u.name, buff.key, now) then
             list[#list + 1] = { key = buff.key, from = u.name, to = u.whisper or u.name, class = u.class }
           end
