@@ -420,6 +420,48 @@ function W.install(state)
   _G.IsControlKeyDown = function()
     return state.ctrl == true
   end
+  -- An open profession window: state.trade = { name, line, recipes = { { id,
+  -- name, learned, categoryID, profession } }, categories = { [id] = name } },
+  -- or nil when none is open. A recipe's profession defaults to the window's.
+  _G.C_TradeSkillUI = {
+    IsTradeSkillReady = function()
+      return state.trade ~= nil
+    end,
+    IsTradeSkillLinked = function()
+      return false
+    end,
+    IsTradeSkillGuild = function()
+      return false
+    end,
+    GetBaseProfessionInfo = function()
+      return state.trade and { professionName = state.trade.name, professionID = state.trade.line } or {}
+    end,
+    GetAllRecipeIDs = function()
+      local ids = {}
+      for _, r in ipairs(state.trade and state.trade.recipes or {}) do
+        ids[#ids + 1] = r.id
+      end
+      return ids
+    end,
+    GetRecipeInfo = function(id)
+      for _, r in ipairs(state.trade and state.trade.recipes or {}) do
+        if r.id == id then
+          return { name = r.name, learned = r.learned, categoryID = r.categoryID, relativeDifficulty = 1 }
+        end
+      end
+    end,
+    GetProfessionInfoByRecipeID = function(id)
+      for _, r in ipairs(state.trade and state.trade.recipes or {}) do
+        if r.id == id then
+          return { professionName = r.profession or state.trade.name, professionID = state.trade.line }
+        end
+      end
+    end,
+    GetCategoryInfo = function(id)
+      local name = state.trade and state.trade.categories and state.trade.categories[id]
+      return name and { name = name, uiOrder = id } or nil
+    end,
+  }
   _G.GetBuildInfo = function()
     return "1.60.1", "60000", "Nov 1 2026", 16001
   end

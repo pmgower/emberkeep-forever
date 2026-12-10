@@ -512,6 +512,7 @@ local recipesPending, tradeOpen = false, false
 
 local function recipesChanged(key)
   ns.MainWindow.RefreshIfShown()
+  ns.RecipesWindow.RefreshIfShowing(key)
 end
 
 local function readRecipes()

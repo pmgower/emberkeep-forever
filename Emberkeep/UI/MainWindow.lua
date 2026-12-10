@@ -272,7 +272,7 @@ local focuses = {
     key = "professions",
     title = "Professions",
     area = "professions",
-    footer = "Click a profession's title to sort by it",
+    footer = "Click a skill to see its recipes, or a title to sort",
     columns = {}, -- set by build: a column per profession
   },
 }
@@ -304,11 +304,12 @@ PROFESSIONS.build = function(db)
   PROFESSIONS.columns = shown
   local grid = {}
   for _, r in ipairs(rows) do
-    local line = { key = r.key, cells = { classColored(r.name, r.classFile), r.level } }
+    local line = { key = r.key, cells = { classColored(r.name, r.classFile), r.level }, profs = {} }
     if r.skills then
       for _, c in ipairs(columns) do
         local p = r.skills[c.key]
         line.cells[#line.cells + 1] = p and ns.Professions.Text(p) or (DIM .. "-|r")
+        line.profs[#line.cells] = p and c.key or nil -- clicking this cell opens its recipes
       end
     else
       line.cells[3], line.span = DIM .. "Not read yet|r", 3
@@ -336,6 +337,7 @@ PROFESSIONS.tooltip = function(c)
     end
   end
   GameTooltip:AddLine("As of " .. ns.Format.Ago(saved.at, ns.Game.Now()), 0.56, 0.6, 0.65)
+  GameTooltip:AddLine("Click a skill to see its recipes", 0.56, 0.6, 0.65)
 end
 
 -- The Search tab: an item on any alt, from the box beside the tabs. Each
@@ -622,6 +624,22 @@ local function rowMenu(owner)
   end)
 end
 
+-- The column under the cursor on a row button, from the x and width of each
+-- column as last laid out (b.edges).
+local function columnAt(b)
+  local left, scale = b:GetLeft(), b:GetEffectiveScale()
+  if not (b.edges and left and scale and scale > 0) then
+    return nil
+  end
+  local x = GetCursorPosition() / scale - left
+  for c, e in ipairs(b.edges) do
+    if x >= e[1] and x < e[1] + e[2] then
+      return c
+    end
+  end
+  return nil
+end
+
 -- An invisible button per row for the hover tooltip, their Character tab (left-click)
 -- and the right-click menu; it forwards drags so the window still moves when
 -- grabbed by a row.
@@ -651,6 +669,8 @@ local function hover(r)
         end
       elseif button == "RightButton" then
         rowMenu(self)
+      elseif self.profs and self.profs[columnAt(self) or 0] then -- a skill on the Professions tab
+        ns.RecipesWindow.Show(self.key, self.profs[columnAt(self)])
       elseif self.key and ns.db.characters[self.key] then
         MainWindow.ShowCharacter(self.key)
       end
@@ -1205,6 +1225,7 @@ local function layout(grid)
     header[i] = col[1]
   end
   local lines = { { cells = header } }
+  local edges = {} -- each column's x and width, for clicks on a cell
   keys = {}
   for _, row in ipairs(grid) do
     lines[#lines + 1] = row
@@ -1225,6 +1246,7 @@ local function layout(grid)
       local b = hover(r)
       -- false, not nil: a reused button must forget the last row's fields
       b.key, b.link, b.item, b.tab = row.key or false, row.link or false, row.item or false, row.tab or false
+      b.profs, b.edges = row.profs or false, edges
       b:ClearAllPoints()
       b:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y + 2)
       b:SetSize(width + 4, ROW_H)
@@ -1259,6 +1281,7 @@ local function layout(grid)
         local pipsW = PIPS * (PIP + PIP_GAP)
         textX, textW = x + pipsW + 4, w - pipsW - 8
       end
+      edges[c] = edges[c] or { x, w }
       fs:ClearAllPoints()
       fs:SetPoint("TOPLEFT", content, "TOPLEFT", textX, y)
       fs:SetWidth(textW)

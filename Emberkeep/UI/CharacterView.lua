@@ -269,6 +269,9 @@ local function professionTooltip(self)
   elseif rank and rank.capped then
     GameTooltip:AddLine("Highest rank, fully trained", 0.56, 0.6, 0.65)
   end
+  if ns.Recipes.HasRecipes(p.title) then
+    GameTooltip:AddLine("Click to see the recipes", 0.56, 0.6, 0.65)
+  end
   GameTooltip:Show()
 end
 
@@ -381,6 +384,11 @@ local function buildCard(stageW)
     r.hit:SetSize(slotW - 24, 20)
     r.hit:SetScript("OnEnter", professionTooltip)
     r.hit:SetScript("OnLeave", hideTooltip)
+    r.hit:SetScript("OnClick", function(self)
+      if self.prof then
+        ns.RecipesWindow.Show(CharacterView.Key(), self.prof.title)
+      end
+    end)
     r.slotW = slotW
     strip.profs[i] = r
   end
