@@ -1446,6 +1446,51 @@ describe("the addon in a stand-in client", function()
     assert.are.equal(2, drawn, "Brakka's row and the All characters total")
   end)
 
+  it("saves the recipes when a profession window opens, and shows them in the recipe window", function()
+    wow.fire("PLAYER_ENTERING_WORLD", true, false)
+    state.trade = {
+      name = "Alchemy",
+      line = 171,
+      categories = { [5] = "Potions" },
+      recipes = {
+        { id = 1, name = "Minor Healing Potion", learned = true, categoryID = 5 },
+        { id = 2, name = "Swiftness Potion", learned = false, categoryID = 5 },
+        { id = 3, name = "Rough Arrow", learned = true, profession = "Engineering" }, -- a stray
+      },
+    }
+    wow.fire("TRADE_SKILL_SHOW")
+    local c = EmberkeepDB.characters["Brakka-Nightfall"]
+    assert.are.same(
+      { 1 },
+      (function()
+        local ids = {}
+        for id in pairs(c.recipes.Alchemy.list) do
+          ids[#ids + 1] = id
+        end
+        return ids
+      end)()
+    )
+    assert.are.equal("Potions", c.recipes.Alchemy.list[1].category)
+    -- Learning one adds it; closing the window and an empty list keep them.
+    state.trade.recipes[2].learned = true
+    wow.fire("NEW_RECIPE_LEARNED", 2)
+    assert.are.equal("Swiftness Potion", c.recipes.Alchemy.list[2].name)
+    wow.fire("TRADE_SKILL_CLOSE")
+    state.trade = nil
+    wow.fire("TRADE_SKILL_LIST_UPDATE")
+    assert.is_not_nil(c.recipes.Alchemy.list[1])
+    assert.is_true(ns.RecipesWindow.Show("Brakka-Nightfall", "Alchemy"))
+    local drawn = {}
+    for _, f in ipairs(wow.frames) do
+      if f._shown and type(f._text) == "string" then
+        drawn[#drawn + 1] = f._text
+      end
+    end
+    assert.truthy(table.concat(drawn, "\n"):find("Minor Healing Potion", 1, true))
+    assert.is_false(ns.RecipesWindow.Show("Brakka-Nightfall", "Alchemy"), "a second click closes it")
+    assert.is_true(ns.RecipesWindow.Show("Brakka-Nightfall", "Tailoring"), "one never read says so")
+  end)
+
   it("won't forget the character you're logged in on", function()
     SlashCmdList.EMBERKEEP("forget Brakka")
     assert.is_not_nil(EmberkeepDB.characters["Brakka-Nightfall"])
