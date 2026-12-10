@@ -70,6 +70,23 @@ describe("Roster.Observe", function()
     assert.are.equal(0, store["Brakka-Nightfall"].money)
   end)
 
+  it("keeps a level gained this session when the logout read reports the old one", function()
+    local store = {}
+    Roster.Observe(store, sighting({ level = 20 }), 1) -- logged in at 20
+    Roster.Observe(store, sighting({ level = 21 }), 2) -- dinged
+    Roster.Observe(store, sighting({ level = 20 }), 3, { loggingOut = true })
+    local c = store["Brakka-Nightfall"]
+    assert.are.equal(21, c.level)
+    assert.are.equal(3, c.lastSeen)
+  end)
+
+  it("still saves a character first seen while logging out, without a level", function()
+    local store = {}
+    local key = Roster.Observe(store, sighting({ level = 20 }), 1, { loggingOut = true })
+    assert.are.equal("Brakka-Nightfall", key)
+    assert.is_nil(store[key].level)
+  end)
+
   it("ignores a sighting with no name or realm", function()
     local store = {}
     assert.is_nil(Roster.Observe(store, sighting({ name = "" }), 1))
