@@ -299,6 +299,115 @@ function Game.Professions()
   return reading
 end
 
+-- The open profession window's recipes, for Recipes.Observe. Forever has the
+-- modern C_TradeSkillUI (as Alts Forever reads it): the list is only there
+-- while the window is open. nil when no window of the character's own is
+-- ready (a linked or guild window shows someone else's recipes).
+local function tradeSkills()
+  local ts = C_TradeSkillUI
+  if not (ts and ts.GetAllRecipeIDs and ts.GetRecipeInfo and ts.GetBaseProfessionInfo) then
+    return nil
+  end
+  if ts.IsTradeSkillReady and not ts.IsTradeSkillReady() then
+    return nil
+  end
+  if
+    (ts.IsTradeSkillLinked and ts.IsTradeSkillLinked()) or (ts.IsTradeSkillGuild and ts.IsTradeSkillGuild())
+  then
+    return nil
+  end
+  return ts
+end
+
+local function professionName(info)
+  if type(info) ~= "table" then
+    return nil
+  end
+  return plain(info.professionName) or plain(info.parentProfessionName)
+end
+
+-- A category's name and the game's order for it, once per reading.
+local function category(ts, id, seen)
+  if id == nil or not ts.GetCategoryInfo then
+    return nil
+  end
+  if seen[id] == nil then
+    local ok, cat = pcall(ts.GetCategoryInfo, id)
+    local name = ok and type(cat) == "table" and plain(cat.name)
+    seen[id] = (type(name) == "string" and name ~= "") and { name = name, order = plain(cat.uiOrder) }
+      or false
+  end
+  return seen[id] or nil
+end
+
+-- One recipe as Core keeps it, or nil.
+local function recipe(ts, id, seen)
+  local r = ts.GetRecipeInfo(id)
+  local name = type(r) == "table" and plain(r.name)
+  if type(name) ~= "string" then
+    return nil
+  end
+  local cat = category(ts, plain(r.categoryID), seen)
+  local difficulty = plain(r.relativeDifficulty)
+  return {
+    id = id,
+    name = name,
+    icon = plain(r.icon),
+    category = cat and cat.name,
+    order = cat and type(cat.order) == "number" and cat.order or nil,
+    difficulty = type(difficulty) == "number" and difficulty or nil,
+  }
+end
+
+function Game.Recipes()
+  local ts = tradeSkills()
+  if not ts then
+    return nil
+  end
+  local base = ts.GetBaseProfessionInfo()
+  local name = professionName(base)
+  if type(name) ~= "string" then
+    return nil
+  end
+  local reading = { line = plain(base.professionID), name = name, recipes = {} }
+  -- The list can hold another profession's recipes just after switching
+  -- (Alts Forever saw it on Forever), so each learned one is checked.
+  local function ours(id)
+    if not ts.GetProfessionInfoByRecipeID then
+      return true
+    end
+    return professionName(ts.GetProfessionInfoByRecipeID(id)) == name
+  end
+  local seen = {}
+  for _, id in ipairs(ts.GetAllRecipeIDs() or {}) do
+    id = plain(id)
+    local info = id and ts.GetRecipeInfo(id)
+    if type(info) == "table" and plain(info.learned) and ours(id) then
+      local r = recipe(ts, id, seen)
+      if r then
+        reading.recipes[#reading.recipes + 1] = r
+      end
+    end
+  end
+  return reading
+end
+
+-- A recipe just learned (NEW_RECIPE_LEARNED), in the same shape, or nil.
+function Game.Recipe(id)
+  local ts = C_TradeSkillUI
+  id = plain(id)
+  if not (id and ts and ts.GetRecipeInfo and ts.GetProfessionInfoByRecipeID) then
+    return nil
+  end
+  local info = ts.GetProfessionInfoByRecipeID(id)
+  local name = professionName(info)
+  local r = name and recipe(ts, id, {})
+  if not r then
+    return nil
+  end
+  return { line = plain(info.professionID), name = name, recipes = { r } }
+end
+
 -- What the Rested views need to know about this moment.
 function Game.RestContext(db, now)
   return {

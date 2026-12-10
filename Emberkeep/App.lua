@@ -179,6 +179,11 @@ frame:RegisterEvent("PLAYERBANKSLOTS_CHANGED") -- moves within the bank itself
 frame:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW")
 frame:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE")
 frame:RegisterEvent("SKILL_LINES_CHANGED")
+frame:RegisterEvent("TRADE_SKILL_SHOW")
+frame:RegisterEvent("TRADE_SKILL_DATA_SOURCE_CHANGED") -- another profession in the same window
+frame:RegisterEvent("TRADE_SKILL_LIST_UPDATE")
+frame:RegisterEvent("TRADE_SKILL_CLOSE")
+frame:RegisterEvent("NEW_RECIPE_LEARNED")
 frame:RegisterEvent("PLAYER_LEAVING_WORLD")
 -- The last few errors Emberkeep hit this session, for /emberkeep feedback and
 -- /emberkeep debug. Kept in memory only, never saved.
@@ -499,6 +504,48 @@ local queueAuras = readQueue(function()
   end
 end)
 
+-- Recipes are only listed while a profession window is open. Opening one (or
+-- switching profession in it) asks for a read; the list may still be loading,
+-- so each list update tries again until one has the recipes. A skill-up while
+-- it's open reads again, as the recipes' colours change with the skill.
+local recipesPending, tradeOpen = false, false
+
+local function recipesChanged(key)
+  ns.MainWindow.RefreshIfShown()
+end
+
+local function readRecipes()
+  local key = ns.Game.CurrentKey()
+  local c = not leaving and key and ns.db.characters[key]
+  local reading = c and ns.Game.Recipes()
+  if not (reading and #reading.recipes > 0) then
+    return
+  end
+  recipesPending = false
+  if ns.Recipes.Observe(c, reading, ns.Game.Now(), ns.Professions) then
+    recipesChanged(key)
+  end
+end
+
+local function recipeEvent(event, arg1)
+  if event == "TRADE_SKILL_CLOSE" then
+    tradeOpen, recipesPending = false, false
+    return
+  elseif event == "NEW_RECIPE_LEARNED" then
+    local key = ns.Game.CurrentKey()
+    local c = key and ns.db.characters[key]
+    if c and ns.Recipes.Learn(c, ns.Game.Recipe(arg1), ns.Game.Now(), ns.Professions) then
+      recipesChanged(key)
+    end
+    recipesPending = tradeOpen
+  elseif event ~= "TRADE_SKILL_LIST_UPDATE" then -- the window opened or changed profession
+    tradeOpen, recipesPending = true, true
+  end
+  if recipesPending then
+    readRecipes()
+  end
+end
+
 local function handle(event, arg1)
   if event == "ADDON_LOADED" then
     if arg1 == addonName then
@@ -569,7 +616,13 @@ local function handle(event, arg1)
   elseif event:find("^BANKFRAME_") or event:find("^PLAYER_INTERACTION_MANAGER_FRAME_") then
     return bankEvent(event, arg1)
   elseif event == "SKILL_LINES_CHANGED" then
+    if tradeOpen then
+      recipesPending = true
+      readRecipes()
+    end
     return skillsChanged()
+  elseif event:find("^TRADE_SKILL_") or event == "NEW_RECIPE_LEARNED" then
+    return recipeEvent(event, arg1)
   elseif event == "TRAIT_TREE_CURRENCY_INFO_UPDATED" then
     return readRank()
   elseif event == "PLAYER_LEAVING_WORLD" then

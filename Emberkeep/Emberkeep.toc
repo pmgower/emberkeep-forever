@@ -30,6 +30,7 @@ Core\Gear.lua
 Core\Bags.lua
 Core\Mail.lua
 Core\Professions.lua
+Core\Recipes.lua
 Core\Legacy.lua
 Core\Attention.lua
 Core\AltCard.lua

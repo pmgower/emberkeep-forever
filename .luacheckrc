@@ -34,6 +34,8 @@ read_globals = {
   "ITEM_QUALITY_COLORS",
   -- Professions
   "GetProfessions", "GetProfessionInfo", "strlenutf8",
+  -- Recipes
+  "C_TradeSkillUI",
   -- Bags
   "C_Container", "GetKeyRingSize", "NUM_TOTAL_EQUIPPED_BAG_SLOTS",
   -- Mail
