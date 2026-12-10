@@ -1,8 +1,10 @@
 -- Roster: every character the player has logged in on, keyed "Name-Realm".
 -- Pure Lua. Adapters hand it sightings (what the game reported just now);
 -- it keeps the last good value of each field, so a blank read never wipes
--- what was saved. While logging out the game can also report level 0 and
--- 0 gold, so a logout sighting's zero gold is ignored too.
+-- what was saved. While logging out the game can also report 0 gold, so a
+-- logout sighting's zero gold is ignored too, and its level isn't read at
+-- all: Forever reports the level you logged in at (or 0), not the one you
+-- reached since.
 local _, ns = ...
 ns = ns or {}
 local Roster = {}
@@ -71,7 +73,10 @@ function Roster.Observe(store, sighting, now, opts)
   if sighting.sex == 2 or sighting.sex == 3 then
     c.sex = sighting.sex
   end
-  if type(sighting.level) == "number" and sighting.level > 0 then
+  -- Seen in game: a shaman who dinged 21 read 20 at logout, which undid the
+  -- level-up until the next login. The level-up and the reads before logout
+  -- have already saved the right level.
+  if not loggingOut and type(sighting.level) == "number" and sighting.level > 0 then
     c.level = sighting.level
   end
   if

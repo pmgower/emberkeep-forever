@@ -1277,6 +1277,18 @@ describe("the addon in a stand-in client", function()
     assert.are.equal(35, EmberkeepDB.characters["Brakka-Nightfall"].level)
   end)
 
+  it("keeps the level gained this session when logout reports the login level", function()
+    -- Seen in game on a ding to 21: PLAYER_LEVEL_UP while the game still says
+    -- 20, later reads say 21, then the logout read says 20 again.
+    state.level = 34
+    wow.fire("PLAYER_LEVEL_UP", 35)
+    state.level = 35
+    wow.fire("PLAYER_XP_UPDATE", "player")
+    state.level = 34
+    wow.fire("PLAYER_LOGOUT")
+    assert.are.equal(35, EmberkeepDB.characters["Brakka-Nightfall"].level)
+  end)
+
   it("does not save a value the client hides from addons", function()
     state.zone = "Hidden"
     state.secret = "Hidden"
