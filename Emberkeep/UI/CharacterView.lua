@@ -386,9 +386,8 @@ local function buildCard(stageW)
     r.hit = CreateFrame("Button", nil, strip)
     r.hit:SetPoint("TOPLEFT", r.icon, "TOPLEFT", -2, 2)
     r.hit:SetSize(slotW - 24, 20)
-    local light = r.hit:CreateTexture(nil, "HIGHLIGHT")
-    light:SetAllPoints()
-    light:SetColorTexture(1, 1, 1, 0.08)
+    r.hit.light = r.hit:CreateTexture(nil, "HIGHLIGHT")
+    r.hit.light:SetAllPoints()
     r.hit:SetScript("OnEnter", professionTooltip)
     r.hit:SetScript("OnLeave", hideTooltip)
     r.hit:SetScript("OnClick", function(self)
@@ -1064,6 +1063,12 @@ local function paintStrip(info)
     local p = profs[i]
     showAll({ r.icon, r.value, r.hit }, p ~= nil)
     r.hit.prof = p
+    -- Gold under the mouse where a click opens the recipes.
+    if p and ns.Recipes.HasRecipes(p.title) then
+      r.hit.light:SetColorTexture(1, 0.82, 0, 0.18)
+    else
+      r.hit.light:SetColorTexture(1, 1, 1, 0.05)
+    end
     if p then
       r.icon:ClearAllPoints()
       local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
