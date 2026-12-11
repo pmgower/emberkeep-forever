@@ -1,3 +1,9 @@
+## 0.7.0
+
+- Recipes: see what any alt can make. Click a profession skill on the Professions tab, or a profession on the alt card, to open that alt's recipes by category, with a search box and each recipe's skill-up colour
+- Open each profession once on each alt so Emberkeep can save its recipes. New recipes are added as you learn them. A small book marks the skills whose recipes are saved
+- Fixed: an alt's level went back to the level it logged in at when you logged out after levelling up
+
 ## 0.6.2
 
 - Weapon buffs: the buff bar now reminds you when a weapon has no stone, oil, poison or shaman imbue on it, or under 2 minutes left, and you have one that fits. Click to put it on that weapon. Dual wielders get a button for each hand
