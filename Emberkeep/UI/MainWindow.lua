@@ -26,6 +26,8 @@ local BODY_TOP = 24 + 4 + TAB_H + 8
 local ICONS = "Interface\\Icons\\"
 local WARN_RGB, GOLD_RGB = { 0.88, 0.63, 0.25 }, { 1, 0.82, 0 }
 local MAIL_ICON = ICONS .. "INV_Letter_15"
+-- After a skill on the Professions tab whose recipes are saved: click it to see them.
+local BOOK = "|T" .. ICONS .. "INV_Misc_Book_09:12:12:2:0|t"
 -- The areas, in tab order. An area's sections are the focuses that name it.
 local AREAS = {
   { key = "roster", title = "Roster", icon = ICONS .. "INV_Misc_Book_09" },
@@ -294,7 +296,7 @@ PROFESSIONS.build = function(db)
     end
     shown[#shown + 1] = {
       title,
-      math.max(56, (strlenutf8 and strlenutf8(c.short) or #c.short) * 6 + 14),
+      math.max(70, (strlenutf8 and strlenutf8(c.short) or #c.short) * 6 + 14), -- "245/300" and a book
       full = c.title,
       sort = c.key,
       dim = c.missing,
@@ -306,9 +308,11 @@ PROFESSIONS.build = function(db)
   for _, r in ipairs(rows) do
     local line = { key = r.key, cells = { classColored(r.name, r.classFile), r.level }, profs = {} }
     if r.skills then
+      local saved = db.characters[r.key] and db.characters[r.key].recipes or {}
       for _, c in ipairs(columns) do
         local p = r.skills[c.key]
-        line.cells[#line.cells + 1] = p and ns.Professions.Text(p) or (DIM .. "-|r")
+        local text = p and ns.Professions.Text(p) or (DIM .. "-|r")
+        line.cells[#line.cells + 1] = (p and saved[c.key]) and (text .. BOOK) or text
         line.profs[#line.cells] = p and c.key or nil -- clicking this cell opens its recipes
       end
     else
@@ -650,6 +654,9 @@ local function hover(r)
     local hl = b:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
     win:AddHighlight(hl)
+    -- On the Professions tab, the skill under the mouse lights up too.
+    b.cellLight = b:CreateTexture(nil, "HIGHLIGHT")
+    win:AddHighlight(b.cellLight)
     b:SetScript("OnEnter", function(self)
       if self.link then
         return itemTooltip(self)
@@ -658,6 +665,17 @@ local function hover(r)
     end)
     b:SetScript("OnLeave", function()
       GameTooltip:Hide()
+    end)
+    b:SetScript("OnUpdate", function(self)
+      local col = self.profs and columnAt(self)
+      local e = col and self.profs[col] and self.edges[col]
+      if not e then
+        return self.cellLight:Hide()
+      end
+      self.cellLight:ClearAllPoints()
+      self.cellLight:SetPoint("TOPLEFT", self, "TOPLEFT", e[1], 0)
+      self.cellLight:SetSize(e[2] - 4, self:GetHeight() or ROW_H)
+      self.cellLight:Show()
     end)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     b:SetScript("OnClick", function(self, button)

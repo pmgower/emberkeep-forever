@@ -13,6 +13,10 @@ local COLUMN_H = 7 * SLOT + 6 * SLOT_GAP
 local CELL, CELL_GAP = 34, 2
 local ROW_H, ICON, SEG_H = 34, 28, 22
 local DIM, WARN, GOLD = "|cff8f98a5", "|cffe0a040", "|cffffd100"
+-- After a profession whose recipes are saved: click it to see them.
+local BOOK = "|TInterface\\Icons\\INV_Misc_Book_09:12:12:2:0|t"
+-- The shown character's saved recipes, for the profession strip.
+local shownRecipes
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 local COIN = "Interface\\Icons\\INV_Misc_Coin_01"
 local SUBS = {
@@ -382,6 +386,9 @@ local function buildCard(stageW)
     r.hit = CreateFrame("Button", nil, strip)
     r.hit:SetPoint("TOPLEFT", r.icon, "TOPLEFT", -2, 2)
     r.hit:SetSize(slotW - 24, 20)
+    local light = r.hit:CreateTexture(nil, "HIGHLIGHT")
+    light:SetAllPoints()
+    light:SetColorTexture(1, 1, 1, 0.08)
     r.hit:SetScript("OnEnter", professionTooltip)
     r.hit:SetScript("OnLeave", hideTooltip)
     r.hit:SetScript("OnClick", function(self)
@@ -1062,7 +1069,8 @@ local function paintStrip(info)
       local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
       r.icon:SetPoint("TOPLEFT", strip, "TOPLEFT", first + col * r.slotW + 10, -5 - row * STRIP_ROW)
       r.icon:SetTexture("Interface\\Icons\\" .. (PROFESSION_ICONS[p.title] or "INV_Misc_QuestionMark"))
-      r.value:SetText(p.max and (p.skill .. "/" .. p.max) or tostring(p.skill))
+      local saved = shownRecipes and shownRecipes[p.title]
+      r.value:SetText((p.max and (p.skill .. "/" .. p.max) or tostring(p.skill)) .. (saved and BOOK or ""))
     end
   end
   showAll({ strip.levelBar, strip.levelBar.fill, strip.levelText }, info.levelFraction ~= nil)
@@ -1080,6 +1088,7 @@ local function paintStrip(info)
 end
 
 local function paintDoll(c)
+  shownRecipes = c.recipes
   local r, g, b = classRgb(c.classFile)
   doll.tint:SetColorTexture(r, g, b, 0.07)
   local info = paintCard(c, r, g, b)
