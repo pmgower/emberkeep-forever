@@ -41,6 +41,7 @@ function CharactersPage.Remove(key)
     return false
   end
   ns.Roster.ForgetKey(ns.db.characters, key)
+  ns.Tooltips.Invalidate()
   ns.Say("removed " .. who)
   ns.MainWindow.RefreshIfShown()
   CharactersPage.Refresh()

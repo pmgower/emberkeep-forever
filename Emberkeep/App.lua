@@ -511,6 +511,7 @@ end)
 local recipesPending, tradeOpen = false, false
 
 local function recipesChanged(key)
+  ns.Tooltips.Invalidate()
   ns.MainWindow.RefreshIfShown()
   ns.RecipesWindow.RefreshIfShowing(key)
 end
@@ -563,6 +564,7 @@ local function handle(event, arg1)
       ns.OptionsPage.Init()
       ns.BuffBar.Init()
       ns.XpBarUI.Init()
+      ns.Tooltips.Init()
     end
     if ns.db then
       ns.CharacterButton.Init()

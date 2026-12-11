@@ -46,6 +46,7 @@ Adapters\Group.lua
 Adapters\Experience.lua
 Adapters\Junk.lua
 Adapters\Macros.lua
+Adapters\Tooltips.lua
 App.lua
 UI\Window.lua
 UI\MainWindow.lua
