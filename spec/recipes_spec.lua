@@ -123,3 +123,65 @@ describe("Recipes.View", function()
     assert.are.equal("none", Recipes.View({}, "Herbalism").state)
   end)
 end)
+
+describe("who can make an item", function()
+  local function with(list)
+    local c = {}
+    Recipes.Observe(c, reading(list), 1, Professions)
+    return c
+  end
+  local function made(id, name, item)
+    local r = recipe(id, name, "Potions", 1, 1)
+    r.item = item
+    return r
+  end
+
+  local characters = {
+    ["Bramble-x"] = with({ made(1, "Minor Healing Potion", 118), made(2, "Elixir of Minor Defense", 5997) }),
+    ["Aldric-x"] = with({ made(1, "Minor Healing Potion", 118) }),
+    ["Cora-x"] = { name = "Cora" }, -- never opened a profession
+  }
+
+  it("indexes each made item by who can make it, by key", function()
+    local makers = Recipes.Makers(characters)
+    assert.are.same({
+      { key = "Aldric-x", profession = "Alchemy" },
+      { key = "Bramble-x", profession = "Alchemy" },
+    }, makers[118])
+    assert.are.same({ { key = "Bramble-x", profession = "Alchemy" } }, makers[5997])
+    assert.is_nil(makers[999])
+  end)
+
+  it("skips recipes saved before the made item was", function()
+    local c = with({ made(1, "Minor Healing Potion", nil) })
+    assert.is_nil(next(Recipes.Makers({ ["Old-x"] = c })))
+  end)
+
+  it("saves the made item again when a recipe saved without one is read", function()
+    local c = with({ made(1, "Minor Healing Potion", nil) })
+    assert.is_true(Recipes.Observe(c, reading({ made(1, "Minor Healing Potion", 118) }), 2, Professions))
+    assert.are.equal(118, c.recipes.Alchemy.list[1].item)
+  end)
+
+  it("lists each recipe once with everyone who knows it, by name", function()
+    local all = Recipes.All(characters, function()
+      return true
+    end)
+    assert.are.equal(2, #all)
+    assert.are.equal("Elixir of Minor Defense", all[1].name)
+    assert.are.equal("Minor Healing Potion", all[2].name)
+    assert.are.equal("Alchemy", all[2].profession)
+    assert.are.equal(118, all[2].item)
+    assert.are.same({ "Aldric-x", "Bramble-x" }, { all[2].makers[1].key, all[2].makers[2].key })
+  end)
+
+  it("keeps only the recipes asked for, by lower-case name and profession", function()
+    local seen
+    local all = Recipes.All(characters, function(r)
+      seen = r
+      return r.name:find("healing", 1, true) ~= nil
+    end)
+    assert.are.equal(1, #all)
+    assert.are.equal("alchemy", seen.profession)
+  end)
+end)

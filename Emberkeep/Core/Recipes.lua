@@ -22,6 +22,7 @@ local function copy(r)
     category = r.category,
     order = r.order,
     difficulty = r.difficulty,
+    item = r.item,
   }
 end
 
@@ -31,10 +32,11 @@ local function same(a, b)
     and a.category == b.category
     and a.order == b.order
     and a.difficulty == b.difficulty
+    and a.item == b.item
 end
 
 -- reading: { line, name, recipes = { { id, name, icon, category, order,
--- difficulty } } }, the learned recipes of the open profession window.
+-- difficulty, item = the item it makes or nil } } }, the learned recipes of the open profession window.
 -- Professions: ns.Professions, for the key. An empty reading is ignored: the
 -- list may not be loaded yet, and it would look like recipes were forgotten.
 -- Returns true if it changed anything.
@@ -130,6 +132,65 @@ function Recipes.View(c, key, search)
     end)
   end
   return { state = "list", at = saved.at, total = count(saved.list), shown = shown, categories = categories }
+end
+
+-- Who can make each item, from every character's saved recipes:
+-- { [item id] = { { key, profession } } }, characters by key. Built once and
+-- kept, since item tooltips ask often.
+function Recipes.Makers(characters)
+  local index = {}
+  for key, c in pairs(characters) do
+    for profession, saved in pairs(type(c) == "table" and c.recipes or {}) do
+      for _, r in pairs(saved.list) do
+        if r.item then
+          local makers = index[r.item] or {}
+          index[r.item] = makers
+          makers[#makers + 1] = { key = key, profession = profession }
+        end
+      end
+    end
+  end
+  for _, makers in pairs(index) do
+    table.sort(makers, function(a, b)
+      return a.key < b.key
+    end)
+  end
+  return index
+end
+
+-- Every saved recipe, once per recipe, with who knows it: { { id, name, icon,
+-- item, profession, makers = { { key, difficulty } } } }, by name. keep(r)
+-- says which to include, given { name (lower case), profession }.
+function Recipes.All(characters, keep)
+  local byId, list = {}, {}
+  for key, c in pairs(characters) do
+    for profession, saved in pairs(type(c) == "table" and c.recipes or {}) do
+      for id, r in pairs(saved.list) do
+        local entry = byId[id]
+        if not entry and keep({ name = r.name:lower(), profession = profession:lower() }) then
+          entry =
+            { id = id, name = r.name, icon = r.icon, item = r.item, profession = profession, makers = {} }
+          byId[id] = entry
+          list[#list + 1] = entry
+        end
+        if entry then
+          entry.makers[#entry.makers + 1] = { key = key, difficulty = r.difficulty }
+        end
+      end
+    end
+  end
+  table.sort(list, function(a, b)
+    if a.name ~= b.name then
+      return a.name < b.name
+    end
+    return a.id < b.id
+  end)
+  for _, entry in ipairs(list) do
+    table.sort(entry.makers, function(a, b)
+      return a.key < b.key
+    end)
+  end
+  return list
 end
 
 return Recipes
