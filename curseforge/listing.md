@@ -81,6 +81,9 @@ It never changes your characters or gold behind your back. It only sells grey it
 * **Search tab**: find any item on any alt as you type, with how many each one has and where: bags, bank, mail or worn.
   * **Search words** like Baganator's: `linen`, `#epic`, `#bank`, `#gear & >30`, `linen & !#bags`. The empty search box lists them all.
   * Click an alt to open their Character tab where the item is. Nothing is printed to chat.
+  * Recipes your alts know show up too, with who knows each one. `#craft` lists them all, `#alchemy` one profession's.
+* **Recipes**: click a profession skill on the Professions tab, or on an alt's card, to see that alt's recipes by category, with a search box and skill-up colours. Open each profession once on each alt so Emberkeep can save them.
+* **Made by**: item tooltips name the alts who can make the item.
 * **Professions tab**: every alt's profession skills side by side, with a column for each profession, Cooking, Fishing and First Aid included. Gray titles show the ones none of your alts have; click a title to sort.
 * **Overview focus**: every character with level, time played, gold, zone and when you last played them, plus your **total gold** and **total time played** across all of them. A **Mail** column shows how soon each alt's mail expires.
 * **Legacy focus**: each alt's Legacy points to spend and spent. A popup at login tells you when the character you're on has some (tick "Don't show again" to stop it).
