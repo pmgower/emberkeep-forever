@@ -312,8 +312,10 @@ PROFESSIONS.build = function(db)
       for _, c in ipairs(columns) do
         local p = r.skills[c.key]
         local text = p and ns.Professions.Text(p) or (DIM .. "-|r")
-        line.cells[#line.cells + 1] = (p and saved[c.key]) and (text .. BOOK) or text
-        line.profs[#line.cells] = p and c.key or nil -- clicking this cell opens its recipes
+        local book = p and saved[c.key] and ns.Recipes.HasRecipes(c.key)
+        line.cells[#line.cells + 1] = book and (text .. BOOK) or text
+        -- clicking this cell opens its recipes; gathering skills have none
+        line.profs[#line.cells] = (p and ns.Recipes.HasRecipes(c.key)) and c.key or nil
       end
     else
       line.cells[3], line.span = DIM .. "Not read yet|r", 3

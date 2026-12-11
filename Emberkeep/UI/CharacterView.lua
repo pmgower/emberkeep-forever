@@ -392,7 +392,7 @@ local function buildCard(stageW)
     r.hit:SetScript("OnEnter", professionTooltip)
     r.hit:SetScript("OnLeave", hideTooltip)
     r.hit:SetScript("OnClick", function(self)
-      if self.prof then
+      if self.prof and ns.Recipes.HasRecipes(self.prof.title) then
         ns.RecipesWindow.Show(CharacterView.Key(), self.prof.title)
       end
     end)
@@ -1069,7 +1069,7 @@ local function paintStrip(info)
       local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
       r.icon:SetPoint("TOPLEFT", strip, "TOPLEFT", first + col * r.slotW + 10, -5 - row * STRIP_ROW)
       r.icon:SetTexture("Interface\\Icons\\" .. (PROFESSION_ICONS[p.title] or "INV_Misc_QuestionMark"))
-      local saved = shownRecipes and shownRecipes[p.title]
+      local saved = shownRecipes and shownRecipes[p.title] and ns.Recipes.HasRecipes(p.title)
       r.value:SetText((p.max and (p.skill .. "/" .. p.max) or tostring(p.skill)) .. (saved and BOOK or ""))
     end
   end

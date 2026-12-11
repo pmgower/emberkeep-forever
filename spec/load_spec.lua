@@ -1509,6 +1509,28 @@ describe("the addon in a stand-in client", function()
     end
     assert.truthy(alchemy and alchemy:find("INV_Misc_Book_09", 1, true), tostring(alchemy))
     assert.are.equal("10/75", cooking)
+    -- A gathering skill has no recipes, so clicking it does nothing special.
+    c.professions.skills.Herbalism = { name = "Herbalism", skill = 30, max = 75 }
+    c.recipes.Herbalism = { at = 1000, list = { [7] = { name = "Find Herbs" } } } -- saved by mistake
+    SlashCmdList.EMBERKEEP("")
+    SlashCmdList.EMBERKEEP("")
+    local rows = 0
+    for _, f in ipairs(wow.frames) do
+      local profs = rawget(f, "profs")
+      if type(profs) == "table" and f._shown then
+        rows = rows + 1
+        for _, key in pairs(profs) do
+          assert.are_not.equal("Herbalism", key)
+        end
+      end
+    end
+    assert.truthy(rows > 0, "the rows know which cells open recipes")
+    for _, f in ipairs(wow.frames) do
+      local text = rawget(f, "_text")
+      if type(text) == "string" and text:find("^30/75") then
+        assert.are.equal("30/75", text, "no book on a gathering skill")
+      end
+    end
   end)
 
   it("won't forget the character you're logged in on", function()
