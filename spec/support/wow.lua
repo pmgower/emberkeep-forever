@@ -463,6 +463,13 @@ function W.install(state)
       local name = state.trade and state.trade.categories and state.trade.categories[id]
       return name and { name = name, uiOrder = id } or nil
     end,
+    GetRecipeSchematic = function(id)
+      for _, r in ipairs(state.trade and state.trade.recipes or {}) do
+        if r.id == id then
+          return { outputItemID = r.item }
+        end
+      end
+    end,
   }
   _G.GetBuildInfo = function()
     return "1.60.1", "60000", "Nov 1 2026", 16001

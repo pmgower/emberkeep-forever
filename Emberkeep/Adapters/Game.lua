@@ -340,6 +340,18 @@ local function category(ts, id, seen)
   return seen[id] or nil
 end
 
+-- The item a recipe makes, or nil (an enchant makes none). The schematic's
+-- field is the retail one, so the recipe's item link is the fallback.
+local function madeItem(ts, id)
+  local ok, s = pcall(ts.GetRecipeSchematic or error, id, false)
+  local item = ok and type(s) == "table" and plain(s.outputItemID)
+  if not item and ts.GetRecipeItemLink then
+    local link = plain(ts.GetRecipeItemLink(id))
+    item = type(link) == "string" and tonumber(link:match("|Hitem:(%d+)"))
+  end
+  return type(item) == "number" and item > 0 and item or nil
+end
+
 -- One recipe as Core keeps it, or nil.
 local function recipe(ts, id, seen)
   local r = ts.GetRecipeInfo(id)
@@ -356,6 +368,7 @@ local function recipe(ts, id, seen)
     category = cat and cat.name,
     order = cat and type(cat.order) == "number" and cat.order or nil,
     difficulty = type(difficulty) == "number" and difficulty or nil,
+    item = madeItem(ts, id),
   }
 end
 
