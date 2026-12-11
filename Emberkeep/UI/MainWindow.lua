@@ -384,13 +384,18 @@ focuses[#focuses + 1] = {
       return searchHelp(), "Search"
     end
     local result = ns.Search.Run(db.characters, searchText, ns.Items.SearchInfo, now)
+    local recipes = ns.Search.Recipes(db.characters, searchText, ns.Recipes)
     if not result then
       return { { cells = { DIM .. "Not a whole search yet|r", "", "" }, span = 1 } }, ""
     end
-    if #result.items == 0 then
+    if #result.items == 0 and #recipes.recipes == 0 then
       return { { cells = { DIM .. "No alt has anything that matches|r", "", "" }, span = 1 } }, "0 items"
     end
     local grid = {}
+    local function altName(key)
+      local c = db.characters[key]
+      return classColored(ns.Roster.DisplayName(c, db.settings.hideSurnames), c.classFile)
+    end
     for _, item in ipairs(result.items) do
       local icon = item.icon and ("|T" .. item.icon .. ":14:14|t ") or ""
       local where = #item.alts == 1 and "1 alt" or (#item.alts .. " alts")
@@ -398,13 +403,11 @@ focuses[#focuses + 1] = {
       local cellsOf = { icon .. name, item.total, DIM .. where .. "|r" }
       grid[#grid + 1] = { link = item.link, item = item, cells = cellsOf }
       for _, alt in ipairs(item.alts) do
-        local c = db.characters[alt.key]
-        local shown = classColored(ns.Roster.DisplayName(c, db.settings.hideSurnames), c.classFile)
         grid[#grid + 1] = {
           key = alt.key,
           link = item.link,
           tab = ns.Search.Tab(alt),
-          cells = { "      " .. shown, alt.total, ns.Search.Places(alt) },
+          cells = { "      " .. altName(alt.key), alt.total, ns.Search.Places(alt) },
         }
       end
     end
@@ -412,8 +415,34 @@ focuses[#focuses + 1] = {
       local more = "+" .. result.more .. " more items: add to the search to narrow it"
       grid[#grid + 1] = { cells = { DIM .. more .. "|r", "", "" }, span = 1 }
     end
+    -- Then the recipes your alts know that match: who can make it. Clicking
+    -- an alt opens their recipes in that profession.
+    if #recipes.recipes > 0 then
+      grid[#grid + 1] = { cells = { GOLD .. "Recipes your alts know|r", "", "" }, span = 1 }
+    end
+    for _, r in ipairs(recipes.recipes) do
+      local icon = r.icon and ("|T" .. r.icon .. ":14:14|t ") or ""
+      local who = #r.makers == 1 and "1 alt" or (#r.makers .. " alts")
+      grid[#grid + 1] = { cells = { icon .. r.name, "", DIM .. who .. " can make it|r" } }
+      for _, m in ipairs(r.makers) do
+        grid[#grid + 1] = {
+          key = m.key,
+          recipeProfession = r.profession,
+          cells = { "      " .. altName(m.key), "", DIM .. r.profession .. "|r" },
+        }
+      end
+    end
+    if recipes.more > 0 then
+      local more = "+" .. recipes.more .. " more recipes: add to the search to narrow it"
+      grid[#grid + 1] = { cells = { DIM .. more .. "|r", "", "" }, span = 1 }
+    end
     local count = #result.items + result.more
-    return grid, count == 1 and "1 item" or (count .. " items")
+    local status = count == 1 and "1 item" or (count .. " items")
+    local made = #recipes.recipes + recipes.more
+    if made > 0 then
+      status = status .. ", " .. (made == 1 and "1 recipe" or (made .. " recipes"))
+    end
+    return grid, status
   end,
 }
 
@@ -710,6 +739,9 @@ local function hover(r)
       if self.link then
         return itemTooltip(self)
       end
+      if self.recipeProfession then
+        return skillTooltip(self, self.recipeProfession)
+      end
       tooltip(self, self.key)
     end)
     b:SetScript("OnLeave", function(self)
@@ -745,6 +777,8 @@ local function hover(r)
         end
       elseif button == "RightButton" then
         rowMenu(self)
+      elseif self.recipeProfession then -- an alt who knows a recipe, on the Search tab
+        ns.RecipesWindow.Show(self.key, self.recipeProfession)
       elseif self.profs and self.profs[columnAt(self) or 0] then -- a skill on the Professions tab
         ns.RecipesWindow.Show(self.key, self.profs[columnAt(self)])
       elseif self.key and ns.db.characters[self.key] then
@@ -1323,6 +1357,7 @@ local function layout(grid)
       -- false, not nil: a reused button must forget the last row's fields
       b.key, b.link, b.item, b.tab = row.key or false, row.link or false, row.item or false, row.tab or false
       b.profs, b.edges = row.profs or false, edges
+      b.recipeProfession = row.recipeProfession or false
       b.overSkill, b.hovered = nil, b:IsMouseOver() == true
       skillLight(b, nil)
       b:ClearAllPoints()

@@ -78,6 +78,7 @@ Search.KEYWORDS = {
   { "Armor", "cloth, leather, mail, plate, shield" },
   { "Slot", "head, neck, shoulder, chest, waist, legs, feet, wrist, hands, ring, trinket, back, onehand" },
   { "", "twohand, offhand, ranged, relic, shirt, tabard, bag" },
+  { "Recipes", "craft (every recipe an alt knows), alchemy, tailoring, cooking, ..." },
   { "Binds", "boe, bop, bou" },
   { "Where", "bags, bank, mailbox, equipped" },
 }
@@ -331,6 +332,28 @@ function Search.Run(characters, text, info, now)
     items[i] = nil
   end
   return { items = items, more = more }
+end
+
+Search.MAX_RECIPES = 50
+
+-- Recipes any alt knows that match the search, as Recipes.All gives them:
+-- text matches recipe names, #craft every recipe, #<profession> one
+-- profession's. Returns nil while the text isn't whole, else
+-- { recipes, more = recipes not shown }.
+function Search.Recipes(characters, text, Recipes)
+  local tree = Search.Parse(text)
+  if not tree then
+    return nil
+  end
+  local list = Recipes.All(characters, function(r)
+    local keywords = { craft = true, [r.profession] = true }
+    return matches(tree, { name = r.name, keywords = keywords })
+  end)
+  local more = math.max(0, #list - Search.MAX_RECIPES)
+  for i = #list, Search.MAX_RECIPES + 1, -1 do
+    list[i] = nil
+  end
+  return { recipes = list, more = more }
 end
 
 -- "15 bags, 5 bank", in a fixed order.
