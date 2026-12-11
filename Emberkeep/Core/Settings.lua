@@ -37,6 +37,7 @@ Settings.DEFAULTS = {
   autoSellJunk = true, -- sell grey items at vendors
   junkBuyback = true, -- at most 12 per visit, so all can be bought back
   consumableMacros = true, -- keep the EK Drink, EK Health and EK Bandage macros
+  madeByTooltip = true, -- item tooltips name the alts that can make the item
 }
 
 Settings.SCALE_MIN, Settings.SCALE_MAX = 0.7, 1.5

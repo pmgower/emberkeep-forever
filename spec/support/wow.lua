@@ -323,6 +323,7 @@ function W.install(state)
   -- { size, [slot] = { id, name, count } }. state.unloaded leaves names out.
   -- The bank: state.bank is { size, [slot] = { id, name, count } }, in bank tab 6.
   _G.Enum = _G.Enum or {}
+  _G.Enum.TooltipDataType = { Item = 0, Spell = 1 }
   local function bagAt(bag)
     if bag == 0 then
       return state.bag
@@ -471,6 +472,15 @@ function W.install(state)
       end
     end,
   }
+  -- Item tooltip hooks: W.tooltipCalls holds each post-call, by data type.
+  W.tooltipCalls = {}
+  _G.TooltipDataProcessor = {
+    AddTooltipPostCall = function(kind, fn)
+      W.tooltipCalls[kind] = W.tooltipCalls[kind] or {}
+      table.insert(W.tooltipCalls[kind], fn)
+    end,
+  }
+  _G.ItemRefTooltip = fakeObject("ItemRefTooltip")
   _G.GetBuildInfo = function()
     return "1.60.1", "60000", "Nov 1 2026", 16001
   end

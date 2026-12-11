@@ -52,6 +52,12 @@ local CHECKBOXES = {
     "On the Character tab, show the character you're on as a 3D model between the gear slots."
       .. " Other alts show their card there. Turn off to show your card instead.",
   },
+  {
+    "madeByTooltip",
+    "Show who can make an item",
+    "Item tooltips get a 'Made by' line naming your alts with a recipe for it."
+      .. " An alt's recipes are saved when you open that profession on it.",
+  },
 }
 
 -- The Buff bar page: the row and each kind of button on it.

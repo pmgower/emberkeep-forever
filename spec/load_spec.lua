@@ -2690,6 +2690,33 @@ describe("the addon in a stand-in client", function()
     end)
   end)
 
+  describe("the Made by tooltip line", function()
+    local function hover(id)
+      GameTooltip:ClearLines()
+      for _, fn in ipairs(wow.tooltipCalls[Enum.TooltipDataType.Item] or {}) do
+        fn(GameTooltip, { id = id })
+      end
+      return table.concat(GameTooltip._lines or {}, "\n")
+    end
+
+    it("names the alts that can make an item, once their recipes are saved", function()
+      wow.fire("PLAYER_ENTERING_WORLD", true, false)
+      assert.falsy(hover(118):find("Made by", 1, true))
+      state.trade = {
+        name = "Alchemy",
+        line = 171,
+        recipes = { { id = 7, name = "Minor Healing Potion", learned = true, item = 118 } },
+      }
+      wow.fire("TRADE_SKILL_SHOW")
+      state.trade = nil
+      local line = hover(118)
+      assert.truthy(line:find("Made by", 1, true) and line:find("Brakka", 1, true), line)
+      assert.falsy(hover(2589):find("Made by", 1, true), "nobody makes this one")
+      EmberkeepDB.settings.madeByTooltip = false
+      assert.falsy(hover(118):find("Made by", 1, true), "the option turns it off")
+    end)
+  end)
+
   describe("Legacy points", function()
     -- The Legacy trees as Forever has them: a Generic config holding Well
     -- Rested, the first tree with no currency, the others sharing one.
