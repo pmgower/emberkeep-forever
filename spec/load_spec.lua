@@ -2663,6 +2663,31 @@ describe("the addon in a stand-in client", function()
       assert.is_true(drawn("Type in the box to find an item"))
       assert.is_true(drawn("Where: bags, bank, mailbox, equipped"))
     end)
+
+    it("lists the recipes your alts know, and a click opens that alt's recipes", function()
+      EmberkeepDB.characters["Quill-Nightfall"].recipes = {
+        Alchemy = { at = 1, list = { [7] = { name = "Minor Healing Potion", item = 118 } } },
+      }
+      SlashCmdList.EMBERKEEP("search healing")
+      assert.is_true(drawn("Recipes your alts know"))
+      assert.is_true(drawn("Minor Healing Potion"))
+      assert.is_true(drawn("1 alt can make it"))
+      assert.is_true(drawn("1 recipe"))
+      assert.is_false(drawn("No alt has anything that matches"))
+      local quill
+      for _, f in ipairs(wow.frames) do
+        if f._shown and rawget(f, "recipeProfession") == "Alchemy" then
+          quill = f
+        end
+      end
+      assert.are.equal("Quill-Nightfall", quill.key)
+      quill._scripts.OnEnter(quill)
+      assert.truthy(table.concat(GameTooltip._lines or {}, " "):find("see the recipes", 1, true))
+      quill._scripts.OnClick(quill, "LeftButton")
+      local key, shown = ns.RecipesWindow.Shown()
+      assert.are.same({ "Quill-Nightfall", "Alchemy" }, { key, shown })
+      ns.RecipesWindow.Show(key, shown)
+    end)
   end)
 
   describe("Legacy points", function()

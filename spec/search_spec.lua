@@ -137,3 +137,45 @@ describe("Search.Run", function()
     assert.are.equal(5, result.more)
   end)
 end)
+
+describe("Search.Recipes", function()
+  local Recipes = dofile("Emberkeep/Core/Recipes.lua")
+  local function saved(list)
+    return { recipes = { Alchemy = { at = 1, list = list } } }
+  end
+  local alts = {
+    ["Aldric-x"] = saved({
+      [1] = { name = "Minor Healing Potion", item = 118 },
+      [2] = { name = "Elixir of Lion's Strength", item = 2454 },
+    }),
+    ["Bramble-x"] = {
+      recipes = { Tailoring = { at = 1, list = { [9] = { name = "Linen Bag", item = 4238 } } } },
+    },
+  }
+  local function found(text)
+    local out = {}
+    for _, r in ipairs(Search.Recipes(alts, text, Recipes).recipes) do
+      out[#out + 1] = r.name
+    end
+    return out
+  end
+
+  it("finds recipes by name, or by their profession or craft", function()
+    assert.are.same({ "Minor Healing Potion" }, found("healing"))
+    assert.are.same({ "Elixir of Lion's Strength", "Minor Healing Potion" }, found("#alchemy"))
+    assert.are.same({ "Linen Bag" }, found("tailoring"))
+    assert.are.equal(3, #found("#craft"))
+    assert.are.same({ "Elixir of Lion's Strength" }, found("#alchemy & !potion"))
+  end)
+
+  it("is nil until the search is whole, and stops at the most it shows", function()
+    assert.is_nil(Search.Recipes(characters, "potion &", Recipes))
+    local many = {}
+    for i = 1, Search.MAX_RECIPES + 3 do
+      many[i] = { name = "Potion " .. i }
+    end
+    local result = Search.Recipes({ ["A-x"] = saved(many) }, "potion", Recipes)
+    assert.are.equal(Search.MAX_RECIPES, #result.recipes)
+    assert.are.equal(3, result.more)
+  end)
+end)
