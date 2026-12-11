@@ -1489,6 +1489,26 @@ describe("the addon in a stand-in client", function()
     assert.truthy(table.concat(drawn, "\n"):find("Minor Healing Potion", 1, true))
     assert.is_false(ns.RecipesWindow.Show("Brakka-Nightfall", "Alchemy"), "a second click closes it")
     assert.is_true(ns.RecipesWindow.Show("Brakka-Nightfall", "Tailoring"), "one never read says so")
+    -- The Professions tab marks a skill whose recipes are saved with a book.
+    c.professions = {
+      at = 1000,
+      skills = {
+        Alchemy = { name = "Alchemy", skill = 50, max = 75 },
+        Cooking = { name = "Cooking", skill = 10, max = 75 },
+      },
+    }
+    EmberkeepDB.settings.focus = "professions"
+    SlashCmdList.EMBERKEEP("")
+    local alchemy, cooking
+    for _, f in ipairs(wow.frames) do
+      local text = rawget(f, "_text")
+      if type(text) == "string" and f._shown then
+        alchemy = alchemy or (text:find("^50/75") and text)
+        cooking = cooking or (text:find("^10/75") and text)
+      end
+    end
+    assert.truthy(alchemy and alchemy:find("INV_Misc_Book_09", 1, true), tostring(alchemy))
+    assert.are.equal("10/75", cooking)
   end)
 
   it("won't forget the character you're logged in on", function()
