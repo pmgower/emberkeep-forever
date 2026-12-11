@@ -1,3 +1,9 @@
+## 0.7.1
+
+- Who can make it: item tooltips now name the alts who can make the item, under "Made by". Turn it off on the options page
+- The Search tab now lists the recipes your alts know that match, with who knows each one. Click an alt to open their recipes. Search `#craft` for every recipe, or a profession like `#alchemy`
+- Open each profession once more on each alt so Emberkeep saves which item each recipe makes
+
 ## 0.7.0
 
 - Recipes: see what any alt can make. Click a profession skill on the Professions tab, or a profession on the alt card, to open that alt's recipes by category, with a search box and each recipe's skill-up colour
