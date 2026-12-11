@@ -343,7 +343,6 @@ PROFESSIONS.tooltip = function(c)
     end
   end
   GameTooltip:AddLine("As of " .. ns.Format.Ago(saved.at, ns.Game.Now()), 0.56, 0.6, 0.65)
-  GameTooltip:AddLine("Click a skill to see its recipes", 0.56, 0.6, 0.65)
 end
 
 -- The Search tab: an item on any alt, from the box beside the tabs. Each
@@ -646,6 +645,42 @@ local function columnAt(b)
   return nil
 end
 
+-- Lights up one skill cell on a row button (e = { x, width }), or none.
+local function skillLight(b, e)
+  b.rowLight:SetAlpha(e and 0 or 1)
+  if not e then
+    b.cellLight:Hide()
+    for _, t in ipairs(b.cellEdge) do
+      t:Hide()
+    end
+    return
+  end
+  local h = b:GetHeight() or ROW_H
+  local x, w = e[1] - 2, e[2] - 2
+  b.cellLight:ClearAllPoints()
+  b.cellLight:SetPoint("TOPLEFT", b, "TOPLEFT", x, 0)
+  b.cellLight:SetSize(w, h)
+  b.cellLight:Show()
+  local edges = { { x, 0, w, 1 }, { x, -(h - 1), w, 1 }, { x, 0, 1, h }, { x + w - 1, 0, 1, h } }
+  for i, t in ipairs(b.cellEdge) do
+    local d = edges[i]
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT", b, "TOPLEFT", d[1], d[2])
+    t:SetSize(d[3], d[4])
+    t:Show()
+  end
+end
+
+-- The tooltip over a skill with recipes: which skill, and what a click does.
+local function skillTooltip(b, skill)
+  local c = ns.db.characters[b.key]
+  local p = c and c.professions and c.professions.skills and c.professions.skills[skill]
+  GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+  GameTooltip:AddLine(p and (p.name .. "  " .. ns.Professions.Text(p)) or skill)
+  GameTooltip:AddLine("Click to see the recipes", 0.56, 0.6, 0.65)
+  GameTooltip:Show()
+end
+
 -- An invisible button per row for the hover tooltip, their Character tab (left-click)
 -- and the right-click menu; it forwards drags so the window still moves when
 -- grabbed by a row.
@@ -656,28 +691,49 @@ local function hover(r)
     local hl = b:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
     win:AddHighlight(hl)
-    -- On the Professions tab, the skill under the mouse lights up too.
-    b.cellLight = b:CreateTexture(nil, "HIGHLIGHT")
-    win:AddHighlight(b.cellLight)
+    b.rowLight = hl
+    -- On the Professions tab, a skill with recipes looks and reads differently
+    -- from the rest of the row, as clicking it opens the recipes instead of
+    -- the character: the row light goes out, the skill lights up gold with an
+    -- outline, and the tooltip names the recipes.
+    b.cellLight = b:CreateTexture(nil, "OVERLAY")
+    b.cellLight:SetColorTexture(1, 0.82, 0, 0.18)
+    b.cellLight:Hide()
+    b.cellEdge = {}
+    for i = 1, 4 do
+      b.cellEdge[i] = b:CreateTexture(nil, "OVERLAY")
+      b.cellEdge[i]:SetColorTexture(1, 0.82, 0, 0.8)
+      b.cellEdge[i]:Hide()
+    end
     b:SetScript("OnEnter", function(self)
+      self.overSkill, self.hovered = nil, true
       if self.link then
         return itemTooltip(self)
       end
       tooltip(self, self.key)
     end)
-    b:SetScript("OnLeave", function()
+    b:SetScript("OnLeave", function(self)
+      self.overSkill, self.hovered = nil, false
+      skillLight(self, nil)
       GameTooltip:Hide()
     end)
+    -- Every shown row runs this, so only the one under the mouse lights a skill.
     b:SetScript("OnUpdate", function(self)
-      local col = self.profs and columnAt(self)
-      local e = col and self.profs[col] and self.edges[col]
-      if not e then
-        return self.cellLight:Hide()
+      if not self.hovered then
+        return
       end
-      self.cellLight:ClearAllPoints()
-      self.cellLight:SetPoint("TOPLEFT", self, "TOPLEFT", e[1], 0)
-      self.cellLight:SetSize(e[2] - 4, self:GetHeight() or ROW_H)
-      self.cellLight:Show()
+      local col = self.profs and columnAt(self)
+      local skill = col and self.profs[col] or nil
+      if skill == self.overSkill then
+        return
+      end
+      self.overSkill = skill
+      skillLight(self, skill and self.edges[col])
+      if skill then
+        skillTooltip(self, skill)
+      else
+        tooltip(self, self.key)
+      end
     end)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     b:SetScript("OnClick", function(self, button)
@@ -1267,6 +1323,8 @@ local function layout(grid)
       -- false, not nil: a reused button must forget the last row's fields
       b.key, b.link, b.item, b.tab = row.key or false, row.link or false, row.item or false, row.tab or false
       b.profs, b.edges = row.profs or false, edges
+      b.overSkill, b.hovered = nil, b:IsMouseOver() == true
+      skillLight(b, nil)
       b:ClearAllPoints()
       b:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y + 2)
       b:SetSize(width + 4, ROW_H)
