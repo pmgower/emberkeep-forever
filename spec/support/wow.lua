@@ -66,12 +66,14 @@ local function fakeObject(kind)
           return "CENTER", nil, "CENTER", 0, 0
         elseif k == "SetPoint" then
           self._point = { ... }
+        elseif k == "SetAlpha" then
+          self._alpha = ...
         elseif k == "SetScale" then
           self._scale = ...
         elseif k == "SetFrameLevel" then
           self._level = ...
         elseif k == "GetScale" or k == "GetEffectiveScale" then
-          return self._scale or 1
+          return rawget(self, "_scale") or 1
         elseif k == "SetAttribute" then
           local name, value = ...
           rawset(self, "_attrs", rawget(self, "_attrs") or {})

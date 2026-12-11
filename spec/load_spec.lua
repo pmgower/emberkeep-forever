@@ -1533,6 +1533,91 @@ describe("the addon in a stand-in client", function()
     end
   end)
 
+  it("on the Professions tab, lights and opens only the skill under the mouse", function()
+    local chars = EmberkeepDB.characters
+    local skills = function(alch)
+      return {
+        at = 1000,
+        skills = { Alchemy = alch, Herbalism = { name = "Herbalism", skill = 30, max = 75 } },
+      }
+    end
+    chars["Brakka-Nightfall"].professions = skills({ name = "Alchemy", skill = 50, max = 75 })
+    chars["Quill-Nightfall"] = {
+      name = "Quill",
+      realm = "Nightfall",
+      level = 18,
+      professions = skills({ name = "Alchemy", skill = 9, max = 75 }),
+    }
+    EmberkeepDB.settings.focus = "professions"
+    SlashCmdList.EMBERKEEP("")
+    -- The row buttons, and where the Alchemy and Herbalism columns are.
+    local rows = {}
+    for _, f in ipairs(wow.frames) do
+      local profs = rawget(f, "profs")
+      if type(profs) == "table" and f._shown and next(profs) then
+        rows[#rows + 1] = f
+      end
+    end
+    assert.are.equal(2, #rows)
+    local alchemyCol, herbCol
+    for col, key in pairs(rows[1].profs) do
+      if key == "Alchemy" then
+        alchemyCol = col
+      end
+    end
+    assert.is_nil(next(rows[1].profs, next(rows[1].profs)), "only Alchemy opens recipes, not Herbalism")
+    local columns = ns.Professions.Columns({ chars["Brakka-Nightfall"] })
+    for i, c in ipairs(columns) do
+      if c.key == "Herbalism" then
+        herbCol = i + 2 -- after Character and Lvl
+      end
+    end
+    local cursorX = 0
+    _G.GetCursorPosition = function()
+      return cursorX, 0
+    end
+    local function over(col)
+      local e = rows[1].edges[col]
+      cursorX = e[1] + 2
+    end
+    local mine, other = rows[1], rows[2]
+
+    -- Over Alchemy: that cell lights up, the row light goes out, the tooltip
+    -- says only what a click does, and no other row lights up.
+    over(alchemyCol)
+    mine._scripts.OnEnter(mine)
+    mine._scripts.OnUpdate(mine)
+    other._scripts.OnUpdate(other)
+    assert.is_true(mine.cellLight._shown)
+    assert.is_false(other.cellLight._shown == true, "the same column on another row stays dark")
+    assert.are.equal(0, rawget(mine.rowLight, "_alpha"))
+    local lines = table.concat(GameTooltip._lines, "\n")
+    assert.truthy(lines:find("Click to see the recipes", 1, true), lines)
+    assert.falsy(lines:find("open their character", 1, true), lines)
+    mine._scripts.OnClick(mine, "LeftButton")
+    local key, shown = ns.RecipesWindow.Shown()
+    assert.are.equal(mine.key, key)
+    assert.are.equal("Alchemy", shown)
+
+    -- Over Herbalism: no cell light, and a click opens the character instead.
+    ns.RecipesWindow.Show(key, shown) -- close it again
+    over(herbCol)
+    mine._scripts.OnUpdate(mine)
+    assert.is_false(mine.cellLight._shown)
+    lines = table.concat(GameTooltip._lines, "\n")
+    assert.truthy(lines:find("Click to open their character", 1, true), lines)
+    assert.falsy(lines:find("see the recipes", 1, true), lines)
+    mine._scripts.OnClick(mine, "LeftButton")
+    assert.is_false(ns.RecipesWindow.IsShown())
+    assert.are.equal(mine.key, ns.CharacterView.Key())
+
+    -- Leaving the row puts its light out.
+    over(alchemyCol)
+    mine._scripts.OnUpdate(mine)
+    mine._scripts.OnLeave(mine)
+    assert.is_false(mine.cellLight._shown)
+  end)
+
   it("won't forget the character you're logged in on", function()
     SlashCmdList.EMBERKEEP("forget Brakka")
     assert.is_not_nil(EmberkeepDB.characters["Brakka-Nightfall"])
