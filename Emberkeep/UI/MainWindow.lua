@@ -1523,11 +1523,12 @@ function MainWindow.IsShown()
   return win ~= nil and win.frame:IsShown()
 end
 
--- Theme, scale and lock from the options page.
+-- Theme, opacity, scale and lock from the options page.
 function MainWindow.ApplySettings()
   if not win then
     return
   end
+  ns.Window.SetOpacity(settings().opacity)
   ns.Window.SetTheme(settings().theme)
   local frame, new = win.frame, settings().scale
   local old = win.appliedScale

@@ -78,6 +78,14 @@ end
 Window.Num = num
 
 -- Recolor every Emberkeep window for a scheme.
+-- How see-through window backgrounds are, from the options page: 1 is solid.
+-- Set before SetTheme, which repaints the windows.
+local opacity = 1
+
+function Window.SetOpacity(value)
+  opacity = tonumber(value) or 1
+end
+
 function Window.SetTheme(key)
   theme = Window.Theme(key)
   for _, w in ipairs(windows) do
@@ -580,7 +588,7 @@ end
 function W:ApplyTheme()
   local f = self.frame
   if f.SetBackdropColor then
-    f:SetBackdropColor(theme.bg[1], theme.bg[2], theme.bg[3], theme.bg[4])
+    f:SetBackdropColor(theme.bg[1], theme.bg[2], theme.bg[3], theme.bg[4] * opacity)
     f:SetBackdropBorderColor(theme.edge[1], theme.edge[2], theme.edge[3], 1)
   end
   local r, g, b = Window.Rgb(theme.title)
