@@ -65,5 +65,5 @@ read_globals = {
   -- Farm monitor (Emberkeep_Farm)
   "UnitIsAFK", "GetItemInfo", "STANDARD_TEXT_FONT", "YOU_LOOT_MONEY", "LOOT_MONEY_SPLIT", "YOU_LOOT_MONEY_GUILD",
   "LOOT_MONEY_SPLIT_GUILD", "LOOT_ITEM_SELF", "LOOT_ITEM_SELF_MULTIPLE", "GOLD_AMOUNT", "SILVER_AMOUNT",
-  "COPPER_AMOUNT",
+  "COPPER_AMOUNT", "GetCursorInfo", "GetItemCount", "DeleteCursorItem",
 }
