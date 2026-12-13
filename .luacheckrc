@@ -60,4 +60,6 @@ read_globals = {
   -- Guild roster (read-only)
   "C_GuildInfo", "CanViewOfficerNote", "GetGuildInfo", "GetGuildRosterInfo", "GetGuildRosterLastOnline",
   "GetNumGuildMembers", "GuildRoster", "IsInGuild",
+  -- Partners: friends list and party levels
+  "C_FriendList", "LOCALIZED_CLASS_NAMES_MALE", "LOCALIZED_CLASS_NAMES_FEMALE", "UnitIsConnected",
 }
