@@ -576,7 +576,9 @@ end
 local function choices()
   local known = ns.Partners.Known(ns.db)
   local c = ns.db.characters[shownKey]
+  local own = ns.Partners.OwnKeys(ns.db.characters)
   local list = ns.Partners.Choices(known, {
+    exclude = own,
     text = filter.text,
     source = filter.source,
     showOffline = filter.showOffline,
@@ -585,7 +587,7 @@ local function choices()
   })
   local typed = filter.text:match("^%s*(.-)%s*$")
   local key = ns.Partners.NameKey(typed)
-  if key and not known[key] then
+  if key and not known[key] and not own[key] then
     table.insert(list, 1, { name = typed, typed = true })
   end
   return list
