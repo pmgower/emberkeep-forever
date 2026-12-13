@@ -57,4 +57,7 @@ read_globals = {
   -- Junk and consumable macros
   "CreateMacro", "EditMacro", "GetMacroBody", "GetMacroIndexByName", "GetNumMacros", "MAX_ACCOUNT_MACROS",
   "UnitPowerMax",
+  -- Guild roster (read-only)
+  "C_GuildInfo", "CanViewOfficerNote", "GetGuildInfo", "GetGuildRosterInfo", "GetGuildRosterLastOnline",
+  "GetNumGuildMembers", "GuildRoster", "IsInGuild",
 }

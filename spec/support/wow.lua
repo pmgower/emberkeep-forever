@@ -257,6 +257,38 @@ function W.install(state)
   _G.GetMaxPlayerLevel = function()
     return 60
   end
+  -- The guild: state.guild is { name, members = { { name, level, class,
+  -- classFile, note, officerNote, online, offline = { y, m, d, h } } } }.
+  -- state.officer lets you read officer notes. W.rosterAsks counts roster asks.
+  W.rosterAsks = 0
+  _G.IsInGuild = function()
+    return state.guild ~= nil
+  end
+  _G.GetGuildInfo = function()
+    return state.guild and state.guild.name
+  end
+  _G.C_GuildInfo = {
+    GuildRoster = function()
+      W.rosterAsks = W.rosterAsks + 1
+    end,
+    CanViewOfficerNote = function()
+      return state.officer == true
+    end,
+  }
+  _G.GetNumGuildMembers = function()
+    local n = state.guild and #state.guild.members or 0
+    return n, n
+  end
+  _G.GetGuildRosterInfo = function(i)
+    local m = state.guild.members[i]
+    return m.name, "Member", 1, m.level, m.class, "Durotar", m.note, m.officerNote, m.online, 0, m.classFile
+  end
+  _G.GetGuildRosterLastOnline = function(i)
+    local off = state.guild.members[i].offline
+    if off then
+      return off[1], off[2], off[3], off[4]
+    end
+  end
   _G.UnitXPMax = function()
     return state.xpMax or 0
   end
