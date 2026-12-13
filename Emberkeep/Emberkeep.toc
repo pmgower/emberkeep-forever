@@ -40,6 +40,7 @@ Core\WeaponBuffs.lua
 Core\XpBar.lua
 Core\Junk.lua
 Core\Consumables.lua
+Core\Guild.lua
 Adapters\Game.lua
 Adapters\Items.lua
 Adapters\Group.lua
@@ -48,6 +49,7 @@ Adapters\Junk.lua
 Adapters\Macros.lua
 Adapters\Tooltips.lua
 App.lua
+Adapters\Guild.lua
 UI\Window.lua
 UI\MainWindow.lua
 UI\CharacterView.lua

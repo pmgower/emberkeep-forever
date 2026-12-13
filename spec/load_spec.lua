@@ -367,6 +367,49 @@ describe("the addon in a stand-in client", function()
     assert.are.equal(429959, buff.spellId)
   end)
 
+  it("asks for the guild roster on entering the world, and saves each member when it arrives", function()
+    state.guild = {
+      name = "Where's My Pet?",
+      members = {
+        {
+          name = "Jesusalt-Doombringer",
+          level = 22,
+          class = "Hunter",
+          classFile = "HUNTER",
+          note = "Jesus alt",
+        },
+        { name = "Jeffwar", level = 0, class = "Warrior", note = "jeff's alt", officerNote = "Paul alt" },
+        { name = "Stranger", level = 40, class = "Mage", online = true },
+      },
+    }
+    state.guild.members[1].offline = { 0, 0, 2, 3 }
+    wow.fire("PLAYER_ENTERING_WORLD", true)
+    assert.are.equal(1, wow.rosterAsks)
+    wow.fire("GUILD_ROSTER_UPDATE")
+    local members = EmberkeepDB.guild.members
+    local jesus = members["Jesusalt-Doombringer"]
+    assert.are.equal("Jesus", jesus.owner)
+    assert.are.equal(22, jesus.level)
+    assert.are.equal("Where's My Pet?", jesus.guild)
+    assert.are.equal(1000 - 2 * 86400 - 3 * 3600, jesus.lastOnline)
+    assert.are.equal("Jeff", members.Jeffwar.owner)
+    assert.is_nil(members.Jeffwar.level, "a level of 0 isn't saved")
+    assert.is_nil(members.Stranger.owner)
+    assert.are.equal(1000, members.Stranger.lastOnline)
+  end)
+
+  it("reads officer notes only when allowed, and never asks for a roster outside a guild", function()
+    wow.fire("PLAYER_ENTERING_WORLD", true)
+    assert.are.equal(0, wow.rosterAsks)
+    state.guild =
+      { name = "G", members = { { name = "Quiet", level = 5, note = "", officerNote = "Paul alt" } } }
+    wow.fire("GUILD_ROSTER_UPDATE")
+    assert.is_nil(EmberkeepDB.guild.members.Quiet.owner)
+    state.officer = true
+    wow.fire("GUILD_ROSTER_UPDATE")
+    assert.are.equal("Paul", EmberkeepDB.guild.members.Quiet.owner)
+  end)
+
   describe("junk and consumable macros", function()
     local saved = {}
 
