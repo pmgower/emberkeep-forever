@@ -19,6 +19,7 @@ local WHITE = "Interface\\Buttons\\WHITE8x8"
 -- from XpBar.Palette in Core.
 local COLORS = {
   done = { 0.91, 0.70, 0.32, 1 },
+  travel = { 0.91, 0.70, 0.32, 0.70 },
   open = { 0.91, 0.70, 0.32, 0.40 },
   tick = { 0.05, 0.07, 0.11, 0.55 },
   well = { 0.05, 0.07, 0.11, 1 },
@@ -216,6 +217,7 @@ local function create()
   bar.restedMark = texture("BORDER", 1, COLORS.well)
   bar.xp = texture("ARTWORK", 0, COLORS.well)
   bar.done = texture("ARTWORK", 1, COLORS.done)
+  bar.travel = texture("ARTWORK", 1, COLORS.travel)
   bar.open = texture("ARTWORK", 2, COLORS.open)
   bar.ticks = {}
   for i = 1, 9 do
@@ -375,9 +377,11 @@ function XpBarUI.Refresh()
   end
   local doneTo = s.xpBarQuestsDone and seg.done[2] or seg.xp
   span(bar.done, seg.xp, doneTo)
+  local travelTo = s.xpBarQuestsDone and seg.travel[2] or seg.xp
+  span(bar.travel, doneTo, travelTo)
   if s.xpBarQuestsOpen then
     local width = seg.open[2] - seg.open[1]
-    span(bar.open, doneTo, math.min(1, doneTo + width))
+    span(bar.open, travelTo, math.min(1, travelTo + width))
   else
     bar.open:Hide()
   end
