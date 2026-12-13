@@ -68,8 +68,8 @@ function Contacts.Read(source)
   end
   local list = source == "friend" and Contacts.Friends() or Contacts.Party()
   ns.Partners.ObserveContacts(ns.db.partners, list, source, ns.Game.Now())
-  if ns.PartnersWindow then
-    ns.PartnersWindow.RefreshIfShown()
+  if ns.PartyView and ns.PartyView.IsShown() then
+    ns.MainWindow.Render()
   end
 end
 
