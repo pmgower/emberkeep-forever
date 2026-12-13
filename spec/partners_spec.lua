@@ -119,6 +119,12 @@ describe("Partners.Known and Choices", function()
     )
     assert.are.same({ "Holypally" }, names(Partners.Choices(known, { text = "HOLY", showOffline = true })))
     assert.are.same({ "Holypally" }, names(Partners.Choices(known, { text = "jesus", showOffline = true })))
+    local own = Partners.OwnKeys({ ["Shamwow Storm-Forever"] = { name = "Shamwow" } })
+    assert.are.same({ shamwow = true }, own)
+    assert.are.same(
+      { "Holypally", "Bestie" },
+      names(Partners.Choices(known, { showOffline = true, level = 24, exclude = own }))
+    )
   end)
 
   it("sorts by a column, missing values last, and reverses on the second click", function()

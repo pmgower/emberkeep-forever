@@ -191,9 +191,23 @@ local function byColumn(sort)
   end
 end
 
+-- Your own characters' name keys, so the chooser never offers one of them:
+-- a partner is someone else's character.
+function Partners.OwnKeys(characters)
+  local own = {}
+  for _, c in pairs(characters or {}) do
+    local key = c.name and Partners.NameKey(c.name)
+    if key then
+      own[key] = true
+    end
+  end
+  return own
+end
+
 -- The chooser's list: who matches the typed text (any part of the name or
 -- guild note), from the picked source ("all", "friend", "guild" or "party"),
--- online at the last read unless offline ones are shown. Sorted by
+-- online at the last read unless offline ones are shown, leaving out
+-- opts.exclude (a set of name keys, e.g. your own alts). Sorted by
 -- opts.sort ({ key, reverse }, see SORTS) or else by the level nearest
 -- `level`, then by name.
 function Partners.Choices(known, opts)
@@ -207,7 +221,8 @@ function Partners.Choices(known, opts)
       or e.key:find(text, 1, true) ~= nil
       or (e.note ~= nil and e.note:lower():find(text, 1, true) ~= nil)
     local online = opts.showOffline or e.online
-    if fromSource and matches and online then
+    local excluded = opts.exclude ~= nil and opts.exclude[e.key]
+    if fromSource and matches and online and not excluded then
       list[#list + 1] = e
     end
   end
