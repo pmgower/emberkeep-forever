@@ -410,6 +410,34 @@ describe("the addon in a stand-in client", function()
     assert.are.equal("Paul", EmberkeepDB.guild.members.Quiet.owner)
   end)
 
+  it("saves friends' levels and lets each alt choose a duo partner from friends or guild", function()
+    state.friends = {
+      { name = "Shamwow", level = 22, className = "Shaman", connected = true },
+      { name = "Bestie", level = 0, className = "Shaman", connected = false },
+    }
+    state.guild = {
+      name = "G",
+      members = { { name = "Holypally-Fett", level = 24, class = "Paladin", note = "Jesus alt" } },
+    }
+    wow.fire("PLAYER_ENTERING_WORLD", true)
+    assert.are.equal(1, wow.friendAsks)
+    wow.fire("FRIENDLIST_UPDATE")
+    wow.fire("GUILD_ROSTER_UPDATE")
+    assert.are.equal(22, EmberkeepDB.partners.contacts.shamwow.level)
+    SlashCmdList.EMBERKEEP("partners")
+    assert.is_true(ns.PartnersWindow.IsShown())
+    ns.PartnersWindow.Choose("Brakka-Nightfall", "duo", 1)
+    ns.PartnersWindow.Pick("Holypally")
+    ns.PartnersWindow.Choose("Brakka-Nightfall", "trio", 2)
+    ns.PartnersWindow.Pick("Shamwow")
+    assert.are.same(
+      { duo = { "Holypally" }, trio = { nil, "Shamwow" } },
+      ns.Partners.For(EmberkeepDB.partners, "Brakka-Nightfall")
+    )
+    SlashCmdList.EMBERKEEP("partners")
+    assert.is_false(ns.PartnersWindow.IsShown())
+  end)
+
   describe("junk and consumable macros", function()
     local saved = {}
 
