@@ -213,6 +213,17 @@ end
 
 local SCALES = { 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5 }
 
+local OPACITIES = { 0.5, 0.6, 0.7, 0.8, 0.9, 1 }
+
+local function opacityChoices()
+  local list = {}
+  for _, v in ipairs(OPACITIES) do
+    local now = math.abs((tonumber(settings().opacity) or 1) - v) < 0.001
+    list[#list + 1] = { label = ns.Settings.ScaleLabel(v), value = v, selected = now }
+  end
+  return list
+end
+
 local function themeChoices()
   local list = {}
   for _, t in ipairs(ns.Window.THEMES) do
@@ -354,6 +365,20 @@ local function build()
     scaleChoices,
     function(v)
       OptionsPage.Set("scale", v)
+    end
+  )
+  y = y - ROW_H - 4
+  addDropdown(
+    "opacity",
+    "Window opacity",
+    "How solid the Emberkeep window's background is. 100% hides the world behind it.",
+    y - 4,
+    function()
+      return ns.Settings.ScaleLabel(settings().opacity)
+    end,
+    opacityChoices,
+    function(v)
+      OptionsPage.Set("opacity", v)
     end
   )
   y = y - ROW_H - 12

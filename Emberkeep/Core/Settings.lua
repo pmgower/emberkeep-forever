@@ -11,6 +11,7 @@ Settings.DEFAULTS = {
   locked = false,
   theme = "frost",
   scale = 1.0,
+  opacity = 1.0, -- the window background: 1 is solid
   errorPrompt = true,
   mailWarning = true, -- a chat line at login for mail about to expire
   legacyPopup = true, -- a popup at login when this character has Legacy points to spend
@@ -41,6 +42,7 @@ Settings.DEFAULTS = {
 }
 
 Settings.SCALE_MIN, Settings.SCALE_MAX = 0.7, 1.5
+Settings.OPACITY_MIN, Settings.OPACITY_MAX = 0.5, 1.0
 
 -- Fills in any option the player hasn't set and pulls bad values back in
 -- range, so the windows never read a nil or a scale of 0. themeKeys is a set
@@ -55,10 +57,11 @@ function Settings.Apply(settings, themeKeys)
     settings.theme = Settings.DEFAULTS.theme
   end
   settings.scale = math.max(Settings.SCALE_MIN, math.min(Settings.SCALE_MAX, settings.scale))
+  settings.opacity = math.max(Settings.OPACITY_MIN, math.min(Settings.OPACITY_MAX, settings.opacity))
   return settings
 end
 
--- "100%" for the scale slider's label.
+-- "100%" for the scale and opacity choices' labels.
 function Settings.ScaleLabel(scale)
   return string.format("%d%%", math.floor(scale * 100 + 0.5))
 end
