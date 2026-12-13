@@ -32,6 +32,23 @@ describe("Consumables.Classify", function()
     assert.is_true(c.wellFed)
   end)
 
+  it("marks a mage's conjured food and water", function()
+    local water = Consumables.Classify({
+      "Conjured Fresh Water",
+      "Conjured Item",
+      "Use: Restores 436 mana over 18 sec.  Must remain seated while drinking.",
+    })
+    assert.are.same({ "drink", 436, true }, { water.kind, water.value, water.conjured })
+    -- Before the "Conjured Item" line loads, the name still tells.
+    local bread = Consumables.Classify({ "Conjured Rye", "Use: Restores 552 health over 24 sec." })
+    assert.is_true(bread.conjured)
+    local bought = Consumables.Classify({
+      "Ice Cold Milk",
+      "Use: Restores 436 mana over 18 sec.  Must remain seated while drinking.",
+    })
+    assert.is_nil(bought.conjured)
+  end)
+
   it("knows potions, mana potions and healthstones", function()
     assert.are.same({ "potion", 585 }, { kind({ "Healing Potion", "Use: Restores 455 to 585 health." }) })
     assert.are.same({ "manapotion", 900 }, { kind({ "Mana Potion", "Use: Restores 700 to 900 mana." }) })
@@ -75,6 +92,22 @@ describe("Consumables.Pick", function()
     assert.are.equal(2, Consumables.Pick({ items[2] }, FOOD, 40).id)
   end)
 
+  it("eats and drinks conjured food and water before bought, even if smaller", function()
+    local DRINK = { drink = true, both = true }
+    local items = {
+      item(1, "drink", 1344),
+      item(2, "drink", 835, { conjured = true }),
+      item(3, "drink", 436, { conjured = true }),
+    }
+    assert.are.equal(2, Consumables.Pick(items, DRINK, 40).id)
+    local food = {
+      item(4, "food", 874, { wellFed = true }),
+      item(5, "food", 552),
+      item(6, "food", 243, { conjured = true }),
+    }
+    assert.are.equal(6, Consumables.Pick(food, FOOD, 40).id)
+  end)
+
   it("uses up the smaller stack first", function()
     local items = { item(1, "food", 243, { count = 20 }), item(2, "food", 243, { count = 2 }) }
     assert.are.equal(2, Consumables.Pick(items, FOOD, 20).id)
@@ -103,6 +136,18 @@ describe("Consumables.Bodies", function()
       "#showtooltip\n/use [combat] item:12\n/use [nocombat] item:11\n/use [nocombat] item:10",
       b.drink
     )
+  end)
+
+  it("puts conjured water and bread in the macros ahead of bought", function()
+    local mixed = {
+      item(30, "food", 552),
+      item(31, "food", 243, { conjured = true }),
+      item(32, "drink", 1344),
+      item(33, "drink", 835, { conjured = true }),
+    }
+    local b = Consumables.Bodies(Consumables.Choose(mixed, 40, 100, true, true))
+    assert.are.equal("#showtooltip\n/use [nocombat] item:33\n/use [nocombat] item:31", b.drink)
+    assert.are.equal("#showtooltip\n/use [nocombat] item:31", b.health)
   end)
 
   it("only eats for a class without mana", function()

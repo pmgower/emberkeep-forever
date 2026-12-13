@@ -32,8 +32,12 @@ end
 function Consumables.Classify(lines)
   local name, use, skill = tostring(lines and lines[1] or ""):lower(), nil, nil
   local wellFed = false
+  -- A mage's food and water: the tooltip says "Conjured Item", and the
+  -- name starts with "Conjured" (in case that line hasn't loaded yet).
+  local conjured = name:find("^conjured ") ~= nil
   for _, line in ipairs(lines or {}) do
     local l = tostring(line):lower()
+    conjured = conjured or l == "conjured item"
     if not use and l:find("^use:") then
       use = l
     end
@@ -53,9 +57,16 @@ function Consumables.Classify(lines)
   local overTime = use:find("seated", 1, true) or use:find("over %d+ sec")
   if overTime then
     if health and mana then
-      return { kind = "both", value = health + mana, health = health, mana = mana, wellFed = wellFed }
+      local both = { kind = "both", value = health + mana, health = health, mana = mana, wellFed = wellFed }
+      both.conjured = conjured or nil
+      return both
     end
-    return { kind = health and "food" or "drink", value = health or mana, wellFed = wellFed }
+    return {
+      kind = health and "food" or "drink",
+      value = health or mana,
+      wellFed = wellFed,
+      conjured = conjured or nil,
+    }
   end
   if mana and not health then
     return { kind = "manapotion", value = mana }
@@ -73,14 +84,18 @@ local function usable(item, level, firstAid)
   return not (item.kind == "bandage" and firstAid and (item.skill or 0) > firstAid)
 end
 
--- The best item of the given kinds: plain food before well-fed food (that's
--- for the buff button), then the biggest heal, then the smaller stack to free
+-- The best item of the given kinds: a mage's conjured food and water first
+-- (it's free, and vanishes when its mage logs out), then plain food before
+-- well-fed food (that's for the buff button), then the biggest heal, then the smaller stack to free
 -- a slot, then the lower item ID so the pick doesn't flicker.
--- items: { id, count, minLevel, kind, value, skill, wellFed }. firstAid is the
+-- items: { id, count, minLevel, kind, value, skill, wellFed, conjured }. firstAid is the
 -- First Aid skill, or nil when unknown.
 function Consumables.Pick(items, kinds, level, firstAid)
   local best
   local function better(a, b)
+    if (a.conjured or false) ~= (b.conjured or false) then
+      return a.conjured == true
+    end
     if (a.wellFed or false) ~= (b.wellFed or false) then
       return not a.wellFed
     end
