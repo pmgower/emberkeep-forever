@@ -11,6 +11,8 @@ local function reading(over)
     restCap = 31600 * 1.62,
     done = 2150,
     doneCount = 3,
+    travel = 0,
+    travelCount = 0,
     open = 3400,
     openCount = 5,
     bagStacks = 0,
@@ -47,6 +49,13 @@ describe("XpBar.Segments", function()
     assert.are.same({ 0.5, 0.8 }, s.rested)
   end)
 
+  it("puts quests to travel to between those ready and those in progress", function()
+    local s = XpBar.Segments(reading({ xp = 5000, xpMax = 10000, done = 1250, travel = 1250, open = 2500 }))
+    assert.are.same({ 0.5, 0.625 }, s.done)
+    assert.are.same({ 0.625, 0.75 }, s.travel)
+    assert.are.same({ 0.75, 1 }, s.open)
+  end)
+
   it("never runs past the end of the bar", function()
     local s = XpBar.Segments(reading({ xp = 9000, xpMax = 10000, done = 5000, open = 5000, rested = 15000 }))
     assert.are.same({ 0.9, 1 }, s.done)
@@ -55,8 +64,9 @@ describe("XpBar.Segments", function()
   end)
 
   it("treats missing quest and rested XP as none", function()
-    local s = XpBar.Segments(reading({ done = false, open = false, rested = false }))
+    local s = XpBar.Segments(reading({ done = false, travel = false, open = false, rested = false }))
     assert.are.equal(s.xp, s.done[2])
+    assert.are.equal(s.xp, s.travel[2])
     assert.are.equal(s.xp, s.open[2])
     assert.are.equal(s.xp, s.rested[2])
   end)
@@ -143,10 +153,61 @@ describe("XpBar.Chips", function()
     assert.are.same({ "14.2k XP/hr", "Turn in to level" }, texts(XpBar.Chips(r, 14200, ALL, Format)))
   end)
 
+  it("says 'Travel and turn in to level' when it takes the quests to travel to as well", function()
+    local r = reading({ xp = 30000, done = 1000, travel = 2740 })
+    assert.are.same({ "Travel and turn in to level" }, texts(XpBar.Chips(r, nil, ALL, Format)))
+  end)
+
+  it("shows the time to level when even every finished quest falls short", function()
+    local r = reading({ xp = 20000, done = 1000, travel = 2740 })
+    assert.are.same({ "14.2k XP/hr", "Level in 49m" }, texts(XpBar.Chips(r, 14200, ALL, Format)))
+  end)
+
   it("shows only the chips that are turned on, and none without a rate", function()
     local r = reading({ bagStacks = 2 })
     assert.are.same({}, texts(XpBar.Chips(r, nil, { timeToLevel = true, rate = true }, Format)))
     assert.are.same({ "Sleeping bag +2%" }, texts(XpBar.Chips(r, 14200, { bag = true }, Format)))
+  end)
+end)
+
+-- Quest rows shaped like the adapter's: what C_QuestLog.IsComplete says and
+-- how many rows C_QuestLog.GetQuestObjectives has.
+describe("XpBar.QuestKind", function()
+  it("puts a quest with every objective finished in ready to turn in", function()
+    assert.are.equal("done", XpBar.QuestKind({ complete = true, objectives = 2 }))
+  end)
+
+  it("puts a 'go and speak to' quest, which the game calls complete on accepting, in travel", function()
+    assert.are.equal("travel", XpBar.QuestKind({ complete = true, objectives = 0 }))
+  end)
+
+  it("keeps unfinished and failed quests in progress, with or without objectives", function()
+    assert.are.equal("open", XpBar.QuestKind({ complete = false, objectives = 3 }))
+    assert.are.equal("open", XpBar.QuestKind({ complete = nil, objectives = 0 }))
+  end)
+
+  it("calls a complete quest ready when its objectives couldn't be read", function()
+    assert.are.equal("done", XpBar.QuestKind({ complete = true, objectives = nil }))
+  end)
+end)
+
+describe("XpBar.QuestTotals", function()
+  it("adds up each pile's XP and count, skipping quests worth no XP", function()
+    local totals = XpBar.QuestTotals({
+      { xp = 700, complete = true, objectives = 1 },
+      { xp = 685, complete = true, objectives = 0 },
+      { xp = 685, complete = true, objectives = 0 },
+      { xp = 1200, complete = false, objectives = 2 },
+      { xp = 0, complete = true, objectives = 0 },
+    })
+    assert.are.same({
+      done = 700,
+      doneCount = 1,
+      travel = 1370,
+      travelCount = 2,
+      open = 1200,
+      openCount = 1,
+    }, totals)
   end)
 end)
 
@@ -157,11 +218,17 @@ describe("XpBar.Tooltip", function()
     assert.are.same({
       { "Experience", "18,420 / 31,600" },
       { "Rested (cap 162%)", "9,480" },
-      { "Quests ready to turn in (3)", "2,150" },
+      { "Ready to turn in (3)", "2,150" },
       { "Quests in progress (5)", "3,400" },
       { "Still needed", "13,180" },
     }, tip.lines)
     assert.are.equal("This session: 14.2k XP/hr · level in about 55m", tip.footer)
+  end)
+
+  it("lists quests to travel to apart from those ready to turn in", function()
+    local tip = XpBar.Tooltip(reading({ travel = 2740, travelCount = 4 }), nil, Format)
+    assert.are.same({ "Ready to turn in (3)", "2,150" }, tip.lines[3])
+    assert.are.same({ "Travel to turn in (4)", "2,740" }, tip.lines[4])
   end)
 
   it("has no footer without a rate", function()

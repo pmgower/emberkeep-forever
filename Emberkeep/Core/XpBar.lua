@@ -2,9 +2,12 @@
 -- Lua. The bar itself is UI/XpBar.lua.
 --
 -- A reading: { level, maxLevel, xp, xpMax, rested, restCap, done, doneCount,
--- open, openCount, bagStacks }. done is XP from quests ready to turn in, open
--- from quests still in progress. restCap is the most rested XP this character
--- can hold (Core/Rest.lua). Any of the quest and rest fields may be nil.
+-- travel, travelCount, open, openCount, bagStacks }. done is XP from quests
+-- whose objectives are all finished, travel from quests with no objectives
+-- (the game calls those complete as soon as you take them: "go and speak to"
+-- quests), open from quests still in progress. restCap is the most rested XP
+-- this character can hold (Core/Rest.lua). Any of the quest and rest fields
+-- may be nil.
 local _, ns = ...
 ns = ns or {}
 local XpBar = {}
@@ -30,20 +33,53 @@ function XpBar.Shows(r)
     and not (r.maxLevel and r.level and r.level >= r.maxLevel)
 end
 
+-- Which pile a quest in the log goes in. q = { complete, objectives }:
+-- complete is what C_QuestLog.IsComplete says, objectives how many rows
+-- C_QuestLog.GetQuestObjectives has (nil when it couldn't say). The game calls
+-- a quest with no objectives complete the moment you accept it, so those are
+-- "travel": the XP is yours once you reach the quest's NPC. Failed quests
+-- aren't complete, so they stay in progress.
+function XpBar.QuestKind(q)
+  if not q.complete then
+    return "open"
+  end
+  if q.objectives == 0 then
+    return "travel"
+  end
+  return "done"
+end
+
+-- The quest fields of a reading from a list of quests, each { xp, complete,
+-- objectives }. Quests worth no XP aren't counted.
+function XpBar.QuestTotals(quests)
+  local out = { done = 0, doneCount = 0, travel = 0, travelCount = 0, open = 0, openCount = 0 }
+  for _, q in ipairs(quests) do
+    local xp = num(q.xp)
+    if xp > 0 then
+      local kind = XpBar.QuestKind(q)
+      out[kind] = out[kind] + xp
+      out[kind .. "Count"] = out[kind .. "Count"] + 1
+    end
+  end
+  return out
+end
+
 -- Each layer as a share of the bar, { from, to }, clamped to the bar. Quests
--- ready to turn in sit right after your XP, quests in progress after those.
--- Rested runs from your XP and sits behind both.
+-- ready to turn in sit right after your XP, then quests you travel to turn in,
+-- then quests in progress. Rested runs from your XP and sits behind them all.
 function XpBar.Segments(r)
   local max = r.xpMax
   local xp = clamp(num(r.xp) / max)
   local done = clamp(xp + num(r.done) / max)
-  local open = clamp(done + num(r.open) / max)
+  local travel = clamp(done + num(r.travel) / max)
+  local open = clamp(travel + num(r.open) / max)
   local rested = clamp(xp + num(r.rested) / max)
   return {
     xp = xp,
     rested = { xp, rested },
     done = { xp, done },
-    open = { done, open },
+    travel = { done, travel },
+    open = { travel, open },
   }
 end
 
@@ -94,9 +130,18 @@ function XpBar.Needed(r)
   return math.max(0, r.xpMax - num(r.xp))
 end
 
--- True when handing in the quests ready to turn in would level you.
+-- Whether finished quests would level you: "done" when the ones ready to turn
+-- in are enough, "travel" when it also takes the ones you travel to turn in,
+-- nil when they aren't enough.
 function XpBar.QuestsLevel(r)
-  return num(r.done) > 0 and num(r.done) >= XpBar.Needed(r)
+  local needed = XpBar.Needed(r)
+  if num(r.done) > 0 and num(r.done) >= needed then
+    return "done"
+  end
+  if num(r.travel) > 0 and num(r.done) + num(r.travel) >= needed then
+    return "travel"
+  end
+  return nil
 end
 
 -- A session's XP rate. Started at login; every XP reading adds what was
@@ -152,8 +197,11 @@ function XpBar.Chips(r, perHour, options, Format)
     chips[#chips + 1] = { key = "rate", text = XpBar.Short(perHour) .. " XP/hr" }
   end
   if options.timeToLevel then
-    if XpBar.QuestsLevel(r) then
+    local quests = XpBar.QuestsLevel(r)
+    if quests == "done" then
       chips[#chips + 1] = { key = "turnin", text = "Turn in to level" }
+    elseif quests == "travel" then
+      chips[#chips + 1] = { key = "turnin", text = "Travel and turn in to level" }
     else
       local seconds = XpBar.SecondsToLevel(r, perHour)
       if seconds then
@@ -180,7 +228,10 @@ function XpBar.Tooltip(r, perHour, Format)
     end
   end
   if num(r.done) > 0 then
-    lines[#lines + 1] = { "Quests ready to turn in (" .. num(r.doneCount) .. ")", XpBar.Number(r.done) }
+    lines[#lines + 1] = { "Ready to turn in (" .. num(r.doneCount) .. ")", XpBar.Number(r.done) }
+  end
+  if num(r.travel) > 0 then
+    lines[#lines + 1] = { "Travel to turn in (" .. num(r.travelCount) .. ")", XpBar.Number(r.travel) }
   end
   if num(r.open) > 0 then
     lines[#lines + 1] = { "Quests in progress (" .. num(r.openCount) .. ")", XpBar.Number(r.open) }
