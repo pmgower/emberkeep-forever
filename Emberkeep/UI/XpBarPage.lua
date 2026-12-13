@@ -17,7 +17,12 @@ local CHECKBOXES = {
     "   Rested XP",
     "A band showing how far your rested XP reaches. The tooltip has your cap, from your Well Rested rank.",
   },
-  { "xpBarQuestsDone", "   Quests ready to turn in", "Gold: the XP waiting in quests you can hand in now." },
+  {
+    "xpBarQuestsDone",
+    "   Finished quests",
+    "Gold: the XP waiting in quests whose objectives are done. Softer gold: 'go and speak to' quests,"
+      .. " which have no objectives, so you travel to their NPC to turn them in.",
+  },
   {
     "xpBarQuestsOpen",
     "   Quests in progress",
@@ -28,7 +33,8 @@ local CHECKBOXES = {
     "xpBarTimeToLevel",
     "   Time to level",
     "A chip above the bar: time to level at this session's pace, or 'Turn in to level' when your"
-      .. " finished quests would do it.",
+      .. " finished quests would do it ('Travel and turn in to level' when it takes the 'go and speak to'"
+      .. " ones too).",
   },
   { "xpBarRate", "   XP per hour", "A chip above the bar: XP per hour since you logged in." },
   {
