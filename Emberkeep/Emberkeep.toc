@@ -41,6 +41,7 @@ Core\XpBar.lua
 Core\Junk.lua
 Core\Consumables.lua
 Core\Guild.lua
+Core\Partners.lua
 Adapters\Game.lua
 Adapters\Items.lua
 Adapters\Group.lua
@@ -50,6 +51,7 @@ Adapters\Macros.lua
 Adapters\Tooltips.lua
 App.lua
 Adapters\Guild.lua
+Adapters\Contacts.lua
 UI\Window.lua
 UI\MainWindow.lua
 UI\CharacterView.lua
@@ -57,6 +59,7 @@ UI\CharacterButton.lua
 UI\FeedbackWindow.lua
 UI\LegacyPopup.lua
 UI\RecipesWindow.lua
+UI\PartnersWindow.lua
 UI\MinimapButton.lua
 UI\CharactersPage.lua
 UI\OptionsPage.lua
