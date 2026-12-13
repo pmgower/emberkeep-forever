@@ -283,6 +283,20 @@ function W.install(state)
     local m = state.guild.members[i]
     return m.name, "Member", 1, m.level, m.class, "Durotar", m.note, m.officerNote, m.online, 0, m.classFile
   end
+  W.friendAsks = 0
+  -- Friends: state.friends is a list of { name, level, className, connected }.
+  _G.C_FriendList = {
+    ShowFriends = function()
+      W.friendAsks = W.friendAsks + 1
+    end,
+    GetNumFriends = function()
+      return #(state.friends or {})
+    end,
+    GetFriendInfoByIndex = function(i)
+      return state.friends[i]
+    end,
+  }
+  _G.LOCALIZED_CLASS_NAMES_MALE = { SHAMAN = "Shaman", PALADIN = "Paladin" }
   _G.GetGuildRosterLastOnline = function(i)
     local off = state.guild.members[i].offline
     if off then
