@@ -103,6 +103,14 @@ local function textButton(parent, onClick)
   return b
 end
 
+-- Widen a button to fit its text (never narrower than minWidth), so a long
+-- character name is never cut off or spills over the edge.
+local function fitText(b, minWidth)
+  local text = b:GetText() or ""
+  local measured = ns.Window.Num(b.GetTextWidth and b:GetTextWidth(), #text * 7)
+  b:SetWidth(math.max(minWidth, math.ceil(measured) + 24))
+end
+
 local function themedButton(parent, text, onClick)
   local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
   b:SetSize(math.max(70, #text * 7 + 16), 20)
@@ -671,6 +679,7 @@ function PartyView.RefreshChooser()
   chooser.empty:SetShown(#list == 0)
   chooser.list:SetSize(width, math.max(#list * CHOICE_H, 30))
   chooser.ok:SetText(picked and ("Choose " .. picked) or "Choose")
+  fitText(chooser.ok, 150)
   if picked then
     chooser.ok:Enable()
   else
