@@ -27,3 +27,7 @@
 | XP bar | Emberkeep's bar in place of the game's while levelling: XP, the rested band, quest XP (ready to turn in, then in progress), and chips for the bag buff, XP per hour and time to level. |
 | Junk | Grey (Poor quality) items worth something at a vendor, not locked or for a quest. Sold when a vendor opens, at most 12 a visit (the buyback tab's size). |
 | Consumable macros | EK Drink, EK Health and EK Bandage: account macros Emberkeep rewrites out of combat to use the best food, drink, potion, healthstone and bandage in the bags. Items are told apart by their tooltip text. |
+| Farm session | One stretch of farming, started and stopped by you (Emberkeep_Farm). Its clock counts active time only: running and not paused by resting (city or inn), AFK, logging out or your own Pause. Loot counts whether paused or not. |
+| Sure gold | Coin looted off bodies plus grey items at their vendor price: money you get whatever the auction house does. |
+| AH items | Every other looted item. Valued at its vendor price until AH prices come in; shown apart from sure gold. |
+| Monitor | Emberkeep_Farm's small always-on window: gold per hour, the sure/AH split, a graph of the session and why it's paused. |
