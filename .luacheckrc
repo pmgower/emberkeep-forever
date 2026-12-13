@@ -8,7 +8,7 @@ ignore = { "212" } -- unused arguments (event handlers often ignore some)
 files["spec/**"] = { std = "+busted" }
 
 -- Globals the addon creates.
-globals = { "EmberkeepDB", "SLASH_EMBERKEEP1", "SlashCmdList" }
+globals = { "EmberkeepDB", "SLASH_EMBERKEEP1", "SlashCmdList", "EmberkeepFarmDB", "SLASH_EMBERKEEPFARM1" }
 
 -- WoW API the adapters read. Core/ must not use any of these (scripts/core-purity.sh).
 read_globals = {
@@ -60,4 +60,8 @@ read_globals = {
   -- Guild roster (read-only)
   "C_GuildInfo", "CanViewOfficerNote", "GetGuildInfo", "GetGuildRosterInfo", "GetGuildRosterLastOnline",
   "GetNumGuildMembers", "GuildRoster", "IsInGuild",
+  -- Farm monitor (Emberkeep_Farm)
+  "UnitIsAFK", "GetItemInfo", "STANDARD_TEXT_FONT", "YOU_LOOT_MONEY", "LOOT_MONEY_SPLIT", "YOU_LOOT_MONEY_GUILD",
+  "LOOT_MONEY_SPLIT_GUILD", "LOOT_ITEM_SELF", "LOOT_ITEM_SELF_MULTIPLE", "GOLD_AMOUNT", "SILVER_AMOUNT",
+  "COPPER_AMOUNT",
 }
