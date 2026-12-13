@@ -110,3 +110,56 @@ describe("Emberkeep_Farm in a stand-in client", function()
     assert.is_nil(EmberkeepFarmDB.current.Huntress)
   end)
 end)
+
+describe("Emberkeep_Farm's tab in Emberkeep's window", function()
+  local state, farm, now
+
+  before_each(function()
+    state = { version = "0.1.0", name = "Huntress", realm = "", level = 28, zone = "Duskwood", now = 1000 }
+    now = 1000
+    _G.EmberkeepDB, _G.EmberkeepFarmDB = nil, nil
+    wow.install(state)
+    _G.time = function()
+      return now
+    end
+    _G.date = function(fmt, at)
+      return os.date("!" .. fmt, at)
+    end
+    _G.UnitIsAFK = function()
+      return false
+    end
+    _G.STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
+    _G.YOU_LOOT_MONEY = "You loot %s"
+    _G.LOOT_MONEY_SPLIT = "Your share of the loot is %s."
+    _G.LOOT_ITEM_SELF = "You receive loot: %s."
+    _G.LOOT_ITEM_SELF_MULTIPLE = "You receive loot: %sx%d."
+    _G.GOLD_AMOUNT, _G.SILVER_AMOUNT, _G.COPPER_AMOUNT = "%d Gold", "%d Silver", "%d Copper"
+    _G.C_Item.GetItemInfo = function(id)
+      if id == 2592 then
+        return "Wool Cloth", nil, 1, 0, 0, "", "", 20, "", 0, 33
+      end
+    end
+    wow.loadToc("Emberkeep/Emberkeep.toc", "Emberkeep")
+    farm = wow.loadToc("Emberkeep_Farm/Emberkeep_Farm.toc", "Emberkeep_Farm")
+    wow.fire("ADDON_LOADED", "Emberkeep")
+    wow.fire("ADDON_LOADED", "Emberkeep_Farm")
+    wow.fire("PLAYER_LOGIN")
+  end)
+
+  it("adds a Farm tab whose sections draw this session, its loot and saved sessions", function()
+    SlashCmdList.EMBERKEEPFARM("start")
+    wow.fire("CHAT_MSG_MONEY", "You loot 18 Silver, 40 Copper")
+    wow.fire("CHAT_MSG_LOOT", "You receive loot: |cffffffff|Hitem:2592::::|h[Wool Cloth]|h|rx3.")
+    now = 1900
+    farm.FarmTab.Open()
+    assert.is_true(EmberkeepAPI.IsShowing("farm_session"))
+    EmberkeepAPI.ShowFocus("farm_loot")
+    assert.is_true(EmberkeepAPI.IsShowing("farm_loot"))
+    SlashCmdList.EMBERKEEPFARM("stop")
+    EmberkeepAPI.ShowFocus("farm_sessions")
+    assert.is_true(EmberkeepAPI.IsShowing("farm_sessions"))
+    EmberkeepAPI.ShowFocus("farm_zones")
+    farm.FarmTab.Open()
+    assert.is_true(EmberkeepAPI.IsShowing("farm_session"))
+  end)
+end)

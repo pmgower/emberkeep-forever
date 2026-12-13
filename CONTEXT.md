@@ -31,3 +31,4 @@
 | Vendor | Coin looted off bodies plus grey items at their vendor price: money you get whatever the auction house does. Shown as Vendor/hr. |
 | AH | Every other looted item. Valued at its vendor price until AH prices come in; shown apart from Vendor as AH/hr. |
 | Monitor | Emberkeep_Farm's small always-on window: total gold per hour, Vendor/hr and AH/hr side by side, a stacked graph of the session and why it's paused. |
+| Farm tab | Emberkeep_Farm's tab in Emberkeep's main window: this session in full, its loot, saved sessions, and later the Zone Board. |
