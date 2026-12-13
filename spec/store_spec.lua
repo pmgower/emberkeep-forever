@@ -3,10 +3,12 @@ local Store = dofile("Emberkeep/Core/Store.lua")
 describe("Store.Ensure", function()
   it("builds every part on first run", function()
     local db = Store.Ensure(nil)
-    assert.are.same(
-      { characters = {}, settings = { window = {} }, guild = { members = {}, owners = {} } },
-      db
-    )
+    assert.are.same({
+      characters = {},
+      settings = { window = {} },
+      guild = { members = {}, owners = {} },
+      partners = { alts = {}, contacts = {} },
+    }, db)
   end)
 
   it("drops the one Well Rested rank for every character", function()
