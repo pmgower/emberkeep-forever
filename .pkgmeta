@@ -2,6 +2,7 @@ package-as: Emberkeep
 
 move-folders:
   Emberkeep/Emberkeep: Emberkeep
+  Emberkeep/Emberkeep_Farm: Emberkeep_Farm
 
 ignore:
   - spec
