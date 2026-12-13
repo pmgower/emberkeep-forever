@@ -68,11 +68,12 @@ describe("Partners.Known and Choices", function()
       classFile = "PALADIN",
       level = 24,
       owner = "Jesus",
+      note = "Jesus alt",
       seenAt = 500,
       lastOnline = 300,
     }
     d.guild.members["Shamwow"] =
-      { name = "Shamwow", class = "Shaman", level = 21, seenAt = 400, lastOnline = 400 }
+      { name = "Shamwow", class = "Shaman", level = 21, note = "duo", seenAt = 400, lastOnline = 400 }
     Partners.ObserveContacts(d.partners, { { name = "Shamwow", level = 22, online = true } }, "friend", 450)
     Partners.ObserveContacts(
       d.partners,
@@ -117,6 +118,32 @@ describe("Partners.Known and Choices", function()
       names(Partners.Choices(known, { source = "friend", showOffline = true, level = 22 }))
     )
     assert.are.same({ "Holypally" }, names(Partners.Choices(known, { text = "HOLY", showOffline = true })))
+    assert.are.same({ "Holypally" }, names(Partners.Choices(known, { text = "jesus", showOffline = true })))
+  end)
+
+  it("sorts by a column, missing values last, and reverses on the second click", function()
+    local known = Partners.Known(sample())
+    local function names(sort)
+      local out = {}
+      for _, e in ipairs(Partners.Choices(known, { showOffline = true, sort = sort })) do
+        out[#out + 1] = e.name
+      end
+      return out
+    end
+    assert.are.equal("Jesus alt", known.holypally.note)
+    assert.are.same({ "Holypally", "Shamwow", "Bestie" }, names({ key = "level" }))
+    assert.are.same({ "Shamwow", "Holypally", "Bestie" }, names({ key = "level", reverse = true }))
+    assert.are.same({ "Holypally", "Bestie", "Shamwow" }, names({ key = "class" }))
+    assert.are.same({ "Shamwow", "Holypally", "Bestie" }, names({ key = "note" }))
+    assert.are.same({ "Holypally", "Shamwow", "Bestie" }, names({ key = "note", reverse = true }))
+    assert.are.same({ "Shamwow", "Holypally", "Bestie" }, names({ key = "lastOnline" }))
+    assert.are.same({ "Bestie", "Holypally", "Shamwow" }, names({ key = "name" }))
+    local sort = Partners.NextSort(nil, "level")
+    assert.are.same({ key = "level", reverse = false }, sort)
+    sort = Partners.NextSort(sort, "level")
+    assert.is_true(sort.reverse)
+    assert.is_nil(Partners.NextSort(sort, "level"))
+    assert.are.same({ key = "note", reverse = false }, Partners.NextSort(sort, "note"))
   end)
 end)
 
