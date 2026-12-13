@@ -556,7 +556,7 @@ local unloadedReads = {}
 local MAX_UNLOADED_READS = 5
 
 -- The food, drink, potions and bandages in the bags, for Consumables.Pick:
--- { id, count, minLevel, kind, value, skill, wellFed }. Items still loading
+-- { id, count, minLevel, kind, value, skill, wellFed, conjured }. Items still loading
 -- are left out and asked for; `missing` says to read again shortly.
 function Items.Consumables()
   local reading = Items.Carried()
@@ -605,6 +605,7 @@ function Items.Consumables()
           value = what.value,
           skill = what.skill,
           wellFed = what.wellFed,
+          conjured = what.conjured,
         }
       end
     end
