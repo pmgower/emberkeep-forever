@@ -132,6 +132,28 @@ commands = {
     ns.BuffBar.Apply()
     say(s.buffButtons and "buff buttons on" or "buff buttons off")
   end,
+  -- Each quest in the log and which pile the XP bar puts it in.
+  quests = function()
+    local list = ns.Experience.QuestList()
+    if not list then
+      return say("the game didn't give a quest log to read")
+    end
+    local names = { done = "ready to turn in", travel = "travel to turn in", open = "in progress" }
+    for _, q in ipairs(list) do
+      say(
+        string.format(
+          "%s (%d): %s XP, %s, complete=%s, objectives=%s",
+          tostring(q.title),
+          q.id,
+          ns.XpBar.Number(q.xp),
+          names[ns.XpBar.QuestKind(q)],
+          tostring(q.complete),
+          tostring(q.objectives)
+        )
+      )
+    end
+    say(#list .. " quest(s) in the log")
+  end,
   xpbar = function()
     local s = ns.db.settings
     s.xpBar = not s.xpBar
@@ -152,7 +174,7 @@ SlashCmdList.EMBERKEEP = function(input)
     return fn(rest)
   end
   say(
-    "/emberkeep opens the window. Also: partners, search <item>, buffs, xpbar, legacy, options, feedback,"
-      .. " version, remove <name>, reset"
+    "/emberkeep opens the window. Also: partners, search <item>, buffs, xpbar, quests, legacy, options,"
+      .. " feedback, version, remove <name>, reset"
   )
 end
