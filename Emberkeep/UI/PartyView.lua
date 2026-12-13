@@ -28,6 +28,8 @@ local shownKey
 local target
 local filter = { text = "", source = "all", showOffline = true }
 local picked -- the chooser's selected row's name
+-- The chooser's sorted column ({ key, reverse }), or nil for nearest level.
+local sortBy
 
 local function store()
   return ns.db.partners
@@ -405,6 +407,21 @@ end
 
 -- The chooser ---------------------------------------------------------------
 
+-- The chooser's columns: title, sort key and x position as a share of the
+-- table's width.
+local COLUMNS = {
+  { title = "Character", sort = "name", at = 0 },
+  { title = "Class", sort = "class", at = 0.27 },
+  { title = "Level", sort = "level", at = 0.4 },
+  { title = "Last online", sort = "lastOnline", at = 0.48 },
+  { title = "Guild note", sort = "note", at = 0.63 },
+  { title = "From", at = 0.85 },
+}
+local SHARES = {}
+for c, col in ipairs(COLUMNS) do
+  SHARES[c] = col.at
+end
+
 local function choiceRow(i)
   local b = choiceRows[i]
   if b then
@@ -418,7 +435,7 @@ local function choiceRow(i)
   hl:SetAllPoints()
   hl:SetColorTexture(1, 1, 1, 0.06)
   b.cols = {}
-  for c = 1, 5 do
+  for c = 1, #COLUMNS do
     local fs =
       b:CreateFontString(nil, "OVERLAY", c == 1 and "GameFontHighlightSmall" or "GameFontDisableSmall")
     fs:SetJustifyH("LEFT")
@@ -436,9 +453,6 @@ local function choiceRow(i)
   choiceRows[i] = b
   return b
 end
-
--- Column x positions for the chooser's table, as shares of its width.
-local SHARES = { 0, 0.36, 0.54, 0.64, 0.82 }
 
 local function placeColumns(cols, width)
   for c, fs in ipairs(cols) do
@@ -499,10 +513,36 @@ local function buildChooser()
   tbl:SetPoint("BOTTOMRIGHT", 0, 34)
   chooser.tbl = tbl
   chooser.head = {}
-  for c, text in ipairs({ "Character", "Class", "Level", "Last online", "From" }) do
-    local fs = tbl:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    fs:SetText(text)
-    chooser.head[c] = fs
+  for c, col in ipairs(COLUMNS) do
+    local b = CreateFrame("Button", nil, tbl)
+    b:SetHeight(TABLE_HEAD)
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    b.text:SetPoint("LEFT", 0, 0)
+    b.text:SetText(col.title)
+    if col.sort then
+      local hl = b:CreateTexture(nil, "HIGHLIGHT")
+      hl:SetAllPoints()
+      hl:SetColorTexture(1, 1, 1, 0.06)
+      b:SetScript("OnClick", function()
+        sortBy = ns.Partners.NextSort(sortBy, col.sort)
+        PartyView.RefreshChooser()
+      end)
+      b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(col.title)
+        GameTooltip:AddLine(
+          "Click to sort, again to reverse, a third time for nearest level",
+          0.56,
+          0.6,
+          0.65
+        )
+        GameTooltip:Show()
+      end)
+      b:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+      end)
+    end
+    chooser.head[c] = b
   end
   chooser.scroll = CreateFrame("ScrollFrame", nil, tbl)
   chooser.scroll:SetPoint("TOPLEFT", 1, -TABLE_HEAD - 2)
@@ -541,6 +581,7 @@ local function choices()
     source = filter.source,
     showOffline = filter.showOffline,
     level = c and c.level,
+    sort = sortBy,
   })
   local typed = filter.text:match("^%s*(.-)%s*$")
   local key = ns.Partners.NameKey(typed)
@@ -573,9 +614,16 @@ function PartyView.RefreshChooser()
   end
   paintBox(chooser.tbl)
   local width = ns.Window.Num(chooser.tbl:GetWidth(), 400) - 4
-  for c, fs in ipairs(chooser.head) do
-    fs:ClearAllPoints()
-    fs:SetPoint("TOPLEFT", chooser.tbl, "TOPLEFT", 6 + width * SHARES[c], -4)
+  for c, b in ipairs(chooser.head) do
+    local col = COLUMNS[c]
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", chooser.tbl, "TOPLEFT", 6 + width * SHARES[c], -1)
+    b:SetWidth(width * ((SHARES[c + 1] or 1) - SHARES[c]) - 8)
+    local title = col.title
+    if sortBy and sortBy.key == col.sort then
+      title = title .. (sortBy.reverse and " ^" or " v")
+    end
+    b.text:SetText(title)
   end
   local now = ns.Game.Now()
   local list = choices()
@@ -596,7 +644,8 @@ function PartyView.RefreshChooser()
       b.cols[2]:SetText("")
       b.cols[3]:SetText("")
       b.cols[4]:SetText("not seen yet")
-      b.cols[5]:SetText("typed")
+      b.cols[5]:SetText("")
+      b.cols[6]:SetText("typed")
     else
       local name = colored(entry.name, classFileOf(entry))
       if entry.owner then
@@ -606,7 +655,8 @@ function PartyView.RefreshChooser()
       b.cols[2]:SetText(entry.class or "")
       b.cols[3]:SetText(entry.level and tostring(entry.level) or "?")
       b.cols[4]:SetText(seenText(entry, now))
-      b.cols[5]:SetText(fromText(entry))
+      b.cols[5]:SetText(entry.note or "")
+      b.cols[6]:SetText(fromText(entry))
     end
     local on = picked and ns.Partners.NameKey(picked) == ns.Partners.NameKey(entry.name)
     pickedShown = pickedShown or on

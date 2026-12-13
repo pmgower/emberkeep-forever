@@ -79,7 +79,8 @@ function Partners.ObserveContacts(store, contacts, source, now)
 end
 
 -- Everyone you can pick, merged by name: { name, class, classFile, level,
--- lastOnline, online, owner, guild, friend, party }. The newest level wins.
+-- lastOnline, online, owner, note, guild, friend, party }. The newest level
+-- wins. note is the public guild note.
 function Partners.Known(db)
   local byKey = {}
   local function entry(name)
@@ -94,7 +95,7 @@ function Partners.Known(db)
   for rosterName, m in pairs(guild) do
     local e = entry(rosterName)
     if e then
-      e.guild, e.owner = true, m.owner
+      e.guild, e.owner, e.note = true, m.owner, m.note
       e.class, e.classFile = m.class or e.class, m.classFile or e.classFile
       e.level, e.levelAt = m.level, m.seenAt
       e.lastOnline = m.lastOnline
@@ -126,9 +127,74 @@ function Partners.Info(known, name)
   return key and known[key] or { name = name }
 end
 
--- The chooser's list: who matches the typed text (any part of the name),
--- from the picked source ("all", "friend", "guild" or "party"), online at
--- the last read unless offline ones are shown. Sorted by the level nearest
+-- The chooser's sortable columns, each with how it reads in its natural
+-- order: names and notes A to Z, highest level first, newest online first.
+-- Entries missing the value always go last.
+local SORTS = {
+  name = function(e)
+    return e.key
+  end,
+  class = function(e)
+    return e.class and e.class:lower()
+  end,
+  level = function(e)
+    return e.level and -e.level
+  end,
+  lastOnline = function(e)
+    if e.online then
+      return -math.huge
+    end
+    return e.lastOnline and -e.lastOnline
+  end,
+  note = function(e)
+    local note = e.note and e.note:match("^%s*(.-)%s*$")
+    return note ~= "" and note and note:lower() or nil
+  end,
+}
+
+-- Clicking a column title: its natural order, then reversed, then back to
+-- the default (nearest level). nil is the default.
+function Partners.NextSort(sort, key)
+  if not sort or sort.key ~= key then
+    return { key = key, reverse = false }
+  elseif not sort.reverse then
+    return { key = key, reverse = true }
+  end
+  return nil
+end
+
+local function byNearest(near)
+  return function(a, b)
+    local da, db = math.abs((a.level or 999) - near), math.abs((b.level or 999) - near)
+    if da ~= db then
+      return da < db
+    end
+    return a.key < b.key
+  end
+end
+
+local function byColumn(sort)
+  local value = SORTS[sort.key]
+  return function(a, b)
+    local va, vb = value(a), value(b)
+    if va == nil or vb == nil then
+      if va ~= vb then
+        return vb == nil
+      end
+    elseif va ~= vb then
+      if sort.reverse then
+        return va > vb
+      end
+      return va < vb
+    end
+    return a.key < b.key
+  end
+end
+
+-- The chooser's list: who matches the typed text (any part of the name or
+-- guild note), from the picked source ("all", "friend", "guild" or "party"),
+-- online at the last read unless offline ones are shown. Sorted by
+-- opts.sort ({ key, reverse }, see SORTS) or else by the level nearest
 -- `level`, then by name.
 function Partners.Choices(known, opts)
   opts = opts or {}
@@ -137,20 +203,16 @@ function Partners.Choices(known, opts)
   local list = {}
   for _, e in pairs(known) do
     local fromSource = source == "all" or e[source]
-    local matches = text == "" or e.key:find(text, 1, true) ~= nil
+    local matches = text == ""
+      or e.key:find(text, 1, true) ~= nil
+      or (e.note ~= nil and e.note:lower():find(text, 1, true) ~= nil)
     local online = opts.showOffline or e.online
     if fromSource and matches and online then
       list[#list + 1] = e
     end
   end
-  local near = opts.level or 0
-  table.sort(list, function(a, b)
-    local da, db = math.abs((a.level or 999) - near), math.abs((b.level or 999) - near)
-    if da ~= db then
-      return da < db
-    end
-    return a.key < b.key
-  end)
+  local sort = opts.sort and SORTS[opts.sort.key] and opts.sort
+  table.sort(list, sort and byColumn(sort) or byNearest(opts.level or 0))
   return list
 end
 
