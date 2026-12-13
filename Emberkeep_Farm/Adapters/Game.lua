@@ -68,6 +68,31 @@ function Game.ItemInfo(id)
   return { name = name, quality = quality, sellPrice = tonumber(sellPrice) or 0 }
 end
 
+-- How many of an item are in your bags (not the bank), or nil if unknown.
+function Game.ItemCount(id)
+  local count = (C_Item and C_Item.GetItemCount) or GetItemCount
+  return count and plain(count(id)) or nil
+end
+
+-- The item id on the cursor (picked up to move or destroy), or nil.
+function Game.CursorItem()
+  if not GetCursorInfo then
+    return nil
+  end
+  local kind, id = GetCursorInfo()
+  if kind == "item" then
+    return plain(tonumber(id))
+  end
+  return nil
+end
+
+-- Calls fn after the game destroys the item on the cursor.
+function Game.OnDestroy(fn)
+  if hooksecurefunc and DeleteCursorItem then
+    hooksecurefunc("DeleteCursorItem", fn)
+  end
+end
+
 -- The client's own wording of loot messages, for LootMessage.New.
 function Game.LootStrings()
   return {

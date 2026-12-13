@@ -193,6 +193,25 @@ describe("Session", function()
     assert.is_true(Session.IsCounting(s))
   end)
 
+  it("takes destroyed loot back off, but only what this session looted", function()
+    Session.Start(s, 0)
+    Session.AddItem(s, 2592, 3, 33, { name = "Wool Cloth", quality = 1 }, 1)
+    Session.AddItem(s, 1, 2, 160, { name = "Torn Leather Pants", quality = 0 }, 2)
+    assert.are.equal(1, Session.RemoveItem(s, 1, 1, 3))
+    assert.are.equal(99 + 160, s.items)
+    assert.are.equal(160, select(1, Session.Split(s)), "the destroyed grey leaves sure gold")
+    assert.are.equal(3, Session.RemoveItem(s, 2592, 5, 4), "can't destroy more than was looted")
+    assert.are.equal(0, Session.RemoveItem(s, 2592, 1, 5))
+    assert.are.equal(0, Session.RemoveItem(s, 999, 1, 6), "an item this session never looted")
+    assert.are.equal(160, s.items)
+    assert.are.equal(99 + 160, s.destroyed)
+    assert.is_true(s.feed[1].destroyed)
+    assert.are.equal(-99, s.feed[1].value)
+    assert.are.equal("Torn Leather Pants", Session.BestDrop(s).name, "wool is all gone")
+    Session.Stop(s, 600)
+    assert.are.same({ [2592] = 0, [1] = 1 }, Session.Record(s, 600).loot)
+  end)
+
   it("saves totals only when it ends", function()
     Session.Start(s, 0)
     Session.AddCoin(s, 50, 1)
@@ -205,6 +224,7 @@ describe("Session", function()
       coin = 50,
       items = 66,
       greys = 0,
+      destroyed = 0,
       loot = { [2592] = 2 },
       zone = "Hillsbrad Foothills",
       level = 28,

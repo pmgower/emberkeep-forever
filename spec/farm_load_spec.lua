@@ -61,6 +61,36 @@ describe("Emberkeep_Farm in a stand-in client", function()
     assert.are.equal(1939, EmberkeepFarmDB.sessions[1].coin + EmberkeepFarmDB.sessions[1].items)
   end)
 
+  it("takes back loot you destroy, counted from your bags", function()
+    local bags, cursor, onDelete = 3, nil, nil
+    _G.C_Item.GetItemCount = function()
+      return bags
+    end
+    _G.GetCursorInfo = function()
+      if cursor then
+        return "item", cursor
+      end
+    end
+    _G.DeleteCursorItem = function() end
+    _G.hooksecurefunc = function(name, fn)
+      if name == "DeleteCursorItem" then
+        onDelete = fn
+      end
+    end
+    _G.C_Timer = nil -- settle at once
+    wow.fire("PLAYER_LOGIN")
+    SlashCmdList.EMBERKEEPFARM("start")
+    wow.fire("CHAT_MSG_LOOT", "You receive loot: |cffffffff|Hitem:2592::::|h[Wool Cloth]|h|rx3.")
+    cursor = 2592
+    wow.fire("CURSOR_CHANGED")
+    cursor, bags = nil, 0
+    wow.fire("CURSOR_CHANGED")
+    onDelete()
+    local s = EmberkeepFarmDB.current.Huntress
+    assert.are.equal(0, s.items)
+    assert.are.equal(99, s.destroyed)
+  end)
+
   it("waits for item info the client hasn't loaded yet", function()
     SlashCmdList.EMBERKEEPFARM("start")
     wow.fire("CHAT_MSG_LOOT", "You receive loot: |cffffffff|Hitem:4306::::|h[Silk Cloth]|h|r.")

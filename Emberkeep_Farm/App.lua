@@ -8,6 +8,8 @@ local Session, Money, MonitorView, Game = ns.Session, ns.Money, ns.MonitorView, 
 local db, name, parser
 local pending = {} -- items looted before the client had their info: { id, count, at, tries }
 local PENDING_TRIES = 10
+local held -- the looted item on the cursor, and how many were in the bags: { id, before }
+local DESTROY_SETTLE = 0.3 -- seconds for the bags to update after a destroy
 
 local function current()
   return db and name and db.current[name] or nil
@@ -114,6 +116,18 @@ local function tooltip(tip)
   tip:AddDoubleLine("   coin off bodies", Money.Format(s.coin), 0.54, 0.61, 0.70, 1, 1, 1)
   tip:AddDoubleLine("   greys (vendor)", Money.Format(s.greys or 0), 0.54, 0.61, 0.70, 1, 1, 1)
   tip:AddDoubleLine("AH items (vendor price for now)", Money.Format(ah), 0.54, 0.61, 0.70, 1, 0.82, 0.35)
+  if (s.destroyed or 0) > 0 then
+    tip:AddDoubleLine(
+      "Destroyed (taken off)",
+      "-" .. Money.Format(s.destroyed),
+      0.54,
+      0.61,
+      0.70,
+      1,
+      0.42,
+      0.37
+    )
+  end
   local best = Session.BestDrop(s)
   if best then
     tip:AddDoubleLine(
@@ -137,7 +151,11 @@ local function tooltip(tip)
         local count = f.count > 1 and (" x" .. f.count) or ""
         label = Game.QualityHex(f.quality) .. (f.name or "?") .. "|r" .. count
       end
-      tip:AddDoubleLine(label, Money.Format(f.value), 1, 1, 1, 1, 0.82, 0.35)
+      if f.destroyed then
+        tip:AddDoubleLine("Destroyed " .. label, "-" .. Money.Format(-f.value), 1, 1, 1, 1, 0.42, 0.37)
+      else
+        tip:AddDoubleLine(label, Money.Format(f.value), 1, 1, 1, 1, 0.82, 0.35)
+      end
     end
   end
   tip:AddLine(" ")
@@ -167,6 +185,30 @@ local function retryPending(onlyId)
         table.remove(pending, i)
       end
     end
+  end
+end
+
+-- Destroying: the game only says "the cursor item is gone", so remember what
+-- was picked up and how many were in the bags, and count what's missing after.
+local function destroyed()
+  local h = held
+  held = nil
+  local s = current()
+  if not (h and s) then
+    return
+  end
+  local function settle()
+    local after = Game.ItemCount(h.id)
+    if after and h.before and h.before > after then
+      if Session.RemoveItem(s, h.id, h.before - after, Game.Now()) > 0 then
+        App.Refresh()
+      end
+    end
+  end
+  if C_Timer and C_Timer.After then
+    C_Timer.After(DESTROY_SETTLE, settle)
+  else
+    settle()
   end
 end
 
@@ -201,6 +243,7 @@ local function onLogin()
     readPauses(s, now)
   end
   db.seenAt = now
+  Game.OnDestroy(destroyed)
   ns.Monitor.Create(db.monitor, { tooltip = tooltip, menu = menu, click = click })
   App.Refresh()
   if C_Timer and C_Timer.NewTicker then
@@ -251,6 +294,20 @@ handlers.CHAT_MSG_LOOT = function(text)
     App.Refresh()
   else
     pending[#pending + 1] = { id = id, count = count, at = now, tries = 0 }
+  end
+end
+
+handlers.CURSOR_CHANGED = function()
+  local s = current()
+  local id = Game.CursorItem()
+  if id and s and s.loot[id] then
+    held = { id = id, before = Game.ItemCount(id) }
+  elseif not id then
+    -- Put down or placed: keep `held` a moment, since a destroy clears the
+    -- cursor before our hook runs; a new pick-up replaces it anyway.
+    return
+  else
+    held = nil
   end
 end
 
