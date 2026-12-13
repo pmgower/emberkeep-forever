@@ -111,11 +111,11 @@ local function tooltip(tip)
   local now = Game.Now()
   tip:AddDoubleLine("Zone", s.zone or "?", 0.54, 0.61, 0.70, 1, 1, 1)
   tip:AddDoubleLine("Active time", MonitorView.Clock(Session.Active(s, now)), 0.54, 0.61, 0.70, 1, 1, 1)
-  local sure, ah = Session.Split(s)
-  tip:AddDoubleLine("Sure gold", Money.Format(sure), 0.54, 0.61, 0.70, 1, 0.82, 0.35)
+  local vendor, ah = Session.Split(s)
+  tip:AddDoubleLine("Vendor", Money.Format(vendor), 0.54, 0.61, 0.70, 1, 0.82, 0.35)
   tip:AddDoubleLine("   coin off bodies", Money.Format(s.coin), 0.54, 0.61, 0.70, 1, 1, 1)
   tip:AddDoubleLine("   greys (vendor)", Money.Format(s.greys or 0), 0.54, 0.61, 0.70, 1, 1, 1)
-  tip:AddDoubleLine("AH items (vendor price for now)", Money.Format(ah), 0.54, 0.61, 0.70, 1, 0.82, 0.35)
+  tip:AddDoubleLine("AH (vendor price for now)", Money.Format(ah), 0.54, 0.61, 0.70, 1, 0.82, 0.35)
   if (s.destroyed or 0) > 0 then
     tip:AddDoubleLine(
       "Destroyed (taken off)",

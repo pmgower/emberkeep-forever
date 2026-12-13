@@ -10,8 +10,8 @@
 -- the session and tell whether the last 15 minutes beat the session average.
 --
 -- Value is split two ways, because only one of them is money in the bank:
---   sure  coin off bodies plus grey (poor) items, which any vendor buys
---   ah    every other item: worth what the auction house pays, if it sells
+--   vendor  coin off bodies plus grey (poor) items, which any vendor buys
+--   ah      every other item: worth what the auction house pays, if it sells
 local _, ns = ...
 ns = ns or {}
 local Session = {}
@@ -124,7 +124,7 @@ function Session.Rate(s, now)
   return Session.Total(s) / active * 3600
 end
 
--- Copper looted, split: sure (coin + greys), ah (everything else).
+-- Copper looted, split: vendor (coin + greys), ah (everything else).
 function Session.Split(s)
   local greys = s.greys or 0
   return s.coin + greys, s.items - greys
@@ -136,8 +136,8 @@ function Session.SplitRate(s, now)
   if active < 60 then
     return nil
   end
-  local sure, ah = Session.Split(s)
-  return sure / active * 3600, ah / active * 3600
+  local vendor, ah = Session.Split(s)
+  return vendor / active * 3600, ah / active * 3600
 end
 
 function Session.IsWarming(s, now)
@@ -226,7 +226,8 @@ function Session.Sample(s, now)
   if last and active - last.active < Session.SAMPLE_EVERY then
     return false
   end
-  s.samples[#s.samples + 1] = { active = active, total = Session.Total(s) }
+  local vendor = Session.Split(s)
+  s.samples[#s.samples + 1] = { active = active, total = Session.Total(s), vendor = vendor }
   if #s.samples > Session.MAX_SAMPLES then
     -- Thin out: keep every other sample, so the graph still spans the session.
     local kept = {}
@@ -238,12 +239,17 @@ function Session.Sample(s, now)
   return true
 end
 
--- The session's rate at each sample, for the graph: { active, rate }.
+-- The session's rate at each sample, for the graph: { active, rate, vendor }
+-- (vendor: the vendor part of the rate).
 function Session.Curve(s)
   local out = {}
   for _, p in ipairs(s.samples) do
     if p.active > 0 then
-      out[#out + 1] = { active = p.active, rate = p.total / p.active * 3600 }
+      out[#out + 1] = {
+        active = p.active,
+        rate = p.total / p.active * 3600,
+        vendor = (p.vendor or 0) / p.active * 3600,
+      }
     end
   end
   return out

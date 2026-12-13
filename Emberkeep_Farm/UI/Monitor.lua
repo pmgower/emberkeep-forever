@@ -1,45 +1,60 @@
--- Monitor: the small always-on window with gold per hour, a graph of the
--- session, the total and why it's paused. Frost Steel, solid background.
+-- Monitor: the small always-on window. Its own colours (dark green glass,
+-- Vendor in green, AH in blue), a solid background, and two numbers side by
+-- side, as Paul picked (design B):
+--
+--   Total 25g 70s/hr                +14% last 15 min
+--   | Vendor/hr          | AH/hr
+--   | 7g 40s             | 18g 30s
+--   [stacked bars: vendor under AH, one per sample]
+--   29g 52s · 1h 09m                            Live
 --
 -- Left-click starts a session when none is running. Right-click opens the
--- menu (Start, Pause, Stop and save, Reset, Unlock, Hide). While unlocked, a
--- left drag moves it and the corner grip resizes it; the text scales with it.
--- Hover shows the breakdown and the latest loot.
+-- menu (Start, Pause, Stop and save, Reset, Farm tab, Unlock, Hide). While
+-- unlocked, a left drag moves it and the corner grip resizes it; the text
+-- scales with it. Hover shows the breakdown and the latest loot.
 local _, ns = ...
 local Monitor = {}
 ns.Monitor = Monitor
 
-local BG = { 0.05, 0.07, 0.11, 1 } -- Frost Steel, solid (Paul's rule: no see-through windows)
-local EDGE = { 0.50, 0.61, 0.76 }
-local DIM_EDGE = { 0.35, 0.43, 0.55 }
-local TONES = {
+local C = {
+  bg = { 0.055, 0.09, 0.078, 1 }, -- solid (Paul's rule: no see-through windows)
+  edge = { 0.25, 0.56, 0.45 },
+  edgeDim = { 0.2, 0.35, 0.3 },
+  floor = { 0.035, 0.067, 0.055, 1 },
+  label = { 0.56, 0.71, 0.65 },
+  vendor = { 0.35, 0.79, 0.54 },
+  ah = { 0.48, 0.66, 1 },
   gold = { 1, 0.82, 0.35 },
-  dim = { 0.54, 0.61, 0.70 },
-  good = { 0.49, 0.86, 0.44 },
+  good = { 0.35, 0.79, 0.54 },
   bad = { 1, 0.42, 0.37 },
   warn = { 1, 0.70, 0.36 },
-  ink = { 0.87, 0.91, 0.96 },
+  dim = { 0.56, 0.71, 0.65 },
 }
-local DEFAULT_SIZE = { 300, 112 }
-local BOUNDS = { 180, 80, 640, 280 }
-local MAX_LINES = 120
+Monitor.COLORS = C
+local DEFAULT_SIZE = { 280, 128 }
+local BOUNDS = { 200, 100, 640, 320 }
+local PAD = 9
 
 local frame, store, handlers
-local rateText, unitText, trendText, splitText, totalText, statusText, graph, grip
-local lines = {}
+local totalLabel, trendText, vendorLabel, vendorText, ahLabel, ahText, footText, statusText
+local vendorStripe, ahStripe, graph, grip
+local bars = {}
 local lastView
 
-local function color(fs, tone)
-  local c = TONES[tone] or TONES.ink
+local function rgb(fs, c)
   fs:SetTextColor(c[1], c[2], c[3])
 end
 
-local function fontString(size)
+local function fontString(justify)
   local fs = frame:CreateFontString(nil, "OVERLAY")
-  fs:SetFont(STANDARD_TEXT_FONT, size, "")
-  fs:SetJustifyH("LEFT")
+  fs:SetFont(STANDARD_TEXT_FONT, 11, "")
+  fs:SetJustifyH(justify or "LEFT")
   fs:SetWordWrap(false)
   return fs
+end
+
+local function hex(c)
+  return string.format("|cff%02x%02x%02x", c[1] * 255, c[2] * 255, c[3] * 255)
 end
 
 local function savePoint()
@@ -51,87 +66,127 @@ local function saveSize()
   store.size = { frame:GetWidth(), frame:GetHeight() }
 end
 
--- Text sizes follow the window's height, so a bigger monitor is easier to read.
+local function sizes()
+  local h = frame:GetHeight() or DEFAULT_SIZE[2]
+  local big = math.max(13, math.min(28, math.floor(h * 0.16)))
+  local small = math.max(10, math.min(15, math.floor(h * 0.095)))
+  return big, small
+end
+
+-- Everything is placed from the window's size, so a bigger monitor is easier to read.
 local function layout()
-  local w, h = frame:GetWidth() or DEFAULT_SIZE[1], frame:GetHeight() or DEFAULT_SIZE[2]
-  local big = math.max(12, math.min(30, math.floor(h * 0.21)))
-  local small = math.max(10, math.min(16, math.floor(h * 0.12)))
-  rateText:SetFont(STANDARD_TEXT_FONT, big, "")
-  unitText:SetFont(STANDARD_TEXT_FONT, small, "")
-  trendText:SetFont(STANDARD_TEXT_FONT, small, "")
-  splitText:SetFont(STANDARD_TEXT_FONT, small, "")
-  totalText:SetFont(STANDARD_TEXT_FONT, small, "")
-  statusText:SetFont(STANDARD_TEXT_FONT, small, "")
-  graph:ClearAllPoints()
-  graph:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -(big + small + 16))
-  graph:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -8, small + 10)
+  local w = frame:GetWidth() or DEFAULT_SIZE[1]
+  local big, small = sizes()
+  for _, fs in ipairs({ totalLabel, trendText, vendorLabel, ahLabel, footText, statusText }) do
+    fs:SetFont(STANDARD_TEXT_FONT, small, "")
+  end
+  vendorText:SetFont(STANDARD_TEXT_FONT, big, "")
+  ahText:SetFont(STANDARD_TEXT_FONT, big, "")
+  local half = (w - PAD * 2) / 2
+  local colTop = -(PAD + small + 6)
+  vendorStripe:ClearAllPoints()
+  vendorStripe:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, colTop)
+  vendorStripe:SetSize(3, small + big + 4)
+  ahStripe:ClearAllPoints()
+  ahStripe:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD + half, colTop)
+  ahStripe:SetSize(3, small + big + 4)
+  vendorLabel:ClearAllPoints()
+  vendorLabel:SetPoint("TOPLEFT", vendorStripe, "TOPRIGHT", 6, 0)
+  vendorText:ClearAllPoints()
+  vendorText:SetPoint("TOPLEFT", vendorLabel, "BOTTOMLEFT", 0, -2)
+  ahLabel:ClearAllPoints()
+  ahLabel:SetPoint("TOPLEFT", ahStripe, "TOPRIGHT", 6, 0)
+  ahText:ClearAllPoints()
+  ahText:SetPoint("TOPLEFT", ahLabel, "BOTTOMLEFT", 0, -2)
+  vendorText:SetWidth(half - 12)
+  ahText:SetWidth(half - 12)
   trendText:SetWidth(math.max(40, w * 0.5))
+  graph:ClearAllPoints()
+  graph:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, colTop - (small + big + 10))
+  graph:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PAD, small + PAD + 4)
   if lastView then
     Monitor.Render(lastView)
   end
 end
 
-local function drawGraph(points)
-  for _, l in ipairs(lines) do
-    l:Hide()
+local function bar(i)
+  local b = bars[i]
+  if not b then
+    b = {
+      vendor = graph:CreateTexture(nil, "ARTWORK"),
+      ah = graph:CreateTexture(nil, "ARTWORK"),
+    }
+    b.vendor:SetColorTexture(C.vendor[1], C.vendor[2], C.vendor[3], 0.85)
+    b.ah:SetColorTexture(C.ah[1], C.ah[2], C.ah[3], 0.6)
+    bars[i] = b
   end
-  local n = #points
-  if n < 2 or not graph.CreateLine then
-    return
+  return b
+end
+
+-- One bar per sample (or per few, on a long session): vendor at the bottom, AH on top.
+local function drawBars(points)
+  for _, b in ipairs(bars) do
+    b.vendor:Hide()
+    b.ah:Hide()
   end
   local gw, gh = graph:GetWidth() or 0, graph:GetHeight() or 0
-  if gw <= 0 or gh <= 0 then
+  local n = #points
+  if n == 0 or gw <= 0 or gh <= 2 then
     return
   end
-  local step = math.max(1, math.ceil((n - 1) / MAX_LINES))
+  local slots = math.max(1, math.min(n, math.floor(gw / 3)))
   local top = 0
-  for _, r in ipairs(points) do
-    top = math.max(top, r)
+  for _, p in ipairs(points) do
+    top = math.max(top, p.vendor + p.ah)
   end
-  top = top > 0 and top * 1.1 or 1
-  local function at(i)
-    return (i - 1) / (n - 1) * gw, (points[i] / top) * gh
+  if top <= 0 then
+    return
   end
-  local k, i = 0, 1
-  while i < n do
-    local j = math.min(n, i + step)
-    k = k + 1
-    local l = lines[k]
-    if not l then
-      l = graph:CreateLine(nil, "ARTWORK")
-      l:SetThickness(1.5)
-      l:SetColorTexture(TONES.gold[1], TONES.gold[2], TONES.gold[3], 1)
-      lines[k] = l
+  local slotW = gw / slots
+  for i = 1, slots do
+    local p = points[math.max(1, math.floor(i / slots * n + 0.5))]
+    local b = bar(i)
+    local x = (i - 1) * slotW
+    local vh = p.vendor / top * (gh - 1)
+    local ah = p.ah / top * (gh - 1)
+    local bw = math.max(1, slotW - 1)
+    if vh >= 0.5 then
+      b.vendor:ClearAllPoints()
+      b.vendor:SetPoint("BOTTOMLEFT", graph, "BOTTOMLEFT", x, 0)
+      b.vendor:SetSize(bw, vh)
+      b.vendor:Show()
     end
-    local x1, y1 = at(i)
-    local x2, y2 = at(j)
-    l:SetStartPoint("BOTTOMLEFT", graph, x1, y1)
-    l:SetEndPoint("BOTTOMLEFT", graph, x2, y2)
-    l:Show()
-    i = j
+    if ah >= 0.5 then
+      b.ah:ClearAllPoints()
+      b.ah:SetPoint("BOTTOMLEFT", graph, "BOTTOMLEFT", x, vh)
+      b.ah:SetSize(bw, ah)
+      b.ah:Show()
+    end
   end
 end
+
+local TONES = { gold = C.gold, dim = C.dim, good = C.good, bad = C.bad, warn = C.warn }
 
 function Monitor.Render(v)
   lastView = v
   if not frame then
     return
   end
-  rateText:SetText(v.rate)
-  color(rateText, v.rateTone)
-  unitText:SetText(v.rate == "No session" and "" or "an hour")
+  local rateHex = hex(TONES[v.rateTone] or C.gold)
+  totalLabel:SetText("Total " .. rateHex .. v.rate .. "/hr|r")
   trendText:SetText(v.trend or "")
-  color(trendText, v.trendTone)
-  splitText:SetText(v.split or "")
-  totalText:SetText("|cffffd25a" .. v.total .. "|r  " .. v.clock)
+  rgb(trendText, TONES[v.trendTone] or C.dim)
+  vendorText:SetText(v.vendor)
+  ahText:SetText(v.ah)
+  footText:SetText(v.total .. " · " .. v.clock)
   statusText:SetText(v.status)
-  color(statusText, v.statusTone)
-  local paused = v.statusTone ~= "good"
-  local e = paused and DIM_EDGE or EDGE
+  rgb(statusText, TONES[v.statusTone] or C.dim)
+  local live = v.statusTone == "good"
+  local e = live and C.edge or C.edgeDim
   if frame.SetBackdropBorderColor then
     frame:SetBackdropBorderColor(e[1], e[2], e[3], 1)
   end
-  drawGraph(v.points or {})
+  drawBars(v.bars or {})
 end
 
 local function setUnlocked(on)
@@ -166,7 +221,7 @@ function Monitor.Create(db, h)
   store, handlers = db, h
   frame = CreateFrame("Frame", "EmberkeepFarmMonitor", UIParent, "BackdropTemplate")
   local size = store.size or DEFAULT_SIZE
-  frame:SetSize(size[1], size[2])
+  frame:SetSize(math.max(BOUNDS[1], size[1]), math.max(BOUNDS[2], size[2]))
   local p = store.point
   if p then
     frame:SetPoint(p[1], UIParent, p[2], p[3], p[4])
@@ -187,31 +242,38 @@ function Monitor.Create(db, h)
       edgeSize = 12,
       insets = { left = 3, right = 3, top = 3, bottom = 3 },
     })
-    frame:SetBackdropColor(BG[1], BG[2], BG[3], BG[4])
-    frame:SetBackdropBorderColor(EDGE[1], EDGE[2], EDGE[3], 1)
+    frame:SetBackdropColor(C.bg[1], C.bg[2], C.bg[3], C.bg[4])
+    frame:SetBackdropBorderColor(C.edge[1], C.edge[2], C.edge[3], 1)
   end
 
-  rateText = fontString(20)
-  rateText:SetPoint("TOPLEFT", frame, "TOPLEFT", 9, -7)
-  unitText = fontString(11)
-  unitText:SetPoint("BOTTOMLEFT", rateText, "BOTTOMRIGHT", 4, 1)
-  color(unitText, "dim")
-  trendText = fontString(11)
-  trendText:SetJustifyH("RIGHT")
-  trendText:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -9, -9)
-  splitText = fontString(11)
-  splitText:SetPoint("TOPLEFT", rateText, "BOTTOMLEFT", 0, -3)
-  color(splitText, "dim")
-  totalText = fontString(11)
-  totalText:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, 7)
-  color(totalText, "dim")
-  statusText = fontString(11)
-  statusText:SetJustifyH("RIGHT")
-  statusText:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -9, 7)
+  totalLabel = fontString()
+  totalLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -PAD)
+  rgb(totalLabel, C.label)
+  trendText = fontString("RIGHT")
+  trendText:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, -PAD)
+  vendorStripe = frame:CreateTexture(nil, "ARTWORK")
+  vendorStripe:SetColorTexture(C.vendor[1], C.vendor[2], C.vendor[3], 1)
+  ahStripe = frame:CreateTexture(nil, "ARTWORK")
+  ahStripe:SetColorTexture(C.ah[1], C.ah[2], C.ah[3], 1)
+  vendorLabel = fontString()
+  vendorLabel:SetText("Vendor/hr")
+  rgb(vendorLabel, C.label)
+  vendorText = fontString()
+  rgb(vendorText, C.vendor)
+  ahLabel = fontString()
+  ahLabel:SetText("AH/hr")
+  rgb(ahLabel, C.label)
+  ahText = fontString()
+  rgb(ahText, C.ah)
+  footText = fontString()
+  footText:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PAD, PAD - 2)
+  rgb(footText, C.label)
+  statusText = fontString("RIGHT")
+  statusText:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PAD - 8, PAD - 2)
 
   graph = CreateFrame("Frame", nil, frame)
   local floor = graph:CreateTexture(nil, "BACKGROUND")
-  floor:SetColorTexture(0.04, 0.06, 0.09, 1)
+  floor:SetColorTexture(C.floor[1], C.floor[2], C.floor[3], C.floor[4])
   floor:SetAllPoints(graph)
 
   grip = CreateFrame("Button", nil, frame)
