@@ -36,6 +36,20 @@ local AREAS = {
   { key = "search", title = "Search", icon = ICONS .. "INV_Misc_Spyglass_03" },
   { key = "party", title = "Party", icon = ICONS .. "Spell_Holy_PrayerOfFortitude" },
 }
+-- Areas a module added whose sections list down the left, like the Roster's.
+local sectioned = {}
+
+local function titleOf(area)
+  for _, a in ipairs(AREAS) do
+    if a.key == area then
+      return a.title
+    end
+  end
+  return area
+end
+
+-- The views a focus can draw in place of the table, hidden when another is active.
+local VIEWS = { "CharacterView", "PartyView" }
 -- A bar column keeps BAR_TEXT px for its "149.9%" text; the rest is bar, up to BAR_MAX.
 local BAR_TEXT, BAR_MAX = 60, 220
 local GOLD, SILVER, COPPER, DIM = "|cffffd100", "|cffc7c7cf", "|cffeda55f", "|cff8f98a5"
@@ -1155,9 +1169,11 @@ function MainWindow.SetSide(entries)
 end
 
 -- The Roster area's sections: one row per focus in it.
-local function rosterSide()
-  local entries = { { head = "Roster" } }
-  for _, focus in ipairs(focusesIn("roster")) do
+-- The list down the left of an area whose sections are its focuses: the
+-- Roster, and any area a module adds with sections (Emberkeep_Farm's Farm).
+local function sectionSide(area, title)
+  local entries = { { head = title } }
+  for _, focus in ipairs(focusesIn(area)) do
     entries[#entries + 1] = {
       text = focus.title,
       badge = focus.badge and focus.badge(ns.db) or nil,
@@ -1308,7 +1324,7 @@ end
 -- the body starts from the window's left edge.
 local function placeSide()
   local area = areaOf(active)
-  if area == "roster" or area == "character" or area == "party" then
+  if area == "roster" or area == "character" or area == "party" or sectioned[area] then
     if area == "character" and not ns.CharacterView.Shown() then
       ns.CharacterView.Select(ns.Game.CurrentKey())
     end
@@ -1322,7 +1338,9 @@ local function placeSide()
     end
     side:SetWidth(sideW)
     side.list:SetWidth(sideW - 2)
-    local entries = area == "roster" and rosterSide() or area == "party" and partySide() or characterSide()
+    local entries = area == "party" and partySide()
+      or area == "character" and characterSide()
+      or sectionSide(area, titleOf(area))
     MainWindow.SetSide(entries)
     side:Show()
     return ns.Window.PAD + sideW + 8
@@ -1552,7 +1570,7 @@ local function render()
   placeBody(left)
   layout(grid)
   -- A focus with a view draws it in place of the table.
-  for _, name in ipairs({ "CharacterView", "PartyView" }) do
+  for _, name in ipairs(VIEWS) do
     if active.view ~= name then
       ns[name].Hide()
     end
@@ -1700,3 +1718,36 @@ function MainWindow.RefreshIfShown()
 end
 
 ns.App.OnChange(MainWindow.RefreshIfShown)
+
+-- For modules shipped beside Emberkeep (Emberkeep_Farm): add a tab, its
+-- sections and views. Call while loading, before the window is first opened.
+--   area: { key, title, icon }. Its focuses list down the left as sections.
+--   focus: as the ones above, with area = that key; view = a name given to AddView.
+--   view: { Show(window, left, top, bottom), Hide(), Footer() }
+function MainWindow.AddArea(area)
+  AREAS[#AREAS + 1] = { key = area.key, title = area.title, icon = area.icon }
+  sectioned[area.key] = true
+end
+
+function MainWindow.AddFocus(focus)
+  focuses[#focuses + 1] = focus
+end
+
+function MainWindow.AddView(name, view)
+  ns[name] = view
+  VIEWS[#VIEWS + 1] = name
+end
+
+-- True while the window is open on this focus.
+function MainWindow.IsShowing(key)
+  return win ~= nil and win.frame:IsShown() and active.key == key
+end
+
+EmberkeepAPI = {
+  AddArea = MainWindow.AddArea,
+  AddFocus = MainWindow.AddFocus,
+  AddView = MainWindow.AddView,
+  IsShowing = MainWindow.IsShowing,
+  Render = MainWindow.RefreshIfShown,
+  ShowFocus = MainWindow.ShowFocus,
+}

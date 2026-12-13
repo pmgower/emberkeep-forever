@@ -8,7 +8,7 @@ ignore = { "212" } -- unused arguments (event handlers often ignore some)
 files["spec/**"] = { std = "+busted" }
 
 -- Globals the addon creates.
-globals = { "EmberkeepDB", "SLASH_EMBERKEEP1", "SlashCmdList", "EmberkeepFarmDB", "SLASH_EMBERKEEPFARM1" }
+globals = { "EmberkeepDB", "SLASH_EMBERKEEP1", "SlashCmdList", "EmberkeepFarmDB", "SLASH_EMBERKEEPFARM1", "EmberkeepAPI" }
 
 -- WoW API the adapters read. Core/ must not use any of these (scripts/core-purity.sh).
 read_globals = {
