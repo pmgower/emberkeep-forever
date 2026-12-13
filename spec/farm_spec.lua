@@ -1,11 +1,11 @@
 -- Emberkeep_Farm's pure core: money text, loot messages, the session clock
 -- and what the monitor says.
 local ns = {}
-for _, f in ipairs({ "Money", "LootMessage", "Session", "Store", "MonitorView" }) do
+for _, f in ipairs({ "Money", "LootMessage", "Session", "Store", "MonitorView", "FarmRows" }) do
   assert(loadfile("Emberkeep_Farm/Core/" .. f .. ".lua"))("Emberkeep_Farm", ns)
 end
-local Money, LootMessage, Session, Store, MonitorView =
-  ns.Money, ns.LootMessage, ns.Session, ns.Store, ns.MonitorView
+local Money, LootMessage, Session, Store, MonitorView, FarmRows =
+  ns.Money, ns.LootMessage, ns.Session, ns.Store, ns.MonitorView, ns.FarmRows
 
 -- The enUS client strings.
 local EN = {
@@ -300,5 +300,59 @@ describe("MonitorView", function()
     assert.are.equal("-50% last 15 min", v.trend)
     assert.are.equal("bad", v.trendTone)
     assert.are.equal(30, #v.bars)
+  end)
+end)
+
+describe("FarmRows", function()
+  local function clock(at)
+    return "t" .. at
+  end
+
+  it("lists the loot newest first and says what each line counts as", function()
+    local s = Session.New()
+    Session.Start(s, 0)
+    Session.AddCoin(s, 120, 10)
+    Session.AddItem(s, 3300, 1, 33, { name = "Rabbit's Foot", quality = 0 }, 20)
+    Session.AddItem(s, 2592, 3, 2500, { name = "Wool Cloth", quality = 1 }, 30)
+    Session.RemoveItem(s, 2592, 1, 40)
+    local rows = FarmRows.Loot(s, clock)
+    assert.are.same({ "destroyed", "ah", "vendor", "coin" }, {
+      rows[1].kind,
+      rows[2].kind,
+      rows[3].kind,
+      rows[4].kind,
+    })
+    assert.are.equal("t40", rows[1].time)
+    assert.are.equal("Wool Cloth", rows[2].name)
+    assert.are.equal(3, rows[2].count)
+    assert.are.equal("Coin", rows[4].name)
+    assert.is_nil(rows[4].count)
+  end)
+
+  it("has no loot rows without a session", function()
+    assert.are.same({}, FarmRows.Loot(nil, clock))
+  end)
+
+  it("lists saved sessions newest first with vendor and AH rates", function()
+    local sessions = {
+      {
+        endedAt = 100,
+        active = 1800,
+        coin = 3000,
+        greys = 1000,
+        items = 5000,
+        char = "Pheubar",
+        zone = "Duskwood",
+      },
+      { endedAt = 200, active = 30, coin = 10, items = 0 },
+    }
+    local rows = FarmRows.Sessions(sessions, clock)
+    assert.are.equal("t200", rows[1].date)
+    assert.is_nil(rows[1].rate)
+    assert.are.equal("?", rows[1].char)
+    assert.are.equal("Duskwood", rows[2].zone)
+    assert.are.equal(16000, rows[2].rate)
+    assert.are.equal(8000, rows[2].vendorRate)
+    assert.are.equal(8000, rows[2].ahRate)
   end)
 end)

@@ -13,7 +13,9 @@ Core\LootMessage.lua
 Core\Session.lua
 Core\Store.lua
 Core\MonitorView.lua
+Core\FarmRows.lua
 Adapters\Game.lua
 UI\Monitor.lua
 App.lua
+UI\FarmTab.lua
 Adapters\Commands.lua

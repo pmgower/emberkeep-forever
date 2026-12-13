@@ -19,8 +19,18 @@ local function say(msg)
   DEFAULT_CHAT_FRAME:AddMessage("|cff9fd0ffEmberkeep Farm|r: " .. msg)
 end
 
+-- The session on screen, and the saved variables, for the Farm tab.
+function App.Current()
+  return current()
+end
+
+function App.DB()
+  return db
+end
+
 function App.Refresh()
   ns.Monitor.Render(MonitorView.Build(current(), Game.Now(), Game.Place()))
+  ns.FarmTab.Changed()
 end
 
 -- Pause reasons that come from the game, read fresh.
@@ -90,6 +100,7 @@ local function menu()
     items[#items + 1] = { text = "Start a session", fn = App.Start }
   end
   items[#items + 1] = { text = "Reset (discard this session)", fn = App.Reset }
+  items[#items + 1] = { text = "Open the Farm tab", fn = ns.FarmTab.Open }
   return items
 end
 
@@ -257,6 +268,7 @@ handlers.ADDON_LOADED = function(loaded)
   if loaded == addonName then
     EmberkeepFarmDB = ns.Store.Init(EmberkeepFarmDB)
     db = EmberkeepFarmDB
+    ns.FarmTab.Register()
   end
 end
 
