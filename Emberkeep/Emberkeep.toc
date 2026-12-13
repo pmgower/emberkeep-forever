@@ -55,11 +55,11 @@ Adapters\Contacts.lua
 UI\Window.lua
 UI\MainWindow.lua
 UI\CharacterView.lua
+UI\PartyView.lua
 UI\CharacterButton.lua
 UI\FeedbackWindow.lua
 UI\LegacyPopup.lua
 UI\RecipesWindow.lua
-UI\PartnersWindow.lua
 UI\MinimapButton.lua
 UI\CharactersPage.lua
 UI\OptionsPage.lua

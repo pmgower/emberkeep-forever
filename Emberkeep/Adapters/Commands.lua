@@ -110,9 +110,12 @@ commands = {
       say("no Legacy points to spend on this character (or not read yet)")
     end
   end,
-  -- Each alt's duo and trio partners.
+  -- The Party tab: each alt's duo and trio partners.
+  party = function()
+    ns.MainWindow.ShowFocus("party")
+  end,
   partners = function()
-    ns.PartnersWindow.Toggle()
+    ns.MainWindow.ShowFocus("party")
   end,
   search = function(text)
     ns.MainWindow.Search(text)
@@ -174,7 +177,7 @@ SlashCmdList.EMBERKEEP = function(input)
     return fn(rest)
   end
   say(
-    "/emberkeep opens the window. Also: partners, search <item>, buffs, xpbar, quests, legacy, options,"
+    "/emberkeep opens the window. Also: party, search <item>, buffs, xpbar, quests, legacy, options,"
       .. " feedback, version, remove <name>, reset"
   )
 end

@@ -34,6 +34,7 @@ local AREAS = {
   { key = "character", title = "Character", icon = ICONS .. "INV_Shirt_White_01" },
   { key = "professions", title = "Professions", icon = ICONS .. "Trade_BlackSmithing" },
   { key = "search", title = "Search", icon = ICONS .. "INV_Misc_Spyglass_03" },
+  { key = "party", title = "Party", icon = ICONS .. "Spell_Holy_PrayerOfFortitude" },
 }
 -- A bar column keeps BAR_TEXT px for its "149.9%" text; the rest is bar, up to BAR_MAX.
 local BAR_TEXT, BAR_MAX = 60, 220
@@ -447,11 +448,19 @@ focuses[#focuses + 1] = {
 }
 
 -- The Character tab: not a table but CharacterView, beside a list of alts.
-local CHARACTER = { key = "character", title = "Character", area = "character", view = true, columns = {} }
+local CHARACTER =
+  { key = "character", title = "Character", area = "character", view = "CharacterView", columns = {} }
 CHARACTER.build = function()
   return {}, ""
 end
 focuses[#focuses + 1] = CHARACTER
+
+-- The Party tab: PartyView (each alt's duo and trio partners), beside a list of alts.
+local PARTY = { key = "party", title = "Party", area = "party", view = "PartyView", columns = {} }
+PARTY.build = function()
+  return {}, ""
+end
+focuses[#focuses + 1] = PARTY
 
 local win, tabs, cells, stripes, headerLine, hovers, bars = nil, {}, {}, {}, nil, {}, {}
 -- Where the body starts, from the window's left edge.
@@ -1249,22 +1258,72 @@ local function characterSide()
   return entries
 end
 
+-- The Party tab's list: your alts, those with partners first, with an amber
+-- "!" on any whose duo or trio has drifted apart.
+local function partySide()
+  local db = ns.db
+  local known = ns.Partners.Known(db)
+  local gap = ns.Partners.Gap(db.partners)
+  local with, without = {}, {}
+  for _, c in ipairs(ns.Roster.Characters(db.characters)) do
+    local picks = ns.Partners.For(db.partners, c.key)
+    local apart, any = false, false
+    for _, group in pairs(picks) do
+      local members = { { level = c.level, you = true, name = c.name } }
+      for _, name in pairs(group) do
+        any = true
+        members[#members + 1] = ns.Partners.Info(known, name)
+      end
+      apart = apart or ns.Partners.Spread(members, gap).state == "apart"
+    end
+    table.insert(any and with or without, { c = c, apart = apart })
+  end
+  local entries = {}
+  local function add(head, group)
+    if #group == 0 then
+      return
+    end
+    entries[#entries + 1] = { head = head }
+    for _, it in ipairs(group) do
+      local c = it.c
+      entries[#entries + 1] = {
+        key = c.key,
+        text = classColored(ns.Roster.DisplayName(c, settings().hideSurnames), c.classFile),
+        note = tostring(c.level or "?"),
+        badge = it.apart and "!" or nil,
+        selected = c.key == ns.PartyView.Shown(),
+        onClick = function()
+          ns.PartyView.Select(c.key)
+          MainWindow.Render()
+        end,
+      }
+    end
+  end
+  add("With partners", with)
+  add("No partners yet", without)
+  return entries
+end
+
 -- Shows the list down the left for an area that has one, and returns where
 -- the body starts from the window's left edge.
 local function placeSide()
   local area = areaOf(active)
-  if area == "roster" or area == "character" then
+  if area == "roster" or area == "character" or area == "party" then
     if area == "character" and not ns.CharacterView.Shown() then
       ns.CharacterView.Select(ns.Game.CurrentKey())
     end
+    if area == "party" and not ns.PartyView.Shown() then
+      ns.PartyView.Select(ns.Game.CurrentKey())
+    end
     sideW = SIDE_W
-    if area == "character" then
+    if area == "character" or area == "party" then
       local w = ns.Window.Num(win.frame:GetWidth(), SIZE[1])
       sideW = math.max(SIDE_W, math.min(ALT_LIST_MAX, math.floor(w * ALT_LIST_SHARE)))
     end
     side:SetWidth(sideW)
     side.list:SetWidth(sideW - 2)
-    MainWindow.SetSide(area == "roster" and rosterSide() or characterSide())
+    local entries = area == "roster" and rosterSide() or area == "party" and partySide() or characterSide()
+    MainWindow.SetSide(entries)
     side:Show()
     return ns.Window.PAD + sideW + 8
   end
@@ -1492,13 +1551,18 @@ local function render()
   local left = placeSide()
   placeBody(left)
   layout(grid)
+  -- A focus with a view draws it in place of the table.
+  for _, name in ipairs({ "CharacterView", "PartyView" }) do
+    if active.view ~= name then
+      ns[name].Hide()
+    end
+  end
   if active.view then
     -- The empty table above leaves nothing to scroll, so its bars hide.
     win.scroll:Hide()
-    ns.CharacterView.Show(win, left, BODY_TOP, FOOT_H + 4)
-    win.footer:SetText(ns.CharacterView.Footer())
+    ns[active.view].Show(win, left, BODY_TOP, FOOT_H + 4)
+    win.footer:SetText(ns[active.view].Footer())
   else
-    ns.CharacterView.Hide()
     win.scroll:Show()
     win.footer:SetText(active.footer or "")
   end
