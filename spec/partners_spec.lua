@@ -119,3 +119,43 @@ describe("Partners.Known and Choices", function()
     assert.are.same({ "Holypally" }, names(Partners.Choices(known, { text = "HOLY", showOffline = true })))
   end)
 end)
+
+describe("Partners.Spread", function()
+  it("says a group is together within the gap", function()
+    local r = Partners.Spread({ { name = "You", level = 23, you = true }, { name = "Holy", level = 24 } }, 1)
+    assert.are.equal("together", r.state)
+    assert.are.equal("Within 1 level", r.text)
+    assert.are.equal("Same level", Partners.Spread({ { level = 5, you = true }, { level = 5 } }, 1).text)
+  end)
+
+  it("names who's behind or ahead once they're further apart", function()
+    local you, holy, sham = { name = "You", you = true }, { name = "Holypally" }, { name = "Shamwow" }
+    you.level, holy.level, sham.level = 23, 24, 21
+    assert.are.equal("Holypally is 3 levels ahead of Shamwow", Partners.Spread({ you, holy, sham }, 1).text)
+    you.level = 20
+    assert.are.equal(
+      "You're 4 levels behind Holypally: catch up",
+      Partners.Spread({ you, holy, sham }, 1).text
+    )
+    you.level = 26
+    local r = Partners.Spread({ you, holy, sham }, 2)
+    assert.are.equal("apart", r.state)
+    assert.are.equal("You're 5 levels ahead of Shamwow: let them catch up", r.text)
+  end)
+
+  it("can't tell with fewer than two known levels", function()
+    assert.are.equal("unknown", Partners.Spread({ { level = 20, you = true }, { name = "X" } }, 1).state)
+  end)
+end)
+
+describe("Partners settings", function()
+  it("defaults the gap to 1 and has no goal until one is set", function()
+    assert.are.equal(1, Partners.Gap({}))
+    assert.is_nil(Partners.Goal({}))
+    assert.are.equal(25, Partners.Goal({ goal = "25" }))
+    assert.are.equal(0, Partners.Gap({ gap = 0 }))
+    assert.are.equal(2, Partners.ToGo(23, 25))
+    assert.are.equal(0, Partners.ToGo(26, 25))
+    assert.is_nil(Partners.ToGo(23, nil))
+  end)
+end)

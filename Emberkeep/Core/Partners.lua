@@ -154,4 +154,65 @@ function Partners.Choices(known, opts)
   return list
 end
 
+-- How far apart a group may drift before it's flagged, and the level it's
+-- heading for (nil until the player sets one).
+Partners.DEFAULT_GAP = 1
+
+function Partners.Gap(store)
+  local gap = tonumber(store.gap)
+  return gap and gap >= 0 and math.floor(gap) or Partners.DEFAULT_GAP
+end
+
+function Partners.Goal(store)
+  local goal = tonumber(store.goal)
+  return goal and goal > 1 and math.floor(goal) or nil
+end
+
+-- Whether a group (you and your partners) is still together. members: a
+-- list of { name, level, you } with the levels known; unknown levels are
+-- left out. Returns { state = "together" | "apart" | "unknown", text }.
+function Partners.Spread(members, gap)
+  local known = {}
+  for _, m in ipairs(members) do
+    if type(m.level) == "number" and m.level > 0 then
+      known[#known + 1] = m
+    end
+  end
+  if #known < 2 then
+    return { state = "unknown", text = "Levels not known yet" }
+  end
+  table.sort(known, function(a, b)
+    if a.level ~= b.level then
+      return a.level > b.level
+    end
+    return (a.you and 1 or 0) > (b.you and 1 or 0)
+  end)
+  local top, low = known[1], known[#known]
+  local spread = top.level - low.level
+  if spread <= gap then
+    return {
+      state = "together",
+      text = spread == 0 and "Same level" or "Within " .. gap .. " level" .. (gap == 1 and "" or "s"),
+    }
+  end
+  local levels = spread == 1 and "1 level" or (spread .. " levels")
+  local text
+  if low.you then
+    text = "You're " .. levels .. " behind " .. top.name .. ": catch up"
+  elseif top.you then
+    text = "You're " .. levels .. " ahead of " .. low.name .. ": let them catch up"
+  else
+    text = top.name .. " is " .. levels .. " ahead of " .. low.name
+  end
+  return { state = "apart", text = text, spread = spread }
+end
+
+-- Levels left to the goal, never below 0; nil without a goal or a level.
+function Partners.ToGo(level, goal)
+  if not (goal and type(level) == "number" and level > 0) then
+    return nil
+  end
+  return math.max(0, goal - level)
+end
+
 return Partners
