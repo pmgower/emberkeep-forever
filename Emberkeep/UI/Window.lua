@@ -111,7 +111,7 @@ function Window.New(opts)
   f:SetClampedToScreen(true)
   if f.SetBackdrop then
     f:SetBackdrop({
-      bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+      bgFile = "Interface\\Buttons\\WHITE8x8",
       edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
       tile = true,
       tileSize = 16,
