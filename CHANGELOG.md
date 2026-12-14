@@ -1,3 +1,11 @@
+## 0.8.0
+
+- Party tab: pick a duo and a trio partner for each alt from your friends, guild or party, offline ones too. See everyone's level side by side, set a goal level, and get a warning when you drift too many levels apart. Partners don't need Emberkeep
+- Emberkeep Farm: a small gold-per-hour monitor while you farm, with Vendor/hr and AH/hr, a graph and what you looted. Destroyed loot comes back off the total. A Farm tab in Emberkeep's window shows the full session and your saved sessions. `/ekfarm` shows or hides it
+- XP bar: finished quests are now split into "Ready to turn in" and "Travel to turn in" (quests that only ask you to go and talk to someone). `/emberkeep quests` lists how each quest is counted
+- Windows are now solid, so the game no longer shows through. A new Window opacity option lets you make them see-through again if you like
+- EK Drink and EK Health now use a mage's conjured food and water before anything bought
+
 ## 0.7.1
 
 - Who can make it: item tooltips now name the alts who can make the item, under "Made by". Turn it off on the options page
