@@ -1170,7 +1170,7 @@ end
 
 -- The Roster area's sections: one row per focus in it.
 -- The list down the left of an area whose sections are its focuses: the
--- Roster, and any area a module adds with sections (Emberkeep_Farm's Farm).
+-- Roster, and any area a module adds with sections.
 local function sectionSide(area, title)
   local entries = { { head = title } }
   for _, focus in ipairs(focusesIn(area)) do
@@ -1719,8 +1719,9 @@ end
 
 ns.App.OnChange(MainWindow.RefreshIfShown)
 
--- For modules shipped beside Emberkeep (Emberkeep_Farm): add a tab, its
--- sections and views. Call while loading, before the window is first opened.
+-- For addons beside Emberkeep: add a tab, its sections and views. Call while
+-- loading, before the window is first opened. Kept after Emberkeep_Farm was
+-- dropped so a folder of it left over from 0.8.0 still loads without errors.
 --   area: { key, title, icon }. Its focuses list down the left as sections.
 --   focus: as the ones above, with area = that key; view = a name given to AddView.
 --   view: { Show(window, left, top, bottom), Hide(), Footer() }

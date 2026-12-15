@@ -8,7 +8,7 @@ ignore = { "212" } -- unused arguments (event handlers often ignore some)
 files["spec/**"] = { std = "+busted" }
 
 -- Globals the addon creates.
-globals = { "EmberkeepDB", "SLASH_EMBERKEEP1", "SlashCmdList", "EmberkeepFarmDB", "SLASH_EMBERKEEPFARM1", "EmberkeepAPI" }
+globals = { "EmberkeepDB", "SLASH_EMBERKEEP1", "SlashCmdList", "EmberkeepAPI" }
 
 -- WoW API the adapters read. Core/ must not use any of these (scripts/core-purity.sh).
 read_globals = {
@@ -62,8 +62,4 @@ read_globals = {
   "GetNumGuildMembers", "GuildRoster", "IsInGuild",
   -- Partners: friends list and party levels
   "C_FriendList", "LOCALIZED_CLASS_NAMES_MALE", "LOCALIZED_CLASS_NAMES_FEMALE", "UnitIsConnected",
-  -- Farm monitor (Emberkeep_Farm)
-  "UnitIsAFK", "GetItemInfo", "STANDARD_TEXT_FONT", "YOU_LOOT_MONEY", "LOOT_MONEY_SPLIT", "YOU_LOOT_MONEY_GUILD",
-  "LOOT_MONEY_SPLIT_GUILD", "LOOT_ITEM_SELF", "LOOT_ITEM_SELF_MULTIPLE", "GOLD_AMOUNT", "SILVER_AMOUNT",
-  "COPPER_AMOUNT", "GetCursorInfo", "GetItemCount", "DeleteCursorItem",
 }
