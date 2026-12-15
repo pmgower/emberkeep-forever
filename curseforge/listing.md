@@ -99,7 +99,6 @@ It never changes your characters or gold behind your back. It only sells grey it
 * **Row tooltips**: rested %, when it fills (or how long it has been full), your Well Rested rank, the sleeping bag buff, time played, and where you logged out, down to the inn or city district.
 * **Character window button**: opens the Character tab from the game's own Character window.
 * **Party tab**: pick a duo and a trio partner for each alt from your friends list, guild or party (offline too), and see everyone's level side by side. Set a goal level and get a warning when you drift too many levels apart. Your partners don't need Emberkeep.
-* **Emberkeep Farm**: a small gold-per-hour monitor for farming, with Vendor/hr and AH/hr, a graph and your loot, plus a Farm tab in the main window with the full session and your saved sessions. `/ekfarm` shows or hides it.
 * **Buff buttons**: a row of click-to-use buttons for buffs you're missing: XP food (only food that adds XP), the Cozy Sleeping Bag, your class buffs for you and your party, and a polite whisper to a party member who can give you a buff you lack. Right-click to unlock, drag to move, Ctrl + mouse wheel to resize. Hidden in combat.
 * **XP bar**: in place of the game's while levelling: rested XP, XP waiting in quests (gold when ready to turn in, softer gold when you only need to travel to turn it in), a mark every 10%, and chips for XP per hour, time to level and the sleeping bag bonus. Hover for the breakdown. Move and resize it like the buff buttons, turn any part off, or switch to the game's classic colors.
 * **Sell junk**: grey items sell when you open a vendor, 12 at a time so you can always buy one back. Hold Shift to keep them.
@@ -131,7 +130,6 @@ Rested XP is only readable on the character you're logged in on. For your other 
 | `/emberkeep buffs` | Turn the buff buttons on or off |
 | `/emberkeep party` | Open the Party tab |
 | `/emberkeep quests` | List how the XP bar counts each quest in your log |
-| `/ekfarm` | Show or hide the farm monitor (also `/ekfarm start`, `pause`, `stop`, `reset`, `unlock`, `lock`) |
 | `/emberkeep xpbar` | Turn Emberkeep's XP bar on or off (off gives you the game's bar back) |
 | `/emberkeep remove <name>` | Remove a character you deleted (also Options > AddOns > Emberkeep > Characters, or right-click their row) |
 | `/emberkeep reset` | Put the window, buff buttons and XP bar back where they started |

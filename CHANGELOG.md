@@ -1,3 +1,7 @@
+## 0.8.1
+
+- Emberkeep Farm is gone. There are farm addons that do gold per hour better, so Emberkeep sticks to your alts. If you installed by hand, delete the Emberkeep_Farm folder from your AddOns folder
+
 ## 0.8.0
 
 - Party tab: pick a duo and a trio partner for each alt from your friends, guild or party, offline ones too. See everyone's level side by side, set a goal level, and get a warning when you drift too many levels apart. Partners don't need Emberkeep
