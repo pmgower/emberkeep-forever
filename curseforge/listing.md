@@ -5,7 +5,7 @@ Paste everything below the "Description" line into the project's **Description**
 **Logo:** `curseforge/emberkeep-logo.png` (400x400).
 
 **Screenshots (gallery order).** Take them on a character below max level with at least three alts
-seen, in the default Frost Steel scheme, with UI scale and window scale at 100%. Files marked
+seen, in the default Pheubar Dusk scheme, with UI scale and window scale at 100%. Files marked
 *0.5.0* were retaken for 0.5.0; the rest still match.
 
 1. **Rested tab** *(0.5.0)*: alts in an inn, outside and in a sleeping bag, with the Bag buff
@@ -107,7 +107,7 @@ It never changes your characters or gold behind your back. It only sells grey it
 * **Login reminder**: one chat line when you log in, naming who to play next. You can turn it off.
 * **Mail warning**: a chat line at login for any alt whose mail expires within 3 days, so nothing is deleted by surprise. You can turn it off.
 * **Full Forever names**: "Jango Fett" everywhere, or first names only if you prefer.
-* **Themed window**: resizable, movable, and closes with Esc. Four color schemes, a scale slider and a window opacity slider.
+* **Themed window**: resizable, movable, and closes with Esc. Five color schemes (Pheubar Dusk by default), a scale slider and a window opacity slider.
 * **Characters page**: Options > AddOns > Emberkeep > Characters lists every saved alt with a **Remove** button, for alts you've deleted. You can also right-click an alt's row in the window.
 * **Easy bug reports**: `/emberkeep feedback` (or ctrl-click the minimap button) gives you a link to a bug report form with the details filled in. No character names are included.
 
