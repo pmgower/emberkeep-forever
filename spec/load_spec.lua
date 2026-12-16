@@ -1398,7 +1398,7 @@ describe("the addon in a stand-in client", function()
     end
     SlashCmdList.EMBERKEEP("")
     controls.theme.button._scripts.OnClick(controls.theme.button)
-    assert.truthy(wow.menu.buttons["* Frost Steel"], "a dropdown, the current scheme marked")
+    assert.truthy(wow.menu.buttons["* Pheubar Dusk"], "a dropdown, the current scheme marked")
     wow.menu.buttons["Deepwater"]()
     assert.are.equal("deepwater", ns.Window.Current().key)
     assert.are.equal("Deepwater", controls.theme.value)
