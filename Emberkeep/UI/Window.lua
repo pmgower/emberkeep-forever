@@ -12,9 +12,19 @@ local HEADER_H, PAD, GRIP_PAD = 24, 10, 14
 Window.HEADER_H, Window.PAD, Window.GRIP_PAD = HEADER_H, PAD, GRIP_PAD
 Window.CHROME_H = HEADER_H + 4 + GRIP_PAD -- height that isn't content
 
--- Color schemes (Frost Steel by default, picked on the options page). Colors are 0-1 RGB(A); hex strings
--- are for |c escapes in text.
+-- Color schemes (Pheubar Dusk by default, picked on the options page). Colors are 0-1 RGB(A); hex strings
+-- are for |c escapes in text. Dusk is the look all Pheubar addons share: near-black slate with one soft
+-- purple accent (rule, highlights and scroll thumbs). A scheme without an accent uses its edge.
 Window.THEMES = {
+  {
+    key = "dusk",
+    name = "Pheubar Dusk",
+    bg = { 0.071, 0.071, 0.090, 1.00 },
+    edge = { 0.36, 0.35, 0.44 },
+    title = "eceaf2",
+    hint = "bba8ee",
+    accent = { 0.667, 0.588, 0.855 },
+  },
   {
     key = "frost",
     name = "Frost Steel",
@@ -48,7 +58,7 @@ Window.THEMES = {
     hint = "9fd0ff",
   },
 }
-Window.DEFAULT_THEME = "frost"
+Window.DEFAULT_THEME = "dusk"
 
 function Window.Theme(key)
   for _, t in ipairs(Window.THEMES) do
@@ -595,15 +605,22 @@ function W:ApplyTheme()
   if self.titleText then
     self.titleText:SetTextColor(r, g, b)
   end
+  local a = theme.accent or theme.edge
   if self.headerLine then
-    self.headerLine:SetColorTexture(theme.edge[1], theme.edge[2], theme.edge[3], 0.55)
+    -- An accent draws a solid 2px rule under the title bar; otherwise a faint edge-colored line.
+    self.headerLine:SetHeight(theme.accent and 2 or 1)
+    self.headerLine:SetColorTexture(a[1], a[2], a[3], theme.accent and 1 or 0.55)
   end
   for _, bar in ipairs({ self.vbar, self.hbar }) do
     bar.track:SetColorTexture(theme.edge[1], theme.edge[2], theme.edge[3], 0.15)
-    bar.thumb:SetColorTexture(theme.edge[1], theme.edge[2], theme.edge[3], 1)
+    bar.thumb:SetColorTexture(a[1], a[2], a[3], 1)
   end
   for _, hl in ipairs(self.highlights) do
-    hl:SetColorTexture(r, g, b, 0.10)
+    if theme.accent then
+      hl:SetColorTexture(a[1], a[2], a[3], 0.14)
+    else
+      hl:SetColorTexture(r, g, b, 0.10)
+    end
   end
   if self.opts.onTheme then
     self.opts.onTheme(theme)
