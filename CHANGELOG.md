@@ -1,6 +1,10 @@
 ## 0.8.1
 
+- New Pheubar Dusk look, shared by all Pheubar addons: near-black windows with a soft purple accent. If you were on the old default you move to Dusk once; the other schemes are still in the options
+- New icons: a tall keep for the minimap button, and Emberkeep's own icons on the tabs and the options gear
+- The XP bar fills with your color scheme's accent (Classic colors still win when that option is on)
 - Emberkeep Farm is gone. There are farm addons that do gold per hour better, so Emberkeep sticks to your alts. If you installed by hand, delete the Emberkeep_Farm folder from your AddOns folder
+- Party tab: your own alts show up properly in the partner chooser
 
 ## 0.8.0
 
