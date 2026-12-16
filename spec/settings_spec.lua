@@ -5,7 +5,7 @@ describe("Settings.Apply", function()
     local s = Settings.Apply({})
     assert.is_true(s.minimapButton)
     assert.is_false(s.locked)
-    assert.are.equal("frost", s.theme)
+    assert.are.equal("dusk", s.theme)
     assert.are.equal(1.0, s.scale)
     assert.are.equal(1.0, s.opacity)
   end)
@@ -18,9 +18,20 @@ describe("Settings.Apply", function()
   end)
 
   it("swaps a color scheme the window doesn't have for the default", function()
-    local keys = { frost = true, twilight = true }
-    assert.are.equal("frost", Settings.Apply({ theme = "gone" }, keys).theme)
+    local keys = { dusk = true, frost = true, twilight = true }
+    assert.are.equal("dusk", Settings.Apply({ theme = "gone" }, keys).theme)
     assert.are.equal("twilight", Settings.Apply({ theme = "twilight" }, keys).theme)
+  end)
+
+  it("moves players on the old Frost Steel default to Pheubar Dusk once", function()
+    assert.are.equal("dusk", Settings.Apply({ theme = "frost" }).theme)
+    assert.are.equal("twilight", Settings.Apply({ theme = "twilight" }).theme)
+  end)
+
+  it("keeps Frost Steel when it was picked after Dusk became the default", function()
+    local s = Settings.Apply({ theme = "frost" })
+    s.theme = "frost"
+    assert.are.equal("frost", Settings.Apply(s).theme)
   end)
 
   it("pulls a broken or out-of-range scale back in range", function()

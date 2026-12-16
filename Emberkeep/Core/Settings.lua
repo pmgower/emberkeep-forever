@@ -9,7 +9,8 @@ Settings.DEFAULTS = {
   loginHint = true,
   hideSurnames = false,
   locked = false,
-  theme = "frost",
+  theme = "dusk",
+  themeVersion = 2, -- 2: Pheubar Dusk became the default (players on the old default move to it once)
   scale = 1.0,
   opacity = 1.0, -- the window background: 1 is solid
   errorPrompt = true,
@@ -48,6 +49,11 @@ Settings.OPACITY_MIN, Settings.OPACITY_MAX = 0.5, 1.0
 -- range, so the windows never read a nil or a scale of 0. themeKeys is a set
 -- of the color schemes the window has; an unknown one falls back to the default.
 function Settings.Apply(settings, themeKeys)
+  -- Frost Steel was the default before Pheubar Dusk. Someone still on it never picked it, so move them
+  -- to the new default once; a scheme picked after that is kept.
+  if settings.themeVersion == nil and settings.theme == "frost" then
+    settings.theme = Settings.DEFAULTS.theme
+  end
   for key, value in pairs(Settings.DEFAULTS) do
     if settings[key] == nil or type(settings[key]) ~= type(value) then
       settings[key] = value
