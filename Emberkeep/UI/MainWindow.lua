@@ -24,17 +24,19 @@ local SIZE, MIN = { 840, 520 }, { 680, 510 }
 local CARD_ROW = 46
 local BODY_TOP = 24 + 4 + TAB_H + 8
 local ICONS = "Interface\\Icons\\"
+-- Emberkeep's own tab icons, drawn to match the Pheubar family. They have no frame to crop.
+local MEDIA = "Interface\\AddOns\\Emberkeep\\Media\\"
 local WARN_RGB, GOLD_RGB = { 0.88, 0.63, 0.25 }, { 1, 0.82, 0 }
 local MAIL_ICON = ICONS .. "INV_Letter_15"
 -- After a skill on the Professions tab whose recipes are saved: click it to see them.
 local BOOK = "|T" .. ICONS .. "INV_Misc_Book_09:12:12:2:0|t"
 -- The areas, in tab order. An area's sections are the focuses that name it.
 local AREAS = {
-  { key = "roster", title = "Roster", icon = ICONS .. "INV_Misc_Book_09" },
-  { key = "character", title = "Character", icon = ICONS .. "INV_Shirt_White_01" },
-  { key = "professions", title = "Professions", icon = ICONS .. "Trade_BlackSmithing" },
-  { key = "search", title = "Search", icon = ICONS .. "INV_Misc_Spyglass_03" },
-  { key = "party", title = "Party", icon = ICONS .. "Ability_DualWield" },
+  { key = "roster", title = "Roster", icon = MEDIA .. "tab-roster" },
+  { key = "character", title = "Character", icon = MEDIA .. "tab-character" },
+  { key = "professions", title = "Professions", icon = MEDIA .. "tab-professions" },
+  { key = "search", title = "Search", icon = MEDIA .. "tab-search" },
+  { key = "party", title = "Party", icon = MEDIA .. "tab-party" },
 }
 -- Areas a module added whose sections list down the left, like the Roster's.
 local sectioned = {}
@@ -886,7 +888,11 @@ local function tabButton(icon, text)
   t.icon:SetSize(14, 14)
   t.icon:SetPoint("LEFT", 8, 0)
   t.icon:SetTexture(icon)
-  t.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  if type(icon) == "string" and icon:find(MEDIA, 1, true) == 1 then
+    t.icon:SetSize(16, 16) -- drawn with its own margin, so a touch larger than a game icon
+  else
+    t.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) -- trim the game icon's border
+  end
   t.label = t:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   t.label:SetPoint("LEFT", t.icon, "RIGHT", 5, 0)
   t.label:SetText(text or "")
@@ -917,7 +923,7 @@ local function buildTabs()
     t:SetScript("OnClick", function()
       setFocus(lastFocus[area.key] or focusesIn(area.key)[1])
     end)
-    t:SetWidth(math.max(70, (t.label:GetStringWidth() or 50) + 41))
+    t:SetWidth(math.max(70, (t.label:GetStringWidth() or 50) + t.icon:GetWidth() + 27))
     t:SetPoint("TOPLEFT", win.frame, "TOPLEFT", ns.Window.PAD + x, -(ns.Window.HEADER_H + 4))
     x = x + t:GetWidth() + TAB_GAP
     tabs[i] = t
