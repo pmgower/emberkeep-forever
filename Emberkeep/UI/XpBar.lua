@@ -289,7 +289,6 @@ local function chip(i)
   c:SetHeight(18)
   if c.SetBackdrop then
     c:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
-    c:SetBackdropColor(0.05, 0.07, 0.11, 0.85)
   end
   c.text = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   c.text:SetPoint("CENTER")
@@ -299,6 +298,7 @@ end
 
 local function drawChips(list)
   local x = 0
+  local bg = ns.Window.Current().bg
   for i = #list, 1, -1 do
     local item = list[i]
     local c = chip(#list - i + 1)
@@ -306,6 +306,8 @@ local function drawChips(list)
     c.text:SetText(item.text)
     c.text:SetTextColor(unpack(colors.text))
     if c.SetBackdropBorderColor then
+      -- Chips float above the bar, so they get the scheme's solid window color, not a see-through one.
+      c:SetBackdropColor(bg[1], bg[2], bg[3], 1)
       c:SetBackdropBorderColor(colors.edge[1], colors.edge[2], colors.edge[3], 1)
     end
     c:SetWidth(c.text:GetStringWidth() + 16)
