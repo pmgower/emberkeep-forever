@@ -122,6 +122,16 @@ describe("Partners.Known and Choices", function()
     local own = Partners.OwnKeys({ ["Shamwow Storm-Forever"] = { name = "Shamwow" } })
     assert.are.same({ shamwow = true }, own)
     assert.are.same(
+      { pheubar = true, ["pheubar caretaker"] = true },
+      Partners.OwnKeys({ ["Pheubar Caretaker-Forever"] = { name = "Pheubar", surname = "Caretaker" } })
+    )
+    local d = sample()
+    d.guild.members["Pheubar Caretaker"] =
+      { name = "Pheubar Caretaker", level = 29, seenAt = 500, lastOnline = 500 }
+    local mine =
+      Partners.OwnKeys({ ["Pheubar Caretaker-Forever"] = { name = "Pheubar", surname = "Caretaker" } })
+    assert.are.same({ "Shamwow" }, names(Partners.Choices(Partners.Known(d), { level = 29, exclude = mine })))
+    assert.are.same(
       { "Holypally", "Bestie" },
       names(Partners.Choices(known, { showOffline = true, level = 24, exclude = own }))
     )

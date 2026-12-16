@@ -199,6 +199,11 @@ function Partners.OwnKeys(characters)
     local key = c.name and Partners.NameKey(c.name)
     if key then
       own[key] = true
+      -- Forever's guild roster names a character "First Surname", so the
+      -- full name is a key too.
+      if present(c.surname) then
+        own[key .. " " .. c.surname:lower()] = true
+      end
     end
   end
   return own
