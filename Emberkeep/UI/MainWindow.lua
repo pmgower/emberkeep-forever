@@ -34,7 +34,7 @@ local AREAS = {
   { key = "character", title = "Character", icon = ICONS .. "INV_Shirt_White_01" },
   { key = "professions", title = "Professions", icon = ICONS .. "Trade_BlackSmithing" },
   { key = "search", title = "Search", icon = ICONS .. "INV_Misc_Spyglass_03" },
-  { key = "party", title = "Party", icon = ICONS .. "Spell_Holy_PrayerOfFortitude" },
+  { key = "party", title = "Party", icon = ICONS .. "Ability_DualWield" },
 }
 -- Areas a module added whose sections list down the left, like the Roster's.
 local sectioned = {}
