@@ -269,6 +269,23 @@ describe("XpBar.Palette", function()
     assert.are_not.same(XpBar.Palette(true, reading()), XpBar.Palette(false, reading()))
   end)
 
+  it("fills with Dusk's purple when that scheme is on, with a rested stretch that isn't purple", function()
+    local dusk = XpBar.Palette(false, reading(), "dusk")
+    assert.are_not.same(XpBar.Palette(false, reading(), "frost"), dusk)
+    assert.are.same(XpBar.Palette(false, reading()), XpBar.Palette(false, reading(), "frost"))
+    assert.is_true(dusk.xpTop[1] > 0.6 and dusk.xpTop[3] > 0.85 and dusk.xpTop[2] < dusk.xpTop[1])
+    assert.is_true(dusk.rested[3] > dusk.rested[1] + 0.3, "rested reads blue next to the purple fill")
+    assert.are.equal(
+      XpBar.Palette(false, reading(), "dusk"),
+      dusk,
+      "one table, so the UI repaints only on change"
+    )
+  end)
+
+  it("keeps the game's classic colors over any scheme", function()
+    assert.are.same(XpBar.Palette(true, reading()), XpBar.Palette(true, reading(), "dusk"))
+  end)
+
   it("fills blue while rested and purple when not, like the game's bar", function()
     assert.is_true(isBlue(XpBar.Palette(true, reading()).xpBottom))
     assert.is_true(isPurple(XpBar.Palette(true, reading({ rested = 0 })).xpBottom))

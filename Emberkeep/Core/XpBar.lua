@@ -282,10 +282,18 @@ function XpBar.Rescale(pos, from, to)
   return { pos[1], pos[2], (pos[3] or 0) * k, (pos[4] or 0) * k }
 end
 
--- Bar colors (0-1 RGBA). Emberkeep's own: ice blue XP, indigo rested. Classic
--- follows the game's bar: blue while rested and purple when not, with the
--- rested stretch a faint blue. Quests stay gold either way.
+-- Bar colors (0-1 RGBA). Emberkeep's own: ice blue XP, indigo rested. Pheubar
+-- Dusk: its soft purple accent for XP, with a muted blue rested stretch so the
+-- two don't blend. Classic follows the game's bar: blue while rested and purple
+-- when not, with the rested stretch a faint blue. Quests stay gold either way.
 local PALETTES = {
+  dusk = {
+    xpTop = { 0.73, 0.66, 0.93, 1 },
+    xpBottom = { 0.55, 0.46, 0.77, 1 },
+    rested = { 0.42, 0.58, 0.92, 0.32 },
+    restedMark = { 0.60, 0.74, 1.00, 1 },
+    restedText = { 0.76, 0.84, 1.00 },
+  },
   emberkeep = {
     xpTop = { 0.50, 0.78, 1.00, 1 },
     xpBottom = { 0.25, 0.56, 0.88, 1 },
@@ -309,11 +317,13 @@ local PALETTES = {
   },
 }
 
--- The bar's colors: Emberkeep's, or the game's classic ones, which turn the
--- XP fill blue while the character has rested XP.
-function XpBar.Palette(classic, r)
+-- The bar's colors: the window scheme's (Dusk's purple, Emberkeep's ice blue for
+-- the rest), or the game's classic ones, which turn the XP fill blue while the
+-- character has rested XP. Each palette is one table, so callers can tell when
+-- it changes.
+function XpBar.Palette(classic, r, scheme)
   if not classic then
-    return PALETTES.emberkeep
+    return scheme == "dusk" and PALETTES.dusk or PALETTES.emberkeep
   end
   local rested = type(r) == "table" and (tonumber(r.rested) or 0) > 0
   return rested and PALETTES.classicRested or PALETTES.classicNormal

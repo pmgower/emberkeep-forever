@@ -27,7 +27,7 @@ local COLORS = {
 local CHIP_COLORS = {
   bag = { text = { 1.00, 0.70, 0.48 }, edge = { 0.94, 0.54, 0.24 } },
   turnin = { text = { 0.95, 0.80, 0.52 }, edge = { 0.91, 0.70, 0.32 } },
-  default = { text = { 0.84, 0.89, 0.96 }, edge = { 0.20, 0.27, 0.37 } },
+  default = { text = { 0.84, 0.89, 0.96 } }, -- edge: the scheme's
 }
 
 -- The game's own XP bar: the main tracking bar on modern clients, the old
@@ -303,12 +303,13 @@ local function drawChips(list)
     local item = list[i]
     local c = chip(#list - i + 1)
     local colors = CHIP_COLORS[item.key] or CHIP_COLORS.default
+    local edge = colors.edge or ns.Window.Current().edge
     c.text:SetText(item.text)
     c.text:SetTextColor(unpack(colors.text))
     if c.SetBackdropBorderColor then
       -- Chips float above the bar, so they get the scheme's solid window color, not a see-through one.
       c:SetBackdropColor(bg[1], bg[2], bg[3], 1)
-      c:SetBackdropBorderColor(colors.edge[1], colors.edge[2], colors.edge[3], 1)
+      c:SetBackdropBorderColor(edge[1], edge[2], edge[3], 1)
     end
     c:SetWidth(c.text:GetStringWidth() + 16)
     c:ClearAllPoints()
@@ -327,6 +328,12 @@ function paintFrame()
     bar:SetBackdropColor(theme.bg[1], theme.bg[2], theme.bg[3], theme.bg[4])
     local edge = mover and mover:EdgeColor() or theme.edge
     bar:SetBackdropBorderColor(edge[1], edge[2], edge[3], 1)
+  end
+  -- The empty part of the bar and the 10% marks take the scheme's window color.
+  local bg = theme.bg
+  bar.bg:SetVertexColor(bg[1], bg[2], bg[3], 1)
+  for _, t in ipairs(bar.ticks) do
+    t:SetVertexColor(bg[1], bg[2], bg[3], COLORS.tick[4])
   end
 end
 
@@ -366,7 +373,7 @@ function XpBarUI.Refresh()
   session = session and ns.XpBar.Gain(session, r, now()) or ns.XpBar.NewSession(r, now())
   bar:SetHeight((s.xpBarSlim and SLIM_HEIGHT or HEIGHT) + INSET * 2)
   paintFrame()
-  paintColors(ns.XpBar.Palette(s.xpBarClassic, r))
+  paintColors(ns.XpBar.Palette(s.xpBarClassic, r, s.theme))
   local seg = ns.XpBar.Segments(r)
   span(bar.xp, 0, seg.xp)
   if s.xpBarRested then
