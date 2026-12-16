@@ -1612,6 +1612,9 @@ function MainWindow.ApplySettings()
   end
   ns.Window.SetOpacity(settings().opacity)
   ns.Window.SetTheme(settings().theme)
+  if ns.XpBarUI then
+    ns.XpBarUI.Apply() -- the XP bar's fill follows the scheme too
+  end
   local frame, new = win.frame, settings().scale
   local old = win.appliedScale
   win.appliedScale = new
