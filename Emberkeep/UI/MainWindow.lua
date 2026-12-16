@@ -928,7 +928,7 @@ local function buildTabs()
     x = x + t:GetWidth() + TAB_GAP
     tabs[i] = t
   end
-  optionsButton = tabButton(ICONS .. "INV_Misc_Gear_01")
+  optionsButton = tabButton(MEDIA .. "tab-settings")
   optionsButton:SetWidth(TAB_H + 8)
   optionsButton.icon:ClearAllPoints()
   optionsButton.icon:SetPoint("CENTER")
