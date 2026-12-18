@@ -164,7 +164,7 @@ describe("Partners.Known and Choices", function()
 end)
 
 describe("Partners.Taken", function()
-  it("lists the group's other picks, not the slot being filled or other groups", function()
+  it("lists every alt's picks for that group, except the slot being filled", function()
     local store = db().partners
     Partners.Set(store, "Me", "trio", 1, "Holypally-Fett")
     Partners.Set(store, "Me", "trio", 2, "Shamwow")
@@ -173,7 +173,8 @@ describe("Partners.Taken", function()
     assert.are.same({ holypally = true }, Partners.Taken(store, "Me", "trio", 2))
     assert.are.same({}, Partners.Taken(store, "Me", "duo", 1))
     assert.are.same({ mine = true, shamwow = true }, Partners.Taken(store, "Me", "trio", 1, { mine = true }))
-    assert.are.same({}, Partners.Taken(store, "Nobody", "trio", 1))
+    assert.are.same({ holypally = true, shamwow = true }, Partners.Taken(store, "Nobody", "trio", 1))
+    assert.are.same({ bestie = true }, Partners.Taken(store, "Other", "duo", 1))
   end)
 end)
 

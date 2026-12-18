@@ -34,16 +34,19 @@ function Partners.For(store, altKey)
   }
 end
 
--- The name keys already in an alt's duo or trio, other than the slot being
--- filled, so the chooser doesn't offer the same partner twice in one group.
+-- The name keys already in any of your duos (or trios), other than the slot
+-- being filled, so the chooser doesn't offer a partner twice: a character
+-- levels in one duo and one trio at most, whichever alt they are with.
 -- Added to `into` when given.
 function Partners.Taken(store, altKey, group, index, into)
   local taken = into or {}
-  local picks = Partners.For(store, altKey)[group] or {}
-  for i = 1, Partners.SLOTS[group] or 0 do
-    local key = i ~= index and Partners.NameKey(picks[i])
-    if key then
-      taken[key] = true
+  for key in pairs(store.alts) do
+    local picks = Partners.For(store, key)[group] or {}
+    for i = 1, Partners.SLOTS[group] or 0 do
+      local name = not (key == altKey and i == index) and Partners.NameKey(picks[i])
+      if name then
+        taken[name] = true
+      end
     end
   end
   return taken
