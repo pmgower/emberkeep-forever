@@ -1,3 +1,7 @@
+## 0.8.2
+
+- Party tab: the partner chooser no longer offers someone already picked. Once a character is in one of your duos it's hidden from every duo list, and the same for trios (they can still be in one duo and one trio)
+
 ## 0.8.1
 
 - New Pheubar Dusk look, shared by all Pheubar addons: near-black windows with a soft purple accent. If you were on the old default you move to Dusk once; the other schemes are still in the options
