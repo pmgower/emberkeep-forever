@@ -34,6 +34,21 @@ function Partners.For(store, altKey)
   }
 end
 
+-- The name keys already in an alt's duo or trio, other than the slot being
+-- filled, so the chooser doesn't offer the same partner twice in one group.
+-- Added to `into` when given.
+function Partners.Taken(store, altKey, group, index, into)
+  local taken = into or {}
+  local picks = Partners.For(store, altKey)[group] or {}
+  for i = 1, Partners.SLOTS[group] or 0 do
+    local key = i ~= index and Partners.NameKey(picks[i])
+    if key then
+      taken[key] = true
+    end
+  end
+  return taken
+end
+
 -- Puts a character in one slot of an alt's duo or trio, or clears it with a
 -- nil name. Returns false for a slot that doesn't exist.
 function Partners.Set(store, altKey, group, index, name)

@@ -584,7 +584,9 @@ end
 local function choices()
   local known = ns.Partners.Known(ns.db)
   local c = ns.db.characters[shownKey]
+  -- Your own alts, and whoever is already in the group being filled.
   local own = ns.Partners.OwnKeys(ns.db.characters)
+  ns.Partners.Taken(store(), shownKey, target.group, target.index, own)
   local list = ns.Partners.Choices(known, {
     exclude = own,
     text = filter.text,
