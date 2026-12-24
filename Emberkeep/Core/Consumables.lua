@@ -50,6 +50,12 @@ function Consumables.Classify(lines)
   if use:find("heals") and use:find("damage") then
     return { kind = "bandage", value = number(use:match("heals (%d[%d,]*)")) or 0, skill = skill or 0 }
   end
+  if name:find("healthstone", 1, true) then
+    -- The game says healthstones restore "life". Only they are read that way:
+    -- a Demonic Rune gives mana "at the cost of" life.
+    local heals = amount(use, "life") or amount(use, "health")
+    return heals and { kind = "healthstone", value = heals } or nil
+  end
   local health, mana = amount(use, "health"), amount(use, "mana")
   if not (health or mana) then
     return nil
@@ -70,9 +76,6 @@ function Consumables.Classify(lines)
   end
   if mana and not health then
     return { kind = "manapotion", value = mana }
-  end
-  if name:find("healthstone", 1, true) then
-    return { kind = "healthstone", value = health }
   end
   return { kind = "potion", value = health }
 end
