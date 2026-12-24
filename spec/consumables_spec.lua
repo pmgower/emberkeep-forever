@@ -49,12 +49,28 @@ describe("Consumables.Classify", function()
     assert.is_nil(bought.conjured)
   end)
 
-  it("knows potions, mana potions and healthstones", function()
+  it("knows potions and mana potions", function()
     assert.are.same({ "potion", 585 }, { kind({ "Healing Potion", "Use: Restores 455 to 585 health." }) })
     assert.are.same({ "manapotion", 900 }, { kind({ "Mana Potion", "Use: Restores 700 to 900 mana." }) })
+  end)
+
+  it("knows healthstones, which restore life rather than health", function()
+    local use = "Use: Instantly restores 750 life. (2 Min Cooldown)"
+    assert.are.same({ "healthstone", 750 }, { kind({ "Healthstone", "Unique", "Requires Level 24", use }) })
+    assert.are.same(
+      { "healthstone", 1440 },
+      { kind({ "Major Healthstone", "Use: Instantly restores 1,440 life." }) }
+    )
     assert.are.same(
       { "healthstone", 500 },
       { kind({ "Greater Healthstone", "Use: Instantly restores 500 health." }) }
+    )
+  end)
+
+  it("doesn't take the life a rune costs for healing", function()
+    assert.are.same(
+      { "manapotion", 1500 },
+      { kind({ "Demonic Rune", "Use: Restores 900 to 1500 mana at the cost of 600 to 1000 life." }) }
     )
   end)
 

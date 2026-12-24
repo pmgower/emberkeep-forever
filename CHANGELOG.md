@@ -1,3 +1,7 @@
+## 0.8.3
+
+- EK Health now uses your healthstone. It was meant to all along, but Emberkeep didn't recognize the stone in your bags. In combat the first press uses the healthstone and the next one your best healing potion
+
 ## 0.8.2
 
 - Party tab: the partner chooser no longer offers someone already picked. Once a character is in one of your duos it's hidden from every duo list, and the same for trios (they can still be in one duo and one trio)
