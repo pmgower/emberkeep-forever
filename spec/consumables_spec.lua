@@ -185,6 +185,20 @@ describe("Consumables.Bodies", function()
     )
   end)
 
+  it("lets a potion go first only when it's ready before the healthstone", function()
+    assert.is_true(Consumables.StoneReady(0, 0))
+    assert.is_true(Consumables.StoneReady(1.5, 0)) -- the global cooldown
+    assert.is_false(Consumables.StoneReady(90, 0))
+    assert.is_true(Consumables.StoneReady(90, 90)) -- both waiting: the free one
+    assert.is_true(Consumables.StoneReady(90, nil))
+  end)
+
+  it("knows a healthstone by name", function()
+    assert.is_true(Consumables.IsHealthstone("Minor Healthstone"))
+    assert.is_false(Consumables.IsHealthstone("Hearthstone"))
+    assert.is_false(Consumables.IsHealthstone(nil))
+  end)
+
   it("skips a healthstone on cooldown", function()
     local b = Consumables.Bodies(Consumables.Choose(items, 30, 100, true, false))
     assert.are.equal("#showtooltip\n/use [combat] item:13\n/use [nocombat] item:10", b.health)
