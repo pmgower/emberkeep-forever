@@ -613,3 +613,32 @@ function Items.Consumables()
   end
   return list, missing
 end
+
+-- For /emberkeep debug: every carried healthstone and healing potion, with
+-- all that decides whether EK Health uses it.
+function Items.HealReport()
+  local kinds, out, seen = {}, {}, {}
+  for _, it in ipairs((Items.Consumables())) do
+    kinds[it.id] = it.kind
+  end
+  local reading = Items.Carried()
+  for _, it in ipairs(reading and reading.items or {}) do
+    local name = Items.Name(it.id)
+    if not seen[it.id] and (kinds[it.id] == "potion" or ns.Consumables.IsHealthstone(name)) then
+      seen[it.id] = true
+      local start, duration = Items.Cooldown(it.id)
+      out[#out + 1] = string.format(
+        "heal %d %s: kind=%s class=%s needs level %s cooldown=%.0f/%.0f, %s",
+        it.id,
+        tostring(name),
+        tostring(kinds[it.id]),
+        tostring(plain(select(6, C_Item.GetItemInfoInstant(it.id)))),
+        tostring(plain(select(5, C_Item.GetItemInfo(it.id)))),
+        start > 0 and start + duration - GetTime() or 0,
+        duration,
+        useLine(tooltipLines(it.id))
+      )
+    end
+  end
+  return out
+end

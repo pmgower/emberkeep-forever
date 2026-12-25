@@ -88,6 +88,10 @@ commands = {
         string.format("food %d %s: xp food=%s, %s", f.id, tostring(f.name), tostring(f.fed), tostring(f.use))
       )
     end
+    local ok4, heals = pcall(ns.Macros.Report)
+    for _, line in ipairs(ok4 and heals or { "health macro read failed: " .. tostring(heals) }) do
+      say(line)
+    end
     local count = 0
     for key, c in pairs(db.characters) do
       count = count + 1
