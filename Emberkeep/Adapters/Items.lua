@@ -571,7 +571,8 @@ function Items.Consumables()
   local list, missing = {}, false
   for _, id in ipairs(order) do
     local class = plain(select(6, C_Item.GetItemInfoInstant(id)))
-    if class == CONSUMABLE then
+    -- Healthstones go by name, so they count whatever class they're filed under.
+    if class == CONSUMABLE or ns.Consumables.IsHealthstone(Items.Name(id)) then
       local what = consumable[id]
       local minLevel = plain(select(5, C_Item.GetItemInfo(id)))
       if what == nil then

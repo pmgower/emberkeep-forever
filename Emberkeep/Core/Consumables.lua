@@ -26,6 +26,10 @@ local function amount(use, what)
   return number(use:match("(%d[%d,]*) " .. what))
 end
 
+function Consumables.IsHealthstone(name)
+  return tostring(name or ""):lower():find("healthstone", 1, true) ~= nil
+end
+
 -- What an item does, from its tooltip lines (the first is its name):
 -- { kind, value, skill }, or nil for anything else. Kinds: food, drink,
 -- both (food and drink at once), potion, manapotion, healthstone, bandage.
@@ -50,7 +54,7 @@ function Consumables.Classify(lines)
   if use:find("heals") and use:find("damage") then
     return { kind = "bandage", value = number(use:match("heals (%d[%d,]*)")) or 0, skill = skill or 0 }
   end
-  if name:find("healthstone", 1, true) then
+  if Consumables.IsHealthstone(name) then
     -- The game says healthstones restore "life". Only they are read that way:
     -- a Demonic Rune gives mana "at the cost of" life.
     local heals = amount(use, "life") or amount(use, "health")
@@ -123,8 +127,15 @@ end
 local FOOD = { food = true, both = true }
 local DRINK = { drink = true, both = true }
 
+-- Whether the healthstone goes in the macro, from the seconds left on its
+-- cooldown and the potion's (nil without a potion). It gives way only to a
+-- potion that is ready sooner. A second or two is the global cooldown.
+function Consumables.StoneReady(stoneLeft, potionLeft)
+  return stoneLeft <= 2 or potionLeft == nil or stoneLeft <= potionLeft
+end
+
 -- What each macro uses right now. usesMana: the class has mana. stoneReady:
--- the healthstone is off cooldown (one on cooldown would stall the macro).
+-- see StoneReady (a stone on cooldown would stall the macro).
 function Consumables.Choose(items, level, firstAid, usesMana, stoneReady)
   return {
     food = Consumables.Pick(items, FOOD, level, firstAid),

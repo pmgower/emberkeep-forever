@@ -37,15 +37,19 @@ local function firstAid()
   return 0
 end
 
-local function stoneReady(items)
+-- Seconds left on the cooldown of the first item of a kind, or nil without one.
+local function cooldownLeft(items, kind)
   for _, it in ipairs(items) do
-    if it.kind == "healthstone" then
-      local _, duration = ns.Items.Cooldown(it.id)
-      -- A cooldown of a second or two is the global cooldown, not the stone's.
-      return duration <= 2
+    if it.kind == kind then
+      local start, duration = ns.Items.Cooldown(it.id)
+      return math.max(0, start + duration - GetTime())
     end
   end
-  return true
+  return nil
+end
+
+local function stoneReady(items)
+  return ns.Consumables.StoneReady(cooldownLeft(items, "healthstone") or 0, cooldownLeft(items, "potion"))
 end
 
 local function usesMana()
