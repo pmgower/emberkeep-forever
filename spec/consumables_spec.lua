@@ -199,9 +199,27 @@ describe("Consumables.Bodies", function()
     assert.is_false(Consumables.IsHealthstone(nil))
   end)
 
-  it("skips a healthstone on cooldown", function()
+  it("puts a healthstone on cooldown after the potion", function()
     local b = Consumables.Bodies(Consumables.Choose(items, 30, 100, true, false))
-    assert.are.equal("#showtooltip\n/use [combat] item:13\n/use [nocombat] item:10", b.health)
+    assert.are.equal(
+      "#showtooltip\n/castsequence [combat] reset=combat/120 item:13, item:14\n/use [nocombat] item:10",
+      b.health
+    )
+  end)
+
+  it("lists the stone a warlock could conjure mid-fight after the potion", function()
+    local potion = item(13, "potion", 585)
+    local b = Consumables.Bodies(Consumables.Choose({ potion }, 30, 100, true, true, { id = 14 }))
+    assert.are.equal("#showtooltip\n/castsequence [combat] reset=combat/120 item:13, item:14", b.health)
+    b = Consumables.Bodies(Consumables.Choose({}, 30, 100, true, true, { id = 14 }))
+    assert.are.equal("#showtooltip\n/use [combat] item:14", b.health)
+    b = Consumables.Bodies(Consumables.Choose({ potion }, 30, 100, true, true, nil))
+    assert.are.equal("#showtooltip\n/use [combat] item:13", b.health)
+  end)
+
+  it("puts a carried stone first whatever could be conjured", function()
+    local b = Consumables.Bodies(Consumables.Choose(items, 30, 100, true, true, { id = 14 }))
+    assert.is_truthy(b.health:find("reset=combat item:14, item:13", 1, true))
   end)
 
   it("bandages without cutting off a bandage already going", function()
