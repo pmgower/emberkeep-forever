@@ -135,14 +135,18 @@ function Consumables.StoneReady(stoneLeft, potionLeft)
 end
 
 -- What each macro uses right now. usesMana: the class has mana. stoneReady:
--- see StoneReady (a stone on cooldown would stall the macro).
-function Consumables.Choose(items, level, firstAid, usesMana, stoneReady)
+-- see StoneReady (a stone on cooldown would stall the macro). conjurable: the
+-- stone a warlock without one could conjure mid-fight ({ id }), or nil.
+-- laterStone is a stone that can't be used yet but may be before the fight ends.
+function Consumables.Choose(items, level, firstAid, usesMana, stoneReady, conjurable)
+  local stone = Consumables.Pick(items, { healthstone = true }, level, firstAid)
   return {
     food = Consumables.Pick(items, FOOD, level, firstAid),
     drink = usesMana and Consumables.Pick(items, DRINK, level, firstAid) or nil,
     manapotion = usesMana and Consumables.Pick(items, { manapotion = true }, level, firstAid) or nil,
     potion = Consumables.Pick(items, { potion = true }, level, firstAid),
-    healthstone = stoneReady and Consumables.Pick(items, { healthstone = true }, level, firstAid) or nil,
+    healthstone = stoneReady and stone or nil,
+    laterStone = not (stone and stoneReady) and (stone or conjurable) or nil,
     bandage = Consumables.Pick(items, { bandage = true }, level, firstAid),
   }
 end
@@ -166,14 +170,21 @@ function Consumables.Bodies(chosen)
   end
 
   local health = { "#showtooltip" }
-  local stone, potion = chosen.healthstone, chosen.potion
+  local stone, potion, later = chosen.healthstone, chosen.potion, chosen.laterStone
   if stone and potion then
     -- The healthstone first, then the potion on the next press; back to the
     -- stone after combat.
     health[#health + 1] =
       string.format("/castsequence [combat] reset=combat item:%d, item:%d", stone.id, potion.id)
-  elseif stone or potion then
-    health[#health + 1] = use("[combat] ", stone or potion)
+  elseif potion and later then
+    -- A sequence waits on an item that isn't there, so the potion goes first.
+    -- Macros can't change in combat: the stone is listed now, for when it's
+    -- conjured or off cooldown. With no stone after all, 120 seconds without
+    -- a press goes back to the potion, which is ready again by then.
+    health[#health + 1] =
+      string.format("/castsequence [combat] reset=combat/120 item:%d, item:%d", potion.id, later.id)
+  elseif stone or potion or later then
+    health[#health + 1] = use("[combat] ", stone or potion or later)
   end
   if chosen.food then
     health[#health + 1] = use("[nocombat] ", chosen.food)

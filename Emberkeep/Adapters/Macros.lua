@@ -52,6 +52,25 @@ local function stoneReady(items)
   return ns.Consumables.StoneReady(cooldownLeft(items, "healthstone") or 0, cooldownLeft(items, "potion"))
 end
 
+-- The healthstone a warlock could conjure in the next fight: the last one
+-- they carried, remembered because it can't be read once it's used.
+local function conjurable(items)
+  local me = ns.db.characters[ns.Game.CurrentKey() or ""]
+  if not me or ns.Game.Sighting().classFile ~= "WARLOCK" then
+    return nil
+  end
+  local level = plain(UnitLevel("player")) or 1
+  local stone = ns.Consumables.Pick(items, { healthstone = true }, level)
+  me.healthstone = stone and stone.id or me.healthstone
+  if not me.healthstone then
+    return nil
+  end
+  if not ns.Items.Name(me.healthstone) and C_Item.RequestLoadItemDataByID then
+    C_Item.RequestLoadItemDataByID(me.healthstone) -- the macro needs the game to know the item
+  end
+  return { id = me.healthstone }
+end
+
 local function usesMana()
   return (plain(UnitPowerMax and UnitPowerMax("player", 0)) or 0) > 0
 end
@@ -90,7 +109,8 @@ function Macros.Update()
   end
   local items, missing = ns.Items.Consumables()
   local level = plain(UnitLevel("player")) or 1
-  local chosen = ns.Consumables.Choose(items, level, firstAid(), usesMana(), stoneReady(items))
+  local chosen =
+    ns.Consumables.Choose(items, level, firstAid(), usesMana(), stoneReady(items), conjurable(items))
   local bodies = ns.Consumables.Bodies(chosen)
   made = {}
   for _, m in ipairs(ns.Consumables.MACROS) do
