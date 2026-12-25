@@ -108,6 +108,19 @@ function Macros.Update()
   end
 end
 
+-- For /emberkeep debug: why EK Health holds what it does.
+function Macros.Report()
+  local s = ns.db and ns.db.settings
+  local out = { "macros on: " .. tostring(s and s.consumableMacros) }
+  for _, line in ipairs(ns.Items.HealReport()) do
+    out[#out + 1] = line
+  end
+  local index = GetMacroIndexByName and plain(GetMacroIndexByName("EK Health")) or 0
+  local body = index > 0 and plain(GetMacroBody(index)) or "no macro"
+  out[#out + 1] = "EK Health: " .. body:gsub("\n", " | ")
+  return out
+end
+
 -- Several bag changes close together make one update.
 function Macros.Queue(delay)
   local s = ns.db and ns.db.settings
