@@ -215,17 +215,9 @@ local function fillRow(b, timer, edges, now)
   b.make:SetText(CooldownsView.MakeText(timer.fromBags, timer.withBank))
 end
 
-local function keysInOrder()
-  local keys = {}
-  for _, c in ipairs(ns.Roster.Characters(ns.db.characters)) do
-    keys[#keys + 1] = c.key
-  end
-  return keys
-end
-
 -- Every alt's cooldowns, ready ones by level as in the Roster.
 function CooldownsView.List(now)
-  return ns.Cooldowns.List(ns.db.characters, keysInOrder(), now)
+  return ns.Cooldowns.List(ns.db.characters, ns.Roster.Keys(ns.db.characters), now)
 end
 
 local function scrollTo(y)

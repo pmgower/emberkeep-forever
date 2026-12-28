@@ -296,8 +296,47 @@ local COOLDOWN_DELAY = 1
 -- What was just made on a shared timer, until its countdown is read.
 local justMade = {}
 
+-- Waits for the next countdown on any alt to end, then says so and redraws.
+-- A new reading starts the wait again; only the latest one counts.
+local WATCH_MAX = 3600 -- look again at least this often
+local watch, saidUntil = 0, nil
+
+local function watchCooldowns()
+  watch = watch + 1
+  local mine, now = watch, ns.Game.Now()
+  saidUntil = saidUntil or now
+  local ready = ns.Cooldowns.NextReady(ns.db.characters, now)
+  if not (ready and C_Timer and C_Timer.After) then
+    return
+  end
+  C_Timer.After(math.min(WATCH_MAX, ready - now + 1), function()
+    if mine == watch then
+      App.CooldownsReady()
+      watchCooldowns()
+    end
+  end)
+end
+
+-- "Eiskalt can make Mooncloth again.", for each that ended since the last look.
+function App.CooldownsReady()
+  local now = ns.Game.Now()
+  local came =
+    ns.Cooldowns.CameReady(ns.db.characters, ns.Roster.Keys(ns.db.characters), saidUntil or now, now)
+  saidUntil = now
+  if #came == 0 then
+    return
+  end
+  if ns.db.settings.cooldownAlerts then
+    for _, timer in ipairs(came) do
+      ns.Say(ns.Cooldowns.ReadyText(timer, ns.CooldownsView.NameOf))
+    end
+  end
+  ns.MainWindow.RefreshIfShown()
+end
+
 local function cooldownsRead(key, changed)
   if changed then
+    watchCooldowns()
     ns.MainWindow.RefreshIfShown()
     ns.RecipesWindow.RefreshIfShowing(key)
   end
@@ -696,6 +735,7 @@ local function handle(event, arg1, arg3)
   if event == "PLAYER_ENTERING_WORLD" then
     queueBags(ENTER_DELAY, RETRIES) -- whatever changed behind the loading screen
     queueCooldowns(RANK_DELAY, 0)
+    watchCooldowns()
     -- Auras can still be loading just after entering the world.
     if C_Timer and C_Timer.After then
       C_Timer.After(RANK_DELAY, readBagBuff)
@@ -718,9 +758,11 @@ local function handle(event, arg1, arg3)
     App.LoginHint()
     if C_Timer and C_Timer.After then
       C_Timer.After(MAIL_WARNING_DELAY, App.MailWarnings)
+      C_Timer.After(MAIL_WARNING_DELAY, App.CooldownsAtLogin)
       C_Timer.After(LEGACY_POPUP_DELAY, App.LegacyReminder)
     else
       App.MailWarnings()
+      App.CooldownsAtLogin()
       App.LegacyReminder()
     end
   end
@@ -774,6 +816,18 @@ function App.MailWarnings()
       local after = deletes and "|cffff6060it will be deleted|r" or "then it goes back to the sender"
       ns.Say(string.format("%s has mail with items or gold that %s (%s).", name, when, after))
     end
+  end
+end
+
+-- At login, beside the mail warnings: who has a profession cooldown ready.
+function App.CooldownsAtLogin()
+  if not (ns.db and ns.db.settings.cooldownAlerts) then
+    return
+  end
+  local ready = ns.CooldownsView.List(ns.Game.Now()).ready
+  local line = ns.Cooldowns.LoginText(ready, ns.CooldownsView.NameOf)
+  if line then
+    ns.Say(line)
   end
 end
 

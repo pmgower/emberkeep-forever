@@ -160,4 +160,13 @@ function Roster.Characters(store)
   return list
 end
 
+-- Their keys alone, in the same order.
+function Roster.Keys(store)
+  local keys = {}
+  for i, c in ipairs(Roster.Characters(store)) do
+    keys[i] = c.key
+  end
+  return keys
+end
+
 return Roster
