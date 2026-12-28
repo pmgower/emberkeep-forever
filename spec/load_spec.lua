@@ -3206,11 +3206,78 @@ describe("the addon in a stand-in client", function()
 
     it("hides the section list on an area without sections, and goes back to the last focus", function()
       find("Overview")._scripts.OnClick(find("Overview"), "LeftButton")
-      find("Professions")._scripts.OnClick(find("Professions"))
-      assert.are.equal("professions", EmberkeepDB.settings.focus)
-      assert.is_false(find("Overview")._shown, "no Roster sections on Professions")
+      find("Search")._scripts.OnClick(find("Search"))
+      assert.are.equal("search", EmberkeepDB.settings.focus)
+      assert.is_false(find("Overview")._shown, "no Roster sections on Search")
       find("Roster")._scripts.OnClick(find("Roster"))
       assert.are.equal("overview", EmberkeepDB.settings.focus)
+    end)
+
+    describe("the Professions tab's Cooldowns section", function()
+      local function shown(field, value)
+        for _, b in pairs(ns.CooldownsView.parts.rows) do
+          if b._shown and b.timer and b.timer[field] == value then
+            return b
+          end
+        end
+      end
+
+      before_each(function()
+        local chars = EmberkeepDB.characters
+        chars["Eiskalt-Nightfall"] = {
+          name = "Eiskalt",
+          level = 60,
+          professions = { at = 1, skills = { Tailoring = { name = "Tailoring", skill = 300, max = 300 } } },
+          recipes = { Tailoring = { at = 1, list = { [18560] = { name = "Mooncloth" } } } },
+          cooldowns = {
+            ["recipe:18560"] = { readyAt = 1000 + 8100, total = 342000, profession = "Tailoring" },
+          },
+        }
+        chars["Auf-Nightfall"] = {
+          name = "Auf",
+          level = 60,
+          professions = { at = 1, skills = { Alchemy = { name = "Alchemy", skill = 292, max = 300 } } },
+          recipes = { Alchemy = { at = 1, list = { [17187] = { name = "Transmute: Arcanite" } } } },
+        }
+        chars["Jango-Nightfall"] = {
+          name = "Jango",
+          level = 58,
+          professions = { at = 1, skills = { Alchemy = { name = "Alchemy", skill = 285, max = 300 } } },
+        }
+      end)
+
+      it("counts the ready ones in the section list, and groups every alt's", function()
+        find("Professions")._scripts.OnClick(find("Professions"))
+        assert.truthy(find("Skills"), "the skills table is the first section")
+        assert.are.equal("1", find("Cooldowns").badge._text)
+        find("Cooldowns")._scripts.OnClick(find("Cooldowns"), "LeftButton")
+        assert.are.equal("cooldowns", EmberkeepDB.settings.focus)
+        assert.is_true(drawn("1 ready"))
+        local auf = shown("character", "Auf-Nightfall")
+        assert.are.equal("Alchemy, one shared timer", auf.sub._text)
+        assert.truthy(auf.status._text:find("Ready", 1, true))
+        local eiskalt = shown("character", "Eiskalt-Nightfall")
+        assert.truthy(eiskalt.status._text:find("2h 15m", 1, true), eiskalt.status._text)
+        local jango = shown("character", "Jango-Nightfall")
+        assert.truthy(jango.status._text:find("Log in and open Alchemy once", 1, true))
+        for _, b in ipairs({ auf, eiskalt, jango }) do
+          b._scripts.OnEnter(b)
+          assert.truthy(#GameTooltip._lines > 2)
+        end
+        eiskalt._scripts.OnClick(eiskalt, "LeftButton")
+        assert.are.same({ "Eiskalt-Nightfall", "Tailoring" }, { ns.RecipesWindow.Shown() })
+      end)
+
+      it("says how to fill it while no alt has one, and hides on other sections", function()
+        for _, name in ipairs({ "Eiskalt", "Auf", "Jango" }) do
+          EmberkeepDB.characters[name .. "-Nightfall"] = nil
+        end
+        ns.MainWindow.ShowFocus("cooldowns")
+        assert.is_true(ns.CooldownsView.parts.empty._shown)
+        assert.are.equal("", find("Cooldowns").badge._text)
+        find("Skills")._scripts.OnClick(find("Skills"), "LeftButton")
+        assert.is_false(ns.CooldownsView.parts.view._shown)
+      end)
     end)
 
     it("opens the options page from the button beside the tabs", function()
