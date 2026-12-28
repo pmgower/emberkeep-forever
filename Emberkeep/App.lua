@@ -44,11 +44,14 @@ local LEGACY_POPUP_DELAY = 6
 -- out), when readings can come back empty.
 local leaving = true
 
--- The Legacy trees: this character's Well Rested rank and Legacy points.
+-- The Legacy trees: this character's Well Rested rank, Legacy points and
+-- perks. Points first: they tell a real "no perks" from trees not loaded yet.
 local function observeLegacy(c)
   local rank = ns.Rest.ObserveRank(c, ns.Game.WellRestedRank())
   local points = ns.Legacy.Observe(ns.db, c, ns.Game.LegacyPoints())
-  return rank or points
+  local perks = ns.LegacyPerks.Observe(c, ns.Game.LegacyPerkRanks())
+  local earned = ns.LegacyPerks.ObserveEarned(ns.db, ns.Game.LegacyEarned())
+  return rank or points or perks or earned
 end
 
 local function readRank()
