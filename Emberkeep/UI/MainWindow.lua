@@ -276,11 +276,25 @@ local professionSort
 
 local PROFESSIONS = focuses[4]
 
-PROFESSIONS.build = function(db)
+-- The clock after a skill with cooldowns: green when one is ready, purple
+-- while they count down.
+local function clockFor(c, profession, now)
+  return ns.CooldownsView.Clock((ns.Cooldowns.Marker(c, profession, now)))
+end
+
+PROFESSIONS.build = function(db, now)
   local opts = { hideSurnames = db.settings.hideSurnames, sort = professionSort }
   local columns, rows = ns.Professions.Build(db.characters, ns.Roster, opts)
   local shown = { { "Character", 130, grow = 1 }, { "Lvl", 34 } }
+  local clocks = {} -- by profession, then character
   for _, c in ipairs(columns) do
+    clocks[c.key] = {}
+    for _, r in ipairs(rows) do
+      if r.skills and r.skills[c.key] then
+        local clock = clockFor(db.characters[r.key], c.key, now)
+        clocks[c.key][r.key] = clock ~= "" and clock or nil
+      end
+    end
     local sorted = professionSort ~= nil and professionSort.key == c.key
     local title = c.short
     if sorted then
@@ -288,7 +302,8 @@ PROFESSIONS.build = function(db)
     end
     shown[#shown + 1] = {
       title,
-      math.max(70, (strlenutf8 and strlenutf8(c.short) or #c.short) * 6 + 14), -- "245/300" and a book
+      -- "245/300" and a book, and a clock where someone has one
+      math.max(next(clocks[c.key]) and 84 or 70, (strlenutf8 and strlenutf8(c.short) or #c.short) * 6 + 14),
       full = c.title,
       sort = c.key,
       dim = c.missing,
@@ -305,7 +320,7 @@ PROFESSIONS.build = function(db)
         local p = r.skills[c.key]
         local text = p and ns.Professions.Text(p) or (DIM .. "-|r")
         local book = p and saved[c.key] and ns.Recipes.HasRecipes(c.key)
-        line.cells[#line.cells + 1] = book and (text .. BOOK) or text
+        line.cells[#line.cells + 1] = text .. (book and BOOK or "") .. (clocks[c.key][r.key] or "")
         -- clicking this cell opens its recipes; gathering skills have none
         line.profs[#line.cells] = (p and ns.Recipes.HasRecipes(c.key)) and c.key or nil
       end
@@ -726,6 +741,10 @@ local function skillTooltip(b, skill)
   local p = c and c.professions and c.professions.skills and c.professions.skills[skill]
   GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
   GameTooltip:AddLine(p and (p.name .. "  " .. ns.Professions.Text(p)) or skill)
+  if c then
+    local now = ns.Game.Now()
+    ns.CooldownsView.AddLines(GameTooltip, select(2, ns.Cooldowns.Marker(c, skill, now)), now)
+  end
   GameTooltip:AddLine("Click to see the recipes", 0.56, 0.6, 0.65)
   GameTooltip:Show()
 end

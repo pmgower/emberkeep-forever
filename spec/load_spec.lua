@@ -3268,6 +3268,59 @@ describe("the addon in a stand-in client", function()
         assert.are.same({ "Eiskalt-Nightfall", "Tailoring" }, { ns.RecipesWindow.Shown() })
       end)
 
+      it("puts a clock after the skill, green when ready and purple while counting", function()
+        ns.MainWindow.ShowFocus("professions")
+        local green, purple = "140:203:155|t", "170:150:218|t"
+        local seen = {}
+        for _, f in ipairs(wow.frames) do
+          local words = rawget(f, "_text")
+          if f._shown and type(words) == "string" then
+            seen[words:match("^(%d+/%d+)") or ""] = words
+          end
+        end
+        assert.truthy(seen["292/300"]:find(green, 1, true), seen["292/300"])
+        assert.truthy(seen["300/300"]:find(purple, 1, true), seen["300/300"])
+        assert.are.equal("285/300", seen["285/300"], "none for recipes never read")
+        -- And on the alt card, with the time on hover.
+        ns.MainWindow.ShowCharacter("Eiskalt-Nightfall")
+        local hit
+        for _, f in ipairs(wow.frames) do
+          local prof = rawget(f, "prof")
+          if type(prof) == "table" and prof.title == "Tailoring" and f._scripts.OnEnter then
+            hit = f
+          end
+        end
+        hit._scripts.OnEnter(hit)
+        local lines = table.concat(GameTooltip._lines, "\n")
+        assert.truthy(lines:find("Mooncloth |cffaa96da2h 15m", 1, true), lines)
+      end)
+
+      it("shows a shared timer on the recipes' category, and an own one on its recipe", function()
+        local auf = EmberkeepDB.characters["Auf-Nightfall"]
+        auf.recipes.Alchemy.list = {
+          [17187] = { name = "Transmute: Arcanite", category = "Transmutes", order = 1 },
+          [11479] = { name = "Transmute: Iron to Gold", category = "Transmutes", order = 1 },
+        }
+        auf.cooldowns = { transmute = { readyAt = 1000 + 111600, total = 169200, profession = "Alchemy" } }
+        ns.RecipesWindow.Show("Auf-Nightfall", "Alchemy")
+        local head, rows = nil, {}
+        for _, f in ipairs(wow.frames) do
+          if f._shown and rawget(f, "category") == "Transmutes" then
+            head = f
+          elseif f._shown and type(rawget(f, "recipe")) == "table" then
+            rows[f.recipe.id] = f
+          end
+        end
+        assert.truthy(head.count._text:find("1d 7h|r|cff8f98a5, shared", 1, true), head.count._text)
+        assert.are.equal("", rows[17187].count._text)
+        assert.truthy(rows[11479].count._text:find("Ready", 1, true))
+        rows[17187]._scripts.OnEnter(rows[17187])
+        local lines = table.concat(GameTooltip._lines, "\n")
+        assert.truthy(lines:find("47 hour cooldown", 1, true), lines)
+        assert.truthy(lines:find("Ready in 1d 7h (", 1, true), lines)
+        assert.truthy(lines:find("Shared with the other transmutes", 1, true), lines)
+      end)
+
       it("says how to fill it while no alt has one, and hides on other sections", function()
         for _, name in ipairs({ "Eiskalt", "Auf", "Jango" }) do
           EmberkeepDB.characters[name .. "-Nightfall"] = nil

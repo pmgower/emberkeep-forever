@@ -15,8 +15,8 @@ local ROW_H, ICON, SEG_H = 34, 28, 22
 local DIM, WARN, GOLD = "|cff8f98a5", "|cffe0a040", "|cffffd100"
 -- After a profession whose recipes are saved: click it to see them.
 local BOOK = "|TInterface\\Icons\\INV_Misc_Book_09:12:12:2:0|t"
--- The shown character's saved recipes, for the profession strip.
-local shownRecipes
+-- The shown character, for the profession strip and its tooltips.
+local shownAlt
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 local COIN = "Interface\\Icons\\INV_Misc_Coin_01"
 local SUBS = {
@@ -273,6 +273,8 @@ local function professionTooltip(self)
   elseif rank and rank.capped then
     GameTooltip:AddLine("Highest rank, fully trained", 0.56, 0.6, 0.65)
   end
+  local now = ns.Game.Now()
+  ns.CooldownsView.AddLines(GameTooltip, select(2, ns.Cooldowns.Marker(shownAlt or {}, p.title, now)), now)
   if ns.Recipes.HasRecipes(p.title) then
     GameTooltip:AddLine("Click to see the recipes", 0.56, 0.6, 0.65)
   end
@@ -1074,8 +1076,12 @@ local function paintStrip(info)
       local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
       r.icon:SetPoint("TOPLEFT", strip, "TOPLEFT", first + col * r.slotW + 10, -5 - row * STRIP_ROW)
       r.icon:SetTexture("Interface\\Icons\\" .. (PROFESSION_ICONS[p.title] or "INV_Misc_QuestionMark"))
-      local saved = shownRecipes and shownRecipes[p.title] and ns.Recipes.HasRecipes(p.title)
-      r.value:SetText((p.max and (p.skill .. "/" .. p.max) or tostring(p.skill)) .. (saved and BOOK or ""))
+      local recipes = shownAlt and shownAlt.recipes
+      local saved = recipes and recipes[p.title] and ns.Recipes.HasRecipes(p.title)
+      -- Green when a cooldown is ready, purple while it counts down.
+      local clock = ns.CooldownsView.Clock((ns.Cooldowns.Marker(shownAlt or {}, p.title, ns.Game.Now())))
+      local skill = p.max and (p.skill .. "/" .. p.max) or tostring(p.skill)
+      r.value:SetText(skill .. (saved and BOOK or "") .. clock)
     end
   end
   showAll({ strip.levelBar, strip.levelBar.fill, strip.levelText }, info.levelFraction ~= nil)
@@ -1093,7 +1099,7 @@ local function paintStrip(info)
 end
 
 local function paintDoll(c)
-  shownRecipes = c.recipes
+  shownAlt = c
   local r, g, b = classRgb(c.classFile)
   doll.tint:SetColorTexture(r, g, b, 0.07)
   local info = paintCard(c, r, g, b)

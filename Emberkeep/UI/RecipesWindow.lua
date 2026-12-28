@@ -33,6 +33,27 @@ local function classColored(name, classFile)
   return name
 end
 
+-- Under the recipe's own tooltip: how long its cooldown is, and when it's ready.
+local function addCooldown(tooltip, r)
+  local cd = r.cooldown
+  if not cd then
+    return
+  end
+  if cd.seconds then
+    tooltip:AddLine(ns.Cooldowns.Length(cd.seconds), 0.79, 0.81, 0.84)
+  end
+  if cd.left then
+    local at = ns.Cooldowns.When(cd.readyAt, ns.Game.Now(), ns.Game.Date)
+    tooltip:AddLine("Ready in " .. ns.Format.Duration(cd.left) .. " (" .. at .. ")", 0.67, 0.59, 0.85)
+  else
+    tooltip:AddLine("Ready", 0.55, 0.8, 0.61)
+  end
+  if cd.shared then
+    local note = "Shared with the other transmutes, except Iron to Gold and Mithril to Truesilver"
+    tooltip:AddLine(note, 0.56, 0.6, 0.65, true)
+  end
+end
+
 local function recipeTooltip(self)
   if not self.recipe then
     return
@@ -44,11 +65,12 @@ local function recipeTooltip(self)
   if not ok then
     GameTooltip:AddLine(self.recipe.name)
   end
+  addCooldown(GameTooltip, self.recipe)
   RecipesWindow.AddReagents(GameTooltip, self.recipe)
   GameTooltip:Show()
 end
 
--- Under the recipe's own tooltip: each reagent with how many the character
+-- Under that: each reagent with how many the character
 -- has of what it needs, then how many they can make.
 function RecipesWindow.AddReagents(tooltip, r)
   if not (r.reagents and have) then
@@ -195,11 +217,19 @@ local function emptyText(view, name, profession)
 end
 
 -- The lines the list shows: a header per category, its recipes unless folded.
-local function lines(view)
+-- A timer the category's recipes share goes on its header, not on each one.
+local function lines(view, c, now)
   local out = {}
   for _, cat in ipairs(view.categories) do
     local closed = folded[cat.name] and search == ""
-    out[#out + 1] = { category = cat.name, count = #cat.recipes, closed = closed }
+    local head = { category = cat.name, count = #cat.recipes, closed = closed }
+    out[#out + 1] = head
+    for _, r in ipairs(cat.recipes) do
+      r.cooldown = ns.Cooldowns.Recipe(c, r.id, now)
+      if r.cooldown and r.cooldown.shared then
+        head.timer = r.cooldown
+      end
+    end
     if not closed then
       for _, r in ipairs(cat.recipes) do
         out[#out + 1] = { recipe = r }
@@ -245,7 +275,7 @@ function RecipesWindow.Refresh()
   searchBox:Show()
   message:Hide()
   local y = 0
-  for i, line in ipairs(lines(view)) do
+  for i, line in ipairs(lines(view, c, ns.Game.Now())) do
     local b = row(i)
     b:ClearAllPoints()
     b:SetPoint("TOPLEFT", win.content, "TOPLEFT", 0, -y)
@@ -255,7 +285,10 @@ function RecipesWindow.Refresh()
       b.category, b.recipe = line.category, false
       b.dot:Hide()
       b.icon:Hide()
-      b.count:SetText("")
+      local timer = line.timer
+      local clock = timer
+        and (ns.CooldownsView.Clock(timer.state, 0) .. " " .. ns.CooldownsView.Status(timer))
+      b.count:SetText(clock and (clock .. DIM .. ", shared|r") or "")
       b.label:SetPoint("LEFT", 4, 0)
       b.label:SetText(
         GOLD .. (line.closed and "+ " or "- ") .. line.category .. "|r " .. DIM .. line.count .. "|r"
@@ -272,7 +305,9 @@ function RecipesWindow.Refresh()
       b.icon:Show()
       b.label:SetPoint("LEFT", 46, 0)
       b.label:SetText(r.name)
-      b.count:SetText(RecipesWindow.CountText(r))
+      local own = r.cooldown and not r.cooldown.shared and ns.CooldownsView.Status(r.cooldown) or ""
+      local count = RecipesWindow.CountText(r)
+      b.count:SetText(own .. ((own ~= "" and count ~= "") and "  " or "") .. count)
     end
     local countWidth = b.count:GetStringWidth() or 0
     b.label:SetPoint("RIGHT", -(countWidth > 0 and countWidth + 12 or 4), 0)
