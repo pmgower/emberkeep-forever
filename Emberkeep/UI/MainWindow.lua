@@ -52,7 +52,7 @@ local function titleOf(area)
 end
 
 -- The views a focus can draw in place of the table, hidden when another is active.
-local VIEWS = { "CharacterView", "PartyView", "LegacyView", "CooldownsView" }
+local VIEWS = { "CharacterView", "PartyView", "LegacyView", "CooldownsView", "RecipesView" }
 -- A bar column keeps BAR_TEXT px for its "149.9%" text; the rest is bar, up to BAR_MAX.
 local BAR_TEXT, BAR_MAX = 60, 220
 local GOLD, SILVER, COPPER, DIM = "|cffffd100", "|cffc7c7cf", "|cffeda55f", "|cff8f98a5"
@@ -369,6 +369,24 @@ focuses[#focuses + 1] = {
   end,
   badgeRgb = { 0.55, 0.8, 0.61 },
 }
+
+-- And the recipes of one alt in one profession, which a click on a skill, a
+-- cooldown, an alt card or a search result opens too (MainWindow.ShowRecipes).
+local RECIPES = {
+  key = "recipes",
+  title = "Recipes",
+  area = "professions",
+  view = "RecipesView",
+  columns = {},
+}
+RECIPES.build = function()
+  return {}, ns.RecipesView.RightText()
+end
+-- Under the sections: the alts who share the profession shown.
+RECIPES.side = function()
+  return ns.RecipesView.Side()
+end
+focuses[#focuses + 1] = RECIPES
 
 -- The Search tab: an item on any alt, from the box beside the tabs. Each
 -- item gets a row, then a row for each alt that has it. Nothing is printed
@@ -817,9 +835,9 @@ local function hover(r)
       elseif button == "RightButton" then
         rowMenu(self)
       elseif self.recipeProfession then -- an alt who knows a recipe, on the Search tab
-        ns.RecipesWindow.Show(self.key, self.recipeProfession)
+        MainWindow.ShowRecipes(self.key, self.recipeProfession)
       elseif self.profs and self.profs[columnAt(self) or 0] then -- a skill on the Professions tab
-        ns.RecipesWindow.Show(self.key, self.profs[columnAt(self)])
+        MainWindow.ShowRecipes(self.key, self.profs[columnAt(self)])
       elseif self.key and ns.db.characters[self.key] then
         MainWindow.ShowCharacter(self.key)
       end
@@ -867,8 +885,12 @@ local function areaOf(focus)
   return focus.area or "roster"
 end
 
-local function setFocus(focus)
-  active = focus
+-- The focus a page was opened from, for its back button; nil when it was
+-- picked from the tabs or the section list.
+local cameFrom
+
+local function setFocus(focus, from)
+  active, cameFrom = focus, from
   lastFocus[areaOf(focus)] = focus
   settings().focus = focus.key
   MainWindow.Render()
@@ -1206,6 +1228,10 @@ local function sectionSide(area, title)
         setFocus(focus)
       end,
     }
+  end
+  -- A page can list more under the sections, such as the alts to switch between.
+  for _, entry in ipairs(active.side and active.side(ns.db) or {}) do
+    entries[#entries + 1] = entry
   end
   return entries
 end
@@ -1684,6 +1710,39 @@ function MainWindow.ShowCharacter(key, tab)
   setFocus(CHARACTER)
   if not win.frame:IsShown() then
     win.frame:Show()
+  end
+end
+
+-- Opens the window on one alt's recipes in a profession (keys as in
+-- c.professions.skills), with a way back to what was showing.
+function MainWindow.ShowRecipes(key, profession)
+  if not (key and profession and ns.db.characters[key]) then
+    return
+  end
+  local from = cameFrom
+  if not MainWindow.IsShown() then
+    from = nil
+  elseif active ~= RECIPES then
+    from = active
+  end
+  if not win then
+    build()
+  end
+  ns.RecipesView.Select(key, profession)
+  setFocus(RECIPES, from)
+  if not win.frame:IsShown() then
+    win.frame:Show()
+  end
+end
+
+-- What a back button says ("Cooldowns"), or nil when there's nowhere to go back to.
+function MainWindow.CameFrom()
+  return cameFrom and cameFrom.title
+end
+
+function MainWindow.GoBack()
+  if cameFrom then
+    setFocus(cameFrom)
   end
 end
 

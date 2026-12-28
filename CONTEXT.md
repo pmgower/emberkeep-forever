@@ -14,14 +14,14 @@
 | Bag buff | The Cozy Sleeping Bag's XP buff: +1% XP per stack, up to 3, for 2 hours. Saved with its time left; not the Legacy perk of the same name. |
 | Play-next ranking | Characters below max level: capped first (longest capped first), then by rested XP as a share of the cap. |
 | Focus | One way of reading or ranking the roster, shown as a view. Play next is the first; later ones (cooldowns, lockouts, gold) plug in without changing the roster. |
-| Area | A top tab of the window: Roster, Character, Professions, Search. Roster and Professions list their focuses down the left (Professions: Skills and Cooldowns); Character lists the alts. |
+| Area | A top tab of the window: Roster, Character, Professions, Search. Roster and Professions list their focuses down the left (Professions: Skills, Cooldowns and Recipes); Character lists the alts. |
 | Paper doll | The Character tab's gear view: slots in two columns around the alt's model (or alt card) and weapons beneath, as on the game's character sheet. |
 | Alt card | What stands in for an alt's model when you aren't logged in on them: face, level, last seen, professions, level and rested bars, over their zone's map. |
 | Attention | What's waiting for an alt, shown beside their name: a mail icon (green: mail to collect, orange: expires within a week, red: within 3 days) and Legacy points to spend in gold. |
 | Snapshot | The items in one location (Equipped, Bags, Bank, Mail) and when they were observed. |
 | Outleveled | An equipped item more than 8 item levels below its wearer's level (from level 10). |
 | Profession skills | Each profession a character has, with its skill and current limit, and when they were read. |
-| Profession cooldown | A recipe or tool that locks for hours or days once used: the transmutes (one timer shared by all but Iron to Gold and Mithril to Truesilver), Mooncloth, the Salt Shaker. Saved per character as the clock time it's ready, so it counts down while they're logged out. One under 2 hours is short, and shows only in the recipes window. |
+| Profession cooldown | A recipe or tool that locks for hours or days once used: the transmutes (one timer shared by all but Iron to Gold and Mithril to Truesilver), Mooncloth, the Salt Shaker. Saved per character as the clock time it's ready, so it counts down while they're logged out. One under 2 hours is short, and shows only on the recipes page. |
 | Can make | How many times a recipe can be made from what a character carries, and with their bank, by its scarcest reagent. |
 | Mail to collect | Mail with items or gold in a character's mailbox when they last opened it, plus what you have mailed them since. It expires. |
 | Stale | A snapshot that can only be refreshed at the bank or mailbox, shown "as of" its time. |

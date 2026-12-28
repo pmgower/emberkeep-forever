@@ -82,8 +82,8 @@ It never changes your characters or gold behind your back. It only sells grey it
   * **Search words** like Baganator's: `linen`, `#epic`, `#bank`, `#gear & >30`, `linen & !#bags`. The empty search box lists them all.
   * Click an alt to open their Character tab where the item is. Nothing is printed to chat.
   * Recipes your alts know show up too, with who knows each one. `#craft` lists them all, `#alchemy` one profession's.
-* **Recipes**: click a profession skill on the Professions tab, or on an alt's card, to see that alt's recipes by category, with a search box and skill-up colours. Open each profession once on each alt so Emberkeep can save them.
-  * See how many of each recipe an alt can make from their bags and bank. Hover one for its reagents.
+* **Recipes**: click a profession skill on the Professions tab, or on an alt's card, to see that alt's recipes by category, right in the Emberkeep window, with a search box and skill-up colours. Open each profession once on each alt so Emberkeep can save them.
+  * See how many of each recipe an alt can make from their bags and bank. Click one for its reagents and which other alts know it.
 * **Profession cooldowns**: a Cooldowns list on the Professions tab with every alt's transmute, Mooncloth and Salt Shaker timers: who is ready now, who is next and when, and how many they can make. A chat line tells you at login and when one comes ready; you can turn it off.
 * **Made by**: item tooltips name the alts who can make the item.
 * **Professions tab**: every alt's profession skills side by side, with a column for each profession, Cooking, Fishing and First Aid included. Gray titles show the ones none of your alts have; click a title to sort.

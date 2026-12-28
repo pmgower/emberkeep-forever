@@ -334,11 +334,10 @@ function App.CooldownsReady()
   ns.MainWindow.RefreshIfShown()
 end
 
-local function cooldownsRead(key, changed)
+local function cooldownsRead(changed)
   if changed then
     watchCooldowns()
     ns.MainWindow.RefreshIfShown()
-    ns.RecipesWindow.RefreshIfShowing(key)
   end
 end
 
@@ -350,7 +349,7 @@ local function readItemCooldowns()
     local left, total = ns.Items.CooldownLeft(item.id)
     changed = ns.Cooldowns.ObserveItem(c, item, left, total, ns.Game.Now()) or changed
   end
-  cooldownsRead(key, changed)
+  cooldownsRead(changed)
 end
 
 local function readCooldowns()
@@ -358,7 +357,7 @@ local function readCooldowns()
   local c = key and ns.db.characters[key]
   if c then
     local readings = ns.Game.RecipeCooldowns(ns.Cooldowns.Watched(c))
-    cooldownsRead(key, ns.Cooldowns.Observe(c, readings, ns.Game.Now(), justMade))
+    cooldownsRead(ns.Cooldowns.Observe(c, readings, ns.Game.Now(), justMade))
     readItemCooldowns()
   end
 end
@@ -604,10 +603,9 @@ end)
 -- it's open reads again, as the recipes' colours change with the skill.
 local recipesPending, tradeOpen = false, false
 
-local function recipesChanged(key)
+local function recipesChanged()
   ns.Tooltips.Invalidate()
   ns.MainWindow.RefreshIfShown()
-  ns.RecipesWindow.RefreshIfShowing(key)
 end
 
 local function readRecipes()
@@ -619,7 +617,7 @@ local function readRecipes()
   end
   recipesPending = false
   if ns.Recipes.Observe(c, reading, ns.Game.Now(), ns.Professions) then
-    recipesChanged(key)
+    recipesChanged()
   end
   queueCooldowns(COOLDOWN_DELAY, 0)
 end
@@ -632,7 +630,7 @@ local function recipeEvent(event, arg1)
     local key = ns.Game.CurrentKey()
     local c = key and ns.db.characters[key]
     if c and ns.Recipes.Learn(c, ns.Game.Recipe(arg1), ns.Game.Now(), ns.Professions) then
-      recipesChanged(key)
+      recipesChanged()
     end
     recipesPending = tradeOpen
   elseif event ~= "TRADE_SKILL_LIST_UPDATE" then -- the window opened or changed profession
