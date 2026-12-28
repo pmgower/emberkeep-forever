@@ -115,7 +115,7 @@ It never changes your characters or gold behind your back. It only sells grey it
 
 ## How it works
 
-1. **Log in on each alt once.** Emberkeep saves its level, gold, zone, rested XP, gear, bags, professions and Legacy perks. Open the bank, a mailbox and each profession once on each to save those and its recipes too: they can only be read there.
+1. **Log in on each alt once.** Emberkeep saves its level, gold, zone, rested XP, gear, bags, professions and Legacy perks. Bank, mail and recipes can only be read while they're open, so open the bank, a mailbox and each profession once on each alt too.
 2. **Play as normal.** It updates as you level, earn gold and walk in and out of inns.
 3. **Open `/emberkeep`** (or click the minimap button) to see who's full and who to play next.
 
