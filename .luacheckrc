@@ -18,7 +18,7 @@ read_globals = {
   "Settings", "RAID_CLASS_COLORS", "UIParent", "UISpecialFrames", "UnitClass",
   "UnitFactionGroup", "UnitLevel", "UnitName", "UnitRace", "UnitSex", "issecretvalue", "time", "date", "tinsert",
   -- Rested XP (slice 2)
-  "C_Traits", "Enum", "GetMaxPlayerLevel", "GetXPExhaustion", "IsResting", "UnitXPMax", "geterrorhandler",
+  "C_Traits", "C_MajorFactions", "Enum", "GetMaxPlayerLevel", "GetXPExhaustion", "IsResting", "UnitXPMax", "geterrorhandler",
   "GetNormalizedRealmName", "UnitFullName", "UnitXP", "C_Map",
   -- Bug reports
   "seterrorhandler", "debugstack", "GetBuildInfo", "GetLocale", "IsControlKeyDown", "C_Timer", "BugSack", "BugGrabber",

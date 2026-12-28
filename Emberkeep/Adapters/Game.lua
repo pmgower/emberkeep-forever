@@ -171,6 +171,60 @@ function Game.LegacyPoints()
   return nil
 end
 
+-- The committed rank of every Legacy perk on this character, { [node] = rank },
+-- or nil when any tree can't be read (then nothing is known, not "no perks").
+function Game.LegacyPerkRanks()
+  local T = C_Traits
+  local shared = legacyConfig()
+  if not shared then
+    return nil
+  end
+  local ranks = {}
+  for _, tree in ipairs(ns.LegacyTrees.TREES) do
+    -- The game's own window asks for a config per tree; they share one so far.
+    local config = shared
+    if T.GetConfigIDByTreeID then
+      local ok, id = pcall(T.GetConfigIDByTreeID, tree.id)
+      config = ok and plain(id) or shared
+    end
+    local read = false
+    for _, perk in ipairs(tree.perks) do
+      local ok, info = pcall(T.GetNodeInfo, config, perk.node)
+      if ok and type(info) == "table" and plain(info.ID) == perk.node then
+        local rank = plain(info.activeRank)
+        if type(rank) ~= "number" then
+          rank = plain(info.currentRank)
+        end
+        if type(rank) == "number" then
+          ranks[perk.node], read = rank, true
+        end
+      end
+    end
+    if not read then
+      return nil
+    end
+  end
+  return ranks
+end
+
+-- Points the account has earned: the game keeps them as the renown level of a
+-- hidden faction. nil when it can't be read; 0 is read as "not loaded yet".
+local LEGACY_FACTION = 2802
+
+function Game.LegacyEarned()
+  local get = C_MajorFactions and C_MajorFactions.GetCurrentRenownLevel
+  local ok, level = pcall(get or error, LEGACY_FACTION)
+  level = ok and plain(level) or nil
+  return type(level) == "number" and level > 0 and level or nil
+end
+
+-- A spell's icon, or the question mark.
+function Game.SpellIcon(spell)
+  local get = C_Spell and C_Spell.GetSpellTexture
+  local ok, icon = pcall(get or error, spell)
+  return ok and plain(icon) or 134400
+end
+
 -- The "Resting" aura the game gives while you lie in a Cozy Sleeping Bag
 -- (checked in game on Forever, 2026-11-27). IsResting() is true there too, so
 -- this aura is what tells a sleeping bag from an inn.
