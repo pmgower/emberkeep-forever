@@ -8,6 +8,7 @@
 - Recipes window: see how many of each recipe an alt can make from their bags, and with their bank. Hover a recipe for its reagents. Open each profession once more on each alt to save them
 - Professions tab: a new Cooldowns list shows every alt's transmute, Mooncloth and Salt Shaker timers: who is ready now, who is next and when, and how many they can make. They count down while you're on another character
 - A clock marks a skill with a cooldown on the Professions tab and the alt card: green when ready, purple while it counts down. Hover it for the time. The recipes window shows the timers too
+- A chat line at login names the alts with a cooldown ready, and another says when one comes ready while you play. Turn both off with "Say when a profession cooldown is ready" in the options
 
 ## 0.8.2
 

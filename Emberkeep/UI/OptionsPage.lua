@@ -41,6 +41,12 @@ local CHECKBOXES = {
     "When you log in, one chat line for each alt with items or gold in the mail that expires within 3 days.",
   },
   {
+    "cooldownAlerts",
+    "Say when a profession cooldown is ready",
+    "When you log in, one chat line names the alts who can transmute, make Mooncloth or use a Salt Shaker."
+      .. " While you play, another says when one comes ready.",
+  },
+  {
     "legacyPopup",
     "Remind me about Legacy points",
     "When you log in on a character with Legacy points to spend, a small window says so"

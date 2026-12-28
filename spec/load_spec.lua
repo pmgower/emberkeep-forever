@@ -1391,8 +1391,16 @@ describe("the addon in a stand-in client", function()
     assert.are.equal("Emberkeep", wow.settings.name)
     assert.is_not_nil(wow.settings.pages.Emberkeep, "its own page, not shared Settings controls")
     local controls = ns.OptionsPage.controls
-    local boxes =
-      { "minimapButton", "loginHint", "hideSurnames", "locked", "errorPrompt", "mailWarning", "legacyPopup" }
+    local boxes = {
+      "minimapButton",
+      "loginHint",
+      "hideSurnames",
+      "locked",
+      "errorPrompt",
+      "mailWarning",
+      "cooldownAlerts",
+      "legacyPopup",
+    }
     for _, key in ipairs(boxes) do
       assert.is_true(controls[key]:GetChecked() == (EmberkeepDB.settings[key] == true), key)
     end
@@ -1661,6 +1669,69 @@ describe("the addon in a stand-in client", function()
     state.cooldowns, state.trade = nil, nil
     wow.fire("PLAYER_ENTERING_WORLD", false, true)
     assert.are.equal(1000 + 169200, c.cooldowns.transmute.readyAt)
+  end)
+
+  describe("the profession cooldown chat lines", function()
+    local later
+    before_each(function()
+      later = {}
+      _G.C_Timer = {
+        After = function(delay, fn)
+          later[#later + 1] = { delay = delay, fn = fn }
+        end,
+      }
+      EmberkeepDB.characters["Eiskalt-Nightfall"] = {
+        name = "Eiskalt",
+        level = 60,
+        professions = { at = 1, skills = { Tailoring = { name = "Tailoring", skill = 300, max = 300 } } },
+        recipes = { Tailoring = { at = 1, list = { [18560] = { name = "Mooncloth" } } } },
+      }
+    end)
+    after_each(function()
+      _G.C_Timer = nil
+    end)
+
+    local function run(delay)
+      local due = later
+      later = {}
+      for _, t in ipairs(due) do
+        if t.delay == delay then
+          t.fn()
+        else
+          later[#later + 1] = t
+        end
+      end
+    end
+    local function said(text)
+      local n = 0
+      for _, line in ipairs(DEFAULT_CHAT_FRAME.lines) do
+        n = n + (line:find(text, 1, true) and 1 or 0)
+      end
+      return n
+    end
+
+    it("names who is ready at login, unless turned off", function()
+      EmberkeepDB.settings.cooldownAlerts = false
+      wow.fire("PLAYER_ENTERING_WORLD", true, false)
+      run(5)
+      assert.are.equal(0, said("cooldown"))
+      EmberkeepDB.settings.cooldownAlerts = true
+      wow.fire("PLAYER_ENTERING_WORLD", true, false)
+      run(5)
+      assert.are.equal(1, said("1 cooldown ready: Eiskalt Mooncloth."))
+    end)
+
+    it("says once when an alt's comes ready while you play", function()
+      EmberkeepDB.characters["Eiskalt-Nightfall"].cooldowns =
+        { ["recipe:18560"] = { readyAt = state.now + 600, total = 342000, profession = "Tailoring" } }
+      wow.fire("PLAYER_ENTERING_WORLD", true, false)
+      wow.fire("PLAYER_ENTERING_WORLD", false, false) -- zoning starts the wait again
+      state.now = state.now + 601
+      run(601)
+      assert.are.equal(1, said("Eiskalt can make Mooncloth again."))
+      ns.App.CooldownsReady()
+      assert.are.equal(1, said("Eiskalt can make Mooncloth again."))
+    end)
   end)
 
   it("on the Professions tab, lights and opens only the skill under the mouse", function()

@@ -15,6 +15,7 @@ Settings.DEFAULTS = {
   opacity = 1.0, -- the window background: 1 is solid
   errorPrompt = true,
   mailWarning = true, -- a chat line at login for mail about to expire
+  cooldownAlerts = true, -- a chat line at login for ready profession cooldowns, and as each comes ready
   legacyPopup = true, -- a popup at login when this character has Legacy points to spend
   characterModels = true, -- the Character tab shows each alt's model, not the crest
   panelTab = "bags", -- the Character tab's list beside the gear: bags, bank or mail
