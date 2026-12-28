@@ -58,6 +58,7 @@ UI\Window.lua
 UI\MainWindow.lua
 UI\CharacterView.lua
 UI\PartyView.lua
+UI\LegacyView.lua
 UI\CharacterButton.lua
 UI\FeedbackWindow.lua
 UI\LegacyPopup.lua

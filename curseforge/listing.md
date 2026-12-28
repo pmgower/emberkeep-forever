@@ -86,7 +86,7 @@ It never changes your characters or gold behind your back. It only sells grey it
 * **Made by**: item tooltips name the alts who can make the item.
 * **Professions tab**: every alt's profession skills side by side, with a column for each profession, Cooking, Fishing and First Aid included. Gray titles show the ones none of your alts have; click a title to sort.
 * **Overview focus**: every character with level, time played, gold, zone and when you last played them, plus your **total gold** and **total time played** across all of them. A **Mail** column shows how soon each alt's mail expires.
-* **Legacy focus**: each alt's Legacy points to spend and spent. A popup at login tells you when the character you're on has some (tick "Don't show again" to stop it).
+* **Legacy focus**: each alt's Legacy points to spend and where the rest went. Click an alt to see all their perks and what they can take next, or switch to By perk to see who has what. A track shows how close your account is to its next Legacy reward. A popup at login tells you when the character you're on has some (tick "Don't show again" to stop it).
 * **Character tab**: click any alt to see them without logging in.
   * **Playing now:** the character you're on is pinned at the top of the list, and the tab opens on them.
   * **Gear:** a paper doll like the game's character sheet, with item levels on each slot and outleveled items marked.
