@@ -2916,6 +2916,127 @@ describe("the addon in a stand-in client", function()
     end)
   end)
 
+  describe("the Legacy view", function()
+    local perks -- { [node] = rank } on the character you're on
+
+    before_each(function()
+      perks = { [110301] = 5, [110296] = 2 } -- Well Rested, Thrill of Adventure
+      _G.Enum = { TraitConfigType = { Generic = 3 } }
+      _G.C_Traits = {
+        GetConfigsByType = function()
+          return { 7 }
+        end,
+        GetConfigIDByTreeID = function()
+          return 7
+        end,
+        GetNodeInfo = function(_, node)
+          return { ID = node, activeRank = perks[node] or 0 }
+        end,
+        GetConfigInfo = function()
+          return { treeIDs = { 1187 } }
+        end,
+        GetTreeCurrencyInfo = function()
+          return { { quantity = 5, spent = 7 } }
+        end,
+      }
+      _G.C_MajorFactions = {
+        GetCurrentRenownLevel = function(id)
+          return id == 2802 and 12 or 0
+        end,
+      }
+      EmberkeepDB.characters["Quill-Nightfall"] =
+        { name = "Quill", realm = "Nightfall", level = 18, classFile = "ROGUE", legacySpent = 11 }
+      wow.fire("TRAIT_CONFIG_UPDATED")
+      SlashCmdList.EMBERKEEP("")
+      ns.MainWindow.ShowFocus("legacy")
+    end)
+
+    after_each(function()
+      _G.C_Traits, _G.Enum, _G.C_MajorFactions = nil, nil, nil
+    end)
+
+    local function row(field, value)
+      for _, b in pairs(ns.LegacyView.parts.list.rows) do
+        if b._shown and rawget(b, field) == value then
+          return b
+        end
+      end
+    end
+
+    local function perk(node)
+      for _, b in pairs(ns.LegacyView.parts.detail.perks) do
+        if b._shown and b.node == node then
+          return b
+        end
+      end
+    end
+
+    it("saves the perks and the points earned", function()
+      assert.are.same(perks, EmberkeepDB.characters["Brakka-Nightfall"].legacyPerks)
+      assert.are.equal(12, EmberkeepDB.legacyEarned)
+    end)
+
+    it("keeps the saved perks when a tree can't be read", function()
+      _G.C_Traits.GetNodeInfo = function(_, node)
+        return { ID = node == 110301 and node or 0, activeRank = 0 }
+      end
+      wow.fire("TRAIT_CONFIG_UPDATED")
+      assert.are.same(perks, EmberkeepDB.characters["Brakka-Nightfall"].legacyPerks)
+    end)
+
+    it("lists every alt's points, and says which perks aren't read", function()
+      local me, quill = row("key", "Brakka-Nightfall"), row("key", "Quill-Nightfall")
+      assert.are.equal("5", me.cells[3]._text)
+      assert.are.equal("7", me.cells[6]._text, "all in Adventure")
+      assert.are.equal("1", quill.cells[3]._text)
+      assert.are.equal("?", quill.cells[6]._text)
+      local more = ns.LegacyView.parts.track.title._text
+      assert.truthy(more:find("3 more points", 1, true), more)
+    end)
+
+    it("opens an alt's perks on a click, steps between alts and goes back", function()
+      local me = row("key", "Brakka-Nightfall")
+      me._scripts.OnClick(me, "LeftButton")
+      assert.are.same({ "alt", "Brakka-Nightfall" }, { ns.LegacyView.Mode() })
+      local talented = perk(110298)
+      assert.are.equal("0 / 5", talented.rank._text)
+      talented._scripts.OnEnter(talented)
+      assert.are.equal("Brakka can take this now", ns.LegacyView.parts.strip.status._text)
+      local head = ns.LegacyView.parts.head
+      head.next._scripts.OnClick(head.next)
+      assert.are.same({ "alt", "Quill-Nightfall" }, { ns.LegacyView.Mode() })
+      assert.is_true(ns.LegacyView.parts.detail.unread._shown)
+      assert.is_false(ns.LegacyView.parts.strip._shown)
+      head.back._scripts.OnClick(head.back)
+      assert.are.equal("alts", (ns.LegacyView.Mode()))
+    end)
+
+    it("shows who has which perk, with the ones nobody has on request", function()
+      local head = ns.LegacyView.parts.head
+      head.byPerk._scripts.OnClick(head.byPerk)
+      assert.are.equal("5 / 5", row("node", 110301).cells[2]._text)
+      assert.is_nil(row("node", 110318), "nobody has Reinforce")
+      head.all:SetChecked(true)
+      head.all._scripts.OnClick(head.all)
+      assert.truthy(row("node", 110318))
+    end)
+
+    it("goes back to the list when the alt shown is removed", function()
+      local quill = row("key", "Quill-Nightfall")
+      quill._scripts.OnClick(quill, "LeftButton")
+      EmberkeepDB.characters["Quill-Nightfall"] = nil
+      ns.MainWindow.Render()
+      assert.are.equal("alts", (ns.LegacyView.Mode()))
+    end)
+
+    it("hides when another list is opened", function()
+      ns.MainWindow.ShowFocus("overview")
+      assert.is_nil(row("key", "Nobody"))
+      ns.MainWindow.ShowFocus("legacy")
+      assert.truthy(row("key", "Brakka-Nightfall"))
+    end)
+  end)
+
   describe("the window's areas", function()
     local function find(text)
       for _, f in ipairs(wow.frames) do
@@ -3027,7 +3148,7 @@ describe("the addon in a stand-in client", function()
       legacy._scripts.OnClick(legacy, "LeftButton")
       assert.are.equal("legacy", EmberkeepDB.settings.focus)
       assert.is_true(drawn("1 alt with points to spend"))
-      assert.is_true(drawn("11 of 16"))
+      assert.are.equal("alts", (ns.LegacyView.Mode()))
     end)
 
     it("hides the section list on an area without sections, and goes back to the last focus", function()

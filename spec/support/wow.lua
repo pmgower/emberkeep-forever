@@ -22,6 +22,8 @@ local function fakeObject(kind)
           self._shown = true
         elseif k == "Hide" then
           self._shown = false
+        elseif k == "SetShown" then
+          self._shown = (...) and true or false
         elseif k == "Disable" then
           self._disabled = true
         elseif k == "Enable" then

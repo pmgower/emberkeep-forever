@@ -3,6 +3,8 @@
 - EK Health now uses your healthstone. It was meant to all along, but Emberkeep didn't recognize the stone in your bags. In combat the first press uses the healthstone and the next one your best healing potion. If the stone is still on cooldown when a fight starts, the potion goes first and the stone second
 - Warlocks: a healthstone you conjure in the middle of a fight now works from EK Health too, on the press after the potion. Emberkeep needs to have seen a healthstone in your bags once
 - `/emberkeep debug` lists your healthstones and healing potions, and what EK Health will use
+- Roster tab: the Legacy list is now a full view. See where each alt's Legacy points went by tree, click an alt for all their perks and what they can take next, or switch to By perk to see who has what. A track along the bottom shows how far your account is from its next Legacy reward
+- Log in once on each alt so Emberkeep can read their perks
 
 ## 0.8.2
 

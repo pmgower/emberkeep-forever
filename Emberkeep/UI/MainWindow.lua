@@ -51,7 +51,7 @@ local function titleOf(area)
 end
 
 -- The views a focus can draw in place of the table, hidden when another is active.
-local VIEWS = { "CharacterView", "PartyView" }
+local VIEWS = { "CharacterView", "PartyView", "LegacyView" }
 -- A bar column keeps BAR_TEXT px for its "149.9%" text; the rest is bar, up to BAR_MAX.
 local BAR_TEXT, BAR_MAX = 60, 220
 local GOLD, SILVER, COPPER, DIM = "|cffffd100", "|cffc7c7cf", "|cffeda55f", "|cff8f98a5"
@@ -236,46 +236,20 @@ local focuses = {
     key = "legacy",
     title = "Legacy",
     area = "roster",
-    footer = "Legacy points are earned by the account and spent by each alt",
-    columns = {
-      { "Character", 150, grow = 2 },
-      { "Lvl", 34 },
-      { "To spend", 70 },
-      { "Spent", 80 },
-      { "Well Rested", 88, grow = 1 },
-    },
-    build = function(db, now)
-      local rows = ns.Overview.Build(
-        db.characters,
-        ns.Roster,
-        ns.Format,
-        now,
-        { hideSurnames = db.settings.hideSurnames, currentKey = ns.Game.CurrentKey() },
-        ns.Played
-      )
-      local grid, waiting, pool = {}, 0, ns.Legacy.Pool(db)
-      for _, r in ipairs(rows) do
-        local c = db.characters[r.key]
-        local left = ns.Legacy.Left(db, c)
-        if left and left > 0 then
+    view = "LegacyView", -- who has points, each alt's perks, and who has which perk
+    columns = {},
+    -- Picking it again in the list goes back to every alt.
+    onPick = function()
+      ns.LegacyView.ShowAlts()
+    end,
+    build = function(db)
+      local waiting = 0
+      for _, c in pairs(db.characters) do
+        if (ns.Legacy.Left(db, c) or 0) > 0 then
           waiting = waiting + 1
         end
-        local spent = DIM .. "-|r"
-        if c.legacySpent then
-          spent = pool and (c.legacySpent .. " of " .. pool) or tostring(c.legacySpent)
-        end
-        grid[#grid + 1] = {
-          key = r.key,
-          cells = {
-            classColored(r.name, r.classFile),
-            r.level,
-            left and legacyCell(c) or (DIM .. "Not read yet|r"),
-            spent,
-            c.wellRested and (c.wellRested .. " / 5") or (DIM .. "-|r"),
-          },
-        }
       end
-      return grid, waiting == 1 and "1 alt with points to spend" or (waiting .. " alts with points to spend")
+      return {}, waiting == 1 and "1 alt with points to spend" or (waiting .. " alts with points to spend")
     end,
     -- The section list marks it while any alt has points to spend.
     badge = function(db)
@@ -682,6 +656,8 @@ local function rowMenu(owner)
     end
   end)
 end
+
+MainWindow.RowMenu = rowMenu -- for views that list alts themselves
 
 -- The column under the cursor on a row button, from the x and width of each
 -- column as last laid out (b.edges).
@@ -1185,6 +1161,9 @@ local function sectionSide(area, title)
       badge = focus.badge and focus.badge(ns.db) or nil,
       selected = focus == active,
       onClick = function()
+        if focus.onPick then
+          focus.onPick()
+        end
         setFocus(focus)
       end,
     }
@@ -1676,6 +1655,9 @@ function MainWindow.ShowFocus(key)
   end
   for _, focus in ipairs(focuses) do
     if focus.key == key then
+      if focus.onPick then
+        focus.onPick()
+      end
       setFocus(focus)
     end
   end
