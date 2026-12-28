@@ -515,7 +515,11 @@ function W.install(state)
     GetRecipeSchematic = function(id)
       for _, r in ipairs(state.trade and state.trade.recipes or {}) do
         if r.id == id then
-          return { outputItemID = r.item }
+          local slots = {}
+          for i, g in ipairs(r.reagents or {}) do
+            slots[i] = { reagents = { { itemID = g[1] } }, quantityRequired = g[2] }
+          end
+          return { outputItemID = r.item, reagentSlotSchematics = slots }
         end
       end
     end,

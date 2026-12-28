@@ -1610,6 +1610,35 @@ describe("the addon in a stand-in client", function()
     end
   end)
 
+  it("shows how many of a recipe an alt can make, and the reagents on hover", function()
+    wow.fire("PLAYER_ENTERING_WORLD", true, false)
+    state.trade = {
+      name = "Alchemy",
+      line = 171,
+      categories = { [5] = "Potions" },
+      recipes = {
+        { id = 1, name = "Minor Healing Potion", learned = true, categoryID = 5, reagents = { { 2447, 1 } } },
+      },
+    }
+    wow.fire("TRADE_SKILL_SHOW")
+    local c = EmberkeepDB.characters["Brakka-Nightfall"]
+    assert.are.same({ { item = 2447, count = 1 } }, c.recipes.Alchemy.list[1].reagents)
+    c.bags = { items = { { link = "|Hitem:2447::|h[Peacebloom]|h", count = 4 } } }
+    c.bank = { items = { { link = "|Hitem:2447::|h[Peacebloom]|h", count = 3 } } }
+    ns.RecipesWindow.Show("Brakka-Nightfall", "Alchemy")
+    local row
+    for _, f in ipairs(wow.frames) do
+      if rawget(f, "recipe") and f._shown then
+        row = f
+      end
+    end
+    assert.are.equal("|cff40c0404|r|cff8f98a5 +3 bank|r", row.count._text)
+    row._scripts.OnEnter(row)
+    local lines = table.concat(GameTooltip._lines, "\n")
+    assert.truthy(lines:find("7/1", 1, true), lines)
+    assert.truthy(lines:find("Can make 4 from the bags, 7 with the bank", 1, true), lines)
+  end)
+
   it("on the Professions tab, lights and opens only the skill under the mouse", function()
     local chars = EmberkeepDB.characters
     local skills = function(alch)

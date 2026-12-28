@@ -396,14 +396,32 @@ end
 
 -- The item a recipe makes, or nil (an enchant makes none). The schematic's
 -- field is the retail one, so the recipe's item link is the fallback.
-local function madeItem(ts, id)
-  local ok, s = pcall(ts.GetRecipeSchematic or error, id, false)
-  local item = ok and type(s) == "table" and plain(s.outputItemID)
+local function madeItem(ts, id, schematic)
+  local item = schematic and plain(schematic.outputItemID)
   if not item and ts.GetRecipeItemLink then
     local link = plain(ts.GetRecipeItemLink(id))
     item = type(link) == "string" and tonumber(link:match("|Hitem:(%d+)"))
   end
   return type(item) == "number" and item > 0 and item or nil
+end
+
+-- A recipe's reagents, { { item, count } }, or nil. Each slot's first item,
+-- as Alts Forever reads them on Forever.
+local function reagents(schematic)
+  local slots = schematic and plain(schematic.reagentSlotSchematics)
+  if type(slots) ~= "table" then
+    return nil
+  end
+  local out = {}
+  for _, slot in ipairs(slots) do
+    local r = type(slot) == "table" and type(slot.reagents) == "table" and slot.reagents[1]
+    local item = r and plain(r.itemID)
+    local count = plain(slot.quantityRequired)
+    if type(item) == "number" and type(count) == "number" and count > 0 then
+      out[#out + 1] = { item = item, count = count }
+    end
+  end
+  return #out > 0 and out or nil
 end
 
 -- One recipe as Core keeps it, or nil.
@@ -415,6 +433,8 @@ local function recipe(ts, id, seen)
   end
   local cat = category(ts, plain(r.categoryID), seen)
   local difficulty = plain(r.relativeDifficulty)
+  local ok, schematic = pcall(ts.GetRecipeSchematic or error, id, false)
+  schematic = ok and type(schematic) == "table" and schematic or nil
   return {
     id = id,
     name = name,
@@ -422,7 +442,8 @@ local function recipe(ts, id, seen)
     category = cat and cat.name,
     order = cat and type(cat.order) == "number" and cat.order or nil,
     difficulty = type(difficulty) == "number" and difficulty or nil,
-    item = madeItem(ts, id),
+    item = madeItem(ts, id, schematic),
+    reagents = reagents(schematic),
   }
 end
 
