@@ -512,6 +512,10 @@ function W.install(state)
       local name = state.trade and state.trade.categories and state.trade.categories[id]
       return name and { name = name, uiOrder = id } or nil
     end,
+    -- state.cooldowns = { [recipe id] = seconds left }
+    GetRecipeCooldown = function(id)
+      return state.cooldowns and state.cooldowns[id], false, 0, 0
+    end,
     GetRecipeSchematic = function(id)
       for _, r in ipairs(state.trade and state.trade.recipes or {}) do
         if r.id == id then

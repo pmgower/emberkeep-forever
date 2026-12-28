@@ -162,6 +162,7 @@ frame:RegisterEvent("PLAYER_UPDATE_RESTING")
 -- Lying down in a sleeping bag, or getting up, only changes an aura.
 if frame.RegisterUnitEvent then
   frame:RegisterUnitEvent("UNIT_AURA", "player")
+  frame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player") -- crafting something with a cooldown
 end
 frame:RegisterEvent("PLAYER_REGEN_ENABLED") -- combat ended: read auras that changed during it
 frame:RegisterEvent("TRAIT_CONFIG_UPDATED")
@@ -286,6 +287,56 @@ local function readQueue(read)
   return queue
 end
 
+-- Profession cooldowns (Core/Cooldowns): read a moment after entering the
+-- world, with a profession window, and after making something; an item's own
+-- cooldown with the bags, which change when it's used. A reading with none
+-- never ends a saved countdown, so asking while no window is open is safe even
+-- if the game only answers with one open.
+local COOLDOWN_DELAY = 1
+-- What was just made on a shared timer, until its countdown is read.
+local justMade = {}
+
+local function cooldownsRead(key, changed)
+  if changed then
+    ns.MainWindow.RefreshIfShown()
+    ns.RecipesWindow.RefreshIfShowing(key)
+  end
+end
+
+local function readItemCooldowns()
+  local key = ns.db and not leaving and ns.Game.CurrentKey()
+  local c = key and ns.db.characters[key]
+  local changed = false
+  for _, item in ipairs(c and ns.Cooldowns.ITEMS or {}) do
+    local left, total = ns.Items.CooldownLeft(item.id)
+    changed = ns.Cooldowns.ObserveItem(c, item, left, total, ns.Game.Now()) or changed
+  end
+  cooldownsRead(key, changed)
+end
+
+local function readCooldowns()
+  local key = ns.db and not leaving and ns.Game.CurrentKey()
+  local c = key and ns.db.characters[key]
+  if c then
+    local readings = ns.Game.RecipeCooldowns(ns.Cooldowns.Watched(c))
+    cooldownsRead(key, ns.Cooldowns.Observe(c, readings, ns.Game.Now(), justMade))
+    readItemCooldowns()
+  end
+end
+
+local queueCooldowns = readQueue(readCooldowns)
+
+-- A spell you finished casting: only one of your own recipes matters here.
+local function spellCast(spell)
+  local c = ns.db and ns.db.characters[ns.Game.CurrentKey() or ""]
+  spell = c and ns.Game.SpellId(spell)
+  local timer = spell and ns.Cooldowns.KeyOf(c, spell)
+  if timer then
+    justMade[timer] = spell
+    queueCooldowns(COOLDOWN_DELAY, 0)
+  end
+end
+
 local function readInto(field, reading, tries, queue)
   local key = ns.db and not leaving and ns.Game.CurrentKey()
   local c = key and ns.db.characters[key]
@@ -302,6 +353,7 @@ end
 
 local queueBags = readQueue(function(tries, queue)
   readInto("bags", ns.Items.Carried(), tries, queue)
+  readItemCooldowns()
 end)
 
 local queueBank = readQueue(function(tries, queue)
@@ -530,6 +582,7 @@ local function readRecipes()
   if ns.Recipes.Observe(c, reading, ns.Game.Now(), ns.Professions) then
     recipesChanged(key)
   end
+  queueCooldowns(COOLDOWN_DELAY, 0)
 end
 
 local function recipeEvent(event, arg1)
@@ -551,7 +604,7 @@ local function recipeEvent(event, arg1)
   end
 end
 
-local function handle(event, arg1)
+local function handle(event, arg1, arg3)
   if event == "ADDON_LOADED" then
     if arg1 == addonName then
       EmberkeepDB = ns.Store.Ensure(EmberkeepDB)
@@ -574,7 +627,9 @@ local function handle(event, arg1)
     end
     return
   end
-  if event == "UNIT_AURA" or event == "PLAYER_REGEN_ENABLED" then
+  if event == "UNIT_SPELLCAST_SUCCEEDED" then
+    return spellCast(arg3)
+  elseif event == "UNIT_AURA" or event == "PLAYER_REGEN_ENABLED" then
     if event == "PLAYER_REGEN_ENABLED" then
       return aurasChanged and readAuras()
     elseif resting() then
@@ -640,6 +695,7 @@ local function handle(event, arg1)
   observe(event, arg1)
   if event == "PLAYER_ENTERING_WORLD" then
     queueBags(ENTER_DELAY, RETRIES) -- whatever changed behind the loading screen
+    queueCooldowns(RANK_DELAY, 0)
     -- Auras can still be loading just after entering the world.
     if C_Timer and C_Timer.After then
       C_Timer.After(RANK_DELAY, readBagBuff)
@@ -677,8 +733,8 @@ function App.LegacyReminder()
   end
 end
 
-frame:SetScript("OnEvent", function(_, event, arg1)
-  local ok, err = pcall(handle, event, arg1)
+frame:SetScript("OnEvent", function(_, event, arg1, _, arg3)
+  local ok, err = pcall(handle, event, arg1, arg3)
   if not ok then
     App.NoteError(ns.Feedback.ShortError(event .. ": " .. tostring(err)))
     -- Hand it on, so BugSack and the game's own error popup still see it.
