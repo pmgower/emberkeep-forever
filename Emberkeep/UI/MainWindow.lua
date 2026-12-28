@@ -243,6 +243,10 @@ local focuses = {
     onPick = function()
       ns.LegacyView.ShowAlts()
     end,
+    -- Under the sections, while one alt's perks show: the alts to switch to.
+    side = function()
+      return ns.LegacyView.Side()
+    end,
     build = function(db)
       local waiting = 0
       for _, c in pairs(db.characters) do

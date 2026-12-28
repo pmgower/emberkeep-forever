@@ -575,16 +575,6 @@ local function drawAlt(c, width)
   end
 end
 
--- Steps to the alt before or after the one shown.
-local function step(by)
-  local all = characters()
-  for i, c in ipairs(all) do
-    if c.key == shownKey then
-      return go("alt", all[(i - 1 + by) % #all + 1].key)
-    end
-  end
-end
-
 -- Building --------------------------------------------------------------------
 
 local function buildHead()
@@ -618,16 +608,8 @@ local function buildHead()
     go("alts")
   end)
   head.back:SetPoint("TOPLEFT", 0, -2)
-  head.next = button(head, function()
-    step(1)
-  end)
-  head.next:SetPoint("TOPRIGHT", 0, -2)
-  head.prev = button(head, function()
-    step(-1)
-  end)
-  head.prev:SetPoint("RIGHT", head.next, "LEFT", -4, 0)
   head.left = text(head, "GameFontNormalSmall", "RIGHT")
-  head.left:SetPoint("RIGHT", head.prev, "LEFT", -10, 0)
+  head.left:SetPoint("TOPRIGHT", -4, -6)
 end
 
 local function buildList()
@@ -753,7 +735,7 @@ local function drawHead(c)
   for _, b in ipairs({ head.byAlt, head.byPerk, head.sub }) do
     b:SetShown(not one)
   end
-  for _, b in ipairs({ head.back, head.prev, head.next, head.left }) do
+  for _, b in ipairs({ head.back, head.left }) do
     b:SetShown(one)
   end
   head.all:SetShown(mode == "perks")
@@ -761,8 +743,6 @@ local function drawHead(c)
   head.title:ClearAllPoints()
   if one then
     setButton(head.back, "< All alts")
-    setButton(head.prev, "<")
-    setButton(head.next, ">")
     head.title:SetPoint("LEFT", head.back, "RIGHT", 10, 0)
     head.title:SetPoint("RIGHT", head.left, "LEFT", -8, 0) -- a long name gives way to the points
     local level = DIM .. "  " .. tostring(c.level or "?") .. " " .. (c.class or "") .. "|r"
@@ -786,13 +766,18 @@ local function drawHead(c)
   head.sub:SetText(mode == "perks" and "earned by your account" or rest)
 end
 
+-- Falls back to every alt when the one shown was removed.
+local function settle()
+  if mode == "alt" and not ns.db.characters[shownKey or ""] then
+    mode = "alts"
+  end
+end
+
 function LegacyView.Refresh()
   if not (view and view:IsShown()) then
     return
   end
-  if mode == "alt" and not ns.db.characters[shownKey or ""] then
-    mode = "alts" -- removed meanwhile
-  end
+  settle()
   local c = mode == "alt" and ns.db.characters[shownKey] or nil
   local width = num(view:GetWidth(), 680)
   local e, a = ns.Window.Current().edge, accent()
@@ -850,6 +835,34 @@ function LegacyView.Footer()
     return "Hover a perk to see what it does"
   end
   return "Click an alt to see their perks"
+end
+
+-- While one alt's perks show: every alt, for the list on the left, with their
+-- points to spend in gold.
+function LegacyView.Side()
+  settle()
+  if mode ~= "alt" then
+    return {}
+  end
+  local entries = { { head = "Alts" } }
+  for _, c in ipairs(characters()) do
+    local left = ns.Legacy.Left(ns.db, c)
+    entries[#entries + 1] = {
+      key = c.key,
+      text = colored(c),
+      note = tostring(c.level or "?"),
+      badge = left and left > 0 and tostring(left) or nil,
+      badgeRgb = GOLD_RGB,
+      selected = c.key == shownKey,
+      onClick = function(self, mouse)
+        if mouse == "RightButton" then
+          return ns.MainWindow.RowMenu(self)
+        end
+        go("alt", c.key)
+      end,
+    }
+  end
+  return entries
 end
 
 -- Back to every alt, for the next time it's drawn.

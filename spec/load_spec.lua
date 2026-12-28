@@ -3134,7 +3134,7 @@ describe("the addon in a stand-in client", function()
       assert.truthy(more:find("3 more points", 1, true), more)
     end)
 
-    it("opens an alt's perks on a click, steps between alts and goes back", function()
+    it("opens an alt's perks on a click, switches alts from the list on the left and goes back", function()
       local me = row("key", "Brakka-Nightfall")
       me._scripts.OnClick(me, "LeftButton")
       assert.are.same({ "alt", "Brakka-Nightfall" }, { ns.LegacyView.Mode() })
@@ -3143,12 +3143,19 @@ describe("the addon in a stand-in client", function()
       talented._scripts.OnEnter(talented)
       assert.are.equal("Brakka can take this now", ns.LegacyView.parts.strip.status._text)
       local head = ns.LegacyView.parts.head
-      head.next._scripts.OnClick(head.next)
+      local quill
+      for _, entry in ipairs(ns.LegacyView.Side()) do
+        quill = entry.key == "Quill-Nightfall" and entry or quill
+      end
+      assert.are.equal("1", quill.badge)
+      assert.is_false(quill.selected)
+      quill.onClick({ key = quill.key }, "LeftButton")
       assert.are.same({ "alt", "Quill-Nightfall" }, { ns.LegacyView.Mode() })
       assert.is_true(ns.LegacyView.parts.detail.unread._shown)
       assert.is_false(ns.LegacyView.parts.strip._shown)
       head.back._scripts.OnClick(head.back)
       assert.are.equal("alts", (ns.LegacyView.Mode()))
+      assert.are.same({}, ns.LegacyView.Side())
     end)
 
     it("shows who has which perk, with the ones nobody has on request", function()
