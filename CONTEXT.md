@@ -14,7 +14,7 @@
 | Bag buff | The Cozy Sleeping Bag's XP buff: +1% XP per stack, up to 3, for 2 hours. Saved with its time left; not the Legacy perk of the same name. |
 | Play-next ranking | Characters below max level: capped first (longest capped first), then by rested XP as a share of the cap. |
 | Focus | One way of reading or ranking the roster, shown as a view. Play next is the first; later ones (cooldowns, lockouts, gold) plug in without changing the roster. |
-| Area | A top tab of the window: Roster, Character, Professions, Search. Roster lists its focuses down the left; Character lists the alts. |
+| Area | A top tab of the window: Roster, Character, Professions, Search. Roster and Professions list their focuses down the left (Professions: Skills and Cooldowns); Character lists the alts. |
 | Paper doll | The Character tab's gear view: slots in two columns around the alt's model (or alt card) and weapons beneath, as on the game's character sheet. |
 | Alt card | What stands in for an alt's model when you aren't logged in on them: face, level, last seen, professions, level and rested bars, over their zone's map. |
 | Attention | What's waiting for an alt, shown beside their name: a mail icon (green: mail to collect, orange: expires within a week, red: within 3 days) and Legacy points to spend in gold. |

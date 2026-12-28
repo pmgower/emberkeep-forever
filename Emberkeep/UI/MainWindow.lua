@@ -38,8 +38,9 @@ local AREAS = {
   { key = "search", title = "Search", icon = MEDIA .. "tab-search" },
   { key = "party", title = "Party", icon = MEDIA .. "tab-party" },
 }
--- Areas a module added whose sections list down the left, like the Roster's.
-local sectioned = {}
+-- Areas besides the Roster whose sections list down the left: the
+-- Professions tab, and any a module added.
+local sectioned = { professions = true }
 
 local function titleOf(area)
   for _, a in ipairs(AREAS) do
@@ -51,7 +52,7 @@ local function titleOf(area)
 end
 
 -- The views a focus can draw in place of the table, hidden when another is active.
-local VIEWS = { "CharacterView", "PartyView", "LegacyView" }
+local VIEWS = { "CharacterView", "PartyView", "LegacyView", "CooldownsView" }
 -- A bar column keeps BAR_TEXT px for its "149.9%" text; the rest is bar, up to BAR_MAX.
 local BAR_TEXT, BAR_MAX = 60, 220
 local GOLD, SILVER, COPPER, DIM = "|cffffd100", "|cffc7c7cf", "|cffeda55f", "|cff8f98a5"
@@ -263,7 +264,7 @@ local focuses = {
   },
   {
     key = "professions",
-    title = "Professions",
+    title = "Skills",
     area = "professions",
     footer = "Click a skill to see its recipes, or a title to sort",
     columns = {}, -- set by build: a column per profession
@@ -335,6 +336,24 @@ PROFESSIONS.tooltip = function(c)
   end
   GameTooltip:AddLine("As of " .. ns.Format.Ago(saved.at, ns.Game.Now()), 0.56, 0.6, 0.65)
 end
+
+-- The Professions tab's other section: who can transmute or make Mooncloth.
+focuses[#focuses + 1] = {
+  key = "cooldowns",
+  title = "Cooldowns",
+  area = "professions",
+  view = "CooldownsView",
+  columns = {},
+  build = function(db, now)
+    return {}, ns.Cooldowns.ReadyCount(db.characters, now) .. " ready"
+  end,
+  -- The section list counts the ready ones.
+  badge = function(db)
+    local ready = ns.Cooldowns.ReadyCount(db.characters, ns.Game.Now())
+    return ready > 0 and tostring(ready) or nil
+  end,
+  badgeRgb = { 0.55, 0.8, 0.61 },
+}
 
 -- The Search tab: an item on any alt, from the box beside the tabs. Each
 -- item gets a row, then a row for each alt that has it. Nothing is printed
@@ -1159,6 +1178,7 @@ local function sectionSide(area, title)
     entries[#entries + 1] = {
       text = focus.title,
       badge = focus.badge and focus.badge(ns.db) or nil,
+      badgeRgb = focus.badgeRgb,
       selected = focus == active,
       onClick = function()
         if focus.onPick then
