@@ -1,14 +1,9 @@
 ## 0.8.3
 
-- EK Health now uses your healthstone. It was meant to all along, but Emberkeep didn't recognize the stone in your bags. In combat the first press uses the healthstone and the next one your best healing potion. If the stone is still on cooldown when a fight starts, the potion goes first and the stone second
-- Warlocks: a healthstone you conjure in the middle of a fight now works from EK Health too, on the press after the potion. Emberkeep needs to have seen a healthstone in your bags once
-- `/emberkeep debug` lists your healthstones and healing potions, and what EK Health will use
-- Roster tab: the Legacy list is now a full view. See where each alt's Legacy points went by tree, click an alt for all their perks and what they can take next (switch alts from the list on the left), or switch to By perk to see who has what. A track along the bottom shows how far your account is from its next Legacy reward
-- Log in once on each alt so Emberkeep can read their perks
-- Recipes now open inside the Emberkeep window instead of a separate one, as a new section on the Professions tab. Click a recipe for its reagents, how many the alt can make from their bags and bank, and which other alts know it. Switch alts from the list on the left. Open each profession once more on each alt to save them
-- Professions tab: a new Cooldowns list shows every alt's transmute, Mooncloth and Salt Shaker timers: who is ready now, who is next and when, and how many they can make. They count down while you're on another character
-- A clock marks a skill with a cooldown on the Professions tab and the alt card: green when ready, purple while it counts down. Hover it for the time. The Recipes section shows the timers too
-- A chat line at login names the alts with a cooldown ready, and another says when one comes ready while you play. Turn both off with "Say when a profession cooldown is ready" in the options
+- Legacy view (Roster tab): see where every alt's Legacy points went, what each alt can take next, who has which perk, and how close your account is to its next reward. Log in once on each alt to fill it in
+- Profession cooldowns: a new list on the Professions tab shows when each alt's transmutes, Mooncloth and Salt Shaker are ready. A chat line tells you too (you can turn it off in the options)
+- Recipes now open inside the Emberkeep window, with reagents, how many the alt can make, and which other alts know each one. Open each profession once more on each alt to fill it in
+- EK Health now uses your healthstone first, then your best healing potion. Before, it didn't recognize the stone. If the stone is on cooldown, or a warlock conjures one mid-fight, it comes after the potion
 
 ## 0.8.2
 
