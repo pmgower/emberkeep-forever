@@ -511,6 +511,18 @@ function Items.Cooldown(id)
   return plain(start) or 0, plain(duration) or 0
 end
 
+-- How long an item's cooldown has left and how long it runs in all, in
+-- seconds, or nil when it's ready. 2 seconds or less is only the pause every
+-- item shares after a cast.
+function Items.CooldownLeft(id)
+  local ok, start, duration = pcall(Items.Cooldown, id)
+  if not (ok and type(start) == "number" and type(duration) == "number") or start <= 0 or duration <= 2 then
+    return nil
+  end
+  local left = ns.Cooldowns.Unwrap(start + duration - GetTime())
+  return left > 0 and left or nil, duration
+end
+
 function Items.Name(id)
   return plain((C_Item.GetItemInfo(id)))
 end

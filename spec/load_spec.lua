@@ -1639,6 +1639,30 @@ describe("the addon in a stand-in client", function()
     assert.truthy(lines:find("Can make 4 from the bags, 7 with the bank", 1, true), lines)
   end)
 
+  it("saves what a transmute locks, from the cast and the game's time left", function()
+    wow.fire("PLAYER_ENTERING_WORLD", true, false)
+    state.trade = {
+      name = "Alchemy",
+      line = 171,
+      recipes = {
+        { id = 17187, name = "Transmute: Arcanite", learned = true },
+        { id = 17561, name = "Transmute: Earth to Water", learned = true },
+      },
+    }
+    wow.fire("TRADE_SKILL_SHOW")
+    local c = EmberkeepDB.characters["Brakka-Nightfall"]
+    assert.is_nil(c.cooldowns, "nothing running yet")
+    wow.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", 133) -- not a recipe
+    state.cooldowns = { [17187] = 169200, [17561] = 169200 }
+    wow.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-2", 17187)
+    assert.are.equal(1000 + 169200, c.cooldowns.transmute.readyAt)
+    assert.are.equal(17187, c.cooldowns.transmute.made)
+    -- With the window closed the game may say nothing; what's saved stays.
+    state.cooldowns, state.trade = nil, nil
+    wow.fire("PLAYER_ENTERING_WORLD", false, true)
+    assert.are.equal(1000 + 169200, c.cooldowns.transmute.readyAt)
+  end)
+
   it("on the Professions tab, lights and opens only the skill under the mouse", function()
     local chars = EmberkeepDB.characters
     local skills = function(alch)

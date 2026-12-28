@@ -496,6 +496,32 @@ function Game.Recipe(id)
   return { line = plain(info.professionID), name = name, recipes = { r } }
 end
 
+-- How long each recipe's cooldown has left: fills in `left` (seconds) and
+-- `isDay` on the ones that have one, and returns the list. GetRecipeCooldown is
+-- undocumented, but Forever's own profession window asks it.
+function Game.RecipeCooldowns(recipes)
+  local get = C_TradeSkillUI and C_TradeSkillUI.GetRecipeCooldown
+  for _, r in ipairs(get and recipes or {}) do
+    local ok, left, isDay = pcall(get, r.id)
+    left = ok and plain(left)
+    if type(left) == "number" then
+      r.left, r.isDay = ns.Cooldowns.Unwrap(left), plain(isDay) == true
+    end
+  end
+  return recipes
+end
+
+-- A spell id from an event, or nil when the game hides it.
+function Game.SpellId(id)
+  id = plain(id)
+  return type(id) == "number" and id or nil
+end
+
+-- The player's local time, for Core.
+function Game.Date(format, at)
+  return date(format, at)
+end
+
 -- What the Rested views need to know about this moment.
 function Game.RestContext(db, now)
   return {

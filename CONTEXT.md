@@ -21,6 +21,8 @@
 | Snapshot | The items in one location (Equipped, Bags, Bank, Mail) and when they were observed. |
 | Outleveled | An equipped item more than 8 item levels below its wearer's level (from level 10). |
 | Profession skills | Each profession a character has, with its skill and current limit, and when they were read. |
+| Profession cooldown | A recipe or tool that locks for hours or days once used: the transmutes (one timer shared by all but Iron to Gold and Mithril to Truesilver), Mooncloth, the Salt Shaker. Saved per character as the clock time it's ready, so it counts down while they're logged out. One under 2 hours is short, and shows only in the recipes window. |
+| Can make | How many times a recipe can be made from what a character carries, and with their bank, by its scarcest reagent. |
 | Mail to collect | Mail with items or gold in a character's mailbox when they last opened it, plus what you have mailed them since. It expires. |
 | Stale | A snapshot that can only be refreshed at the bank or mailbox, shown "as of" its time. |
 | XP buffs | Buffs that add XP while levelling: Well Fed (any cooked food, +5% XP from kills) and the bag buff. |
