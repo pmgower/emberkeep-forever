@@ -15,6 +15,32 @@ function Recipes.HasRecipes(key)
   return not NO_RECIPES[key]
 end
 
+local function copyReagents(list)
+  if type(list) ~= "table" or #list == 0 then
+    return nil
+  end
+  local out = {}
+  for i, g in ipairs(list) do
+    out[i] = { item = g.item, count = g.count }
+  end
+  return out
+end
+
+local function sameReagents(a, b)
+  if a == nil or b == nil then
+    return a == b
+  end
+  if #a ~= #b then
+    return false
+  end
+  for i, g in ipairs(a) do
+    if g.item ~= b[i].item or g.count ~= b[i].count then
+      return false
+    end
+  end
+  return true
+end
+
 local function copy(r)
   return {
     name = r.name,
@@ -23,6 +49,7 @@ local function copy(r)
     order = r.order,
     difficulty = r.difficulty,
     item = r.item,
+    reagents = copyReagents(r.reagents),
   }
 end
 
@@ -33,10 +60,12 @@ local function same(a, b)
     and a.order == b.order
     and a.difficulty == b.difficulty
     and a.item == b.item
+    and sameReagents(a.reagents, b.reagents)
 end
 
 -- reading: { line, name, recipes = { { id, name, icon, category, order,
--- difficulty, item = the item it makes or nil } } }, the learned recipes of the open profession window.
+-- difficulty, item = the item it makes or nil,
+-- reagents = { { item, count } } or nil } } }, the learned recipes of the open profession window.
 -- Professions: ns.Professions, for the key. An empty reading is ignored: the
 -- list may not be loaded yet, and it would look like recipes were forgotten.
 -- Returns true if it changed anything.
@@ -94,7 +123,8 @@ end
 
 -- What the recipe window shows for one character's profession:
 -- { state = "none" (no recipe list), "unread" or "list", at, total, shown,
---   categories = { { name, recipes = { { id, name, icon, difficulty } } } } }.
+--   categories = { { name, recipes = { { id, name, icon, difficulty, reagents,
+--   fromBags, withBank } } } } }, the last two as Recipes.Craftable gives them.
 -- Categories in the game's order, recipes by name. search (any case) keeps
 -- only recipes with it in their name.
 function Recipes.View(c, key, search)
@@ -106,6 +136,7 @@ function Recipes.View(c, key, search)
     return { state = "unread", categories = {}, total = 0, shown = 0 }
   end
   local find = search and search:lower() or ""
+  local have = Recipes.Have(c)
   local byName, categories, shown = {}, {}, 0
   for id, r in pairs(saved.list) do
     if find == "" or r.name:lower():find(find, 1, true) then
@@ -116,7 +147,10 @@ function Recipes.View(c, key, search)
         byName[name] = cat
         categories[#categories + 1] = cat
       end
-      cat.recipes[#cat.recipes + 1] = { id = id, name = r.name, icon = r.icon, difficulty = r.difficulty }
+      local entry =
+        { id = id, name = r.name, icon = r.icon, difficulty = r.difficulty, reagents = r.reagents }
+      entry.fromBags, entry.withBank = Recipes.Craftable(r, have)
+      cat.recipes[#cat.recipes + 1] = entry
       shown = shown + 1
     end
   end
@@ -132,6 +166,41 @@ function Recipes.View(c, key, search)
     end)
   end
   return { state = "list", at = saved.at, total = count(saved.list), shown = shown, categories = categories }
+end
+
+local function itemId(link)
+  return tonumber(tostring(link or ""):match("item:(%d+)"))
+end
+
+-- What a character had when their bags and bank were last read, by item id:
+-- { bags = { [id] = count }, bank = { [id] = count } }.
+function Recipes.Have(c)
+  local have = { bags = {}, bank = {} }
+  for place, counts in pairs(have) do
+    for _, item in ipairs(c[place] and c[place].items or {}) do
+      local id = itemId(item.link)
+      if id then
+        counts[id] = (counts[id] or 0) + (item.count or 1)
+      end
+    end
+  end
+  return have
+end
+
+-- How many times a recipe can be made from what a character has: from the
+-- bags alone, and with the bank too. nil when its reagents aren't saved.
+function Recipes.Craftable(r, have)
+  if not (r.reagents and #r.reagents > 0) then
+    return nil
+  end
+  local fromBags, withBank = math.huge, math.huge
+  for _, g in ipairs(r.reagents) do
+    local bags = have.bags[g.item] or 0
+    local bank = have.bank[g.item] or 0
+    fromBags = math.min(fromBags, math.floor(bags / g.count))
+    withBank = math.min(withBank, math.floor((bags + bank) / g.count))
+  end
+  return fromBags, withBank
 end
 
 -- Who can make each item, from every character's saved recipes:

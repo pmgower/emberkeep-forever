@@ -8,7 +8,7 @@ local RecipesWindow = {}
 ns.RecipesWindow = RecipesWindow
 
 local ROW_H, SEARCH_H = 18, 24
-local DIM, GOLD = "|cff8f98a5", "|cffffd100"
+local DIM, GOLD, GREEN = "|cff8f98a5", "|cffffd100", "|cff40c040"
 -- The game's skill-up colours: orange, yellow, green, grey.
 local DIFFICULTY = {
   [0] = { 1, 0.5, 0.25 },
@@ -21,6 +21,7 @@ local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 local win, searchBox, message
 local rows = {}
 local shownKey, shownProfession
+local have -- what the shown character has, by item id (Recipes.Have)
 local search = ""
 local folded = {} -- category names folded away, this session
 
@@ -43,7 +44,53 @@ local function recipeTooltip(self)
   if not ok then
     GameTooltip:AddLine(self.recipe.name)
   end
+  RecipesWindow.AddReagents(GameTooltip, self.recipe)
   GameTooltip:Show()
+end
+
+-- Under the recipe's own tooltip: each reagent with how many the character
+-- has of what it needs, then how many they can make.
+function RecipesWindow.AddReagents(tooltip, r)
+  if not (r.reagents and have) then
+    return
+  end
+  tooltip:AddLine(" ")
+  tooltip:AddLine("Reagents, in bags and bank")
+  for _, g in ipairs(r.reagents) do
+    local got = (have.bags[g.item] or 0) + (have.bank[g.item] or 0)
+    local name = ns.Items.Name(g.item) or ("Item " .. g.item)
+    local enough = got >= g.count
+    local count = got .. "/" .. g.count
+    tooltip:AddDoubleLine(
+      name,
+      count,
+      1,
+      1,
+      1,
+      enough and 0.25 or 1,
+      enough and 0.75 or 0.35,
+      enough and 0.25 or 0.35
+    )
+  end
+  if (r.withBank or 0) > 0 then
+    local text = "Can make " .. r.fromBags .. " from the bags"
+    if r.withBank > r.fromBags then
+      text = text .. ", " .. r.withBank .. " with the bank"
+    end
+    tooltip:AddLine(text, 0.25, 0.75, 0.25)
+  end
+end
+
+-- The count at the end of a recipe's row: how many it can make, or nothing.
+function RecipesWindow.CountText(r)
+  if (r.withBank or 0) <= 0 then
+    return ""
+  end
+  local text = r.fromBags > 0 and (GREEN .. r.fromBags .. "|r") or (DIM .. "0|r")
+  if r.withBank > r.fromBags then
+    text = text .. DIM .. " +" .. (r.withBank - r.fromBags) .. " bank|r"
+  end
+  return text
 end
 
 local function hideTooltip()
@@ -64,6 +111,9 @@ local function row(i)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetSize(14, 14)
     b.icon:SetPoint("LEFT", 26, 0)
+    b.count = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.count:SetPoint("RIGHT", -6, 0)
+    b.count:SetJustifyH("RIGHT")
     b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     b.label:SetJustifyH("LEFT")
     b.label:SetWordWrap(false)
@@ -176,6 +226,7 @@ function RecipesWindow.Refresh()
     title = title .. "  " .. DIM .. ns.Professions.Text(skill) .. "|r"
   end
   win.titleText:SetText(title)
+  have = ns.Recipes.Have(c)
   local view = ns.Recipes.View(c, shownProfession, search)
   win:SetRightText(view.at and ("read " .. ns.Format.Ago(view.at, ns.Game.Now())) or "")
   for _, b in pairs(rows) do
@@ -204,6 +255,7 @@ function RecipesWindow.Refresh()
       b.category, b.recipe = line.category, false
       b.dot:Hide()
       b.icon:Hide()
+      b.count:SetText("")
       b.label:SetPoint("LEFT", 4, 0)
       b.label:SetText(
         GOLD .. (line.closed and "+ " or "- ") .. line.category .. "|r " .. DIM .. line.count .. "|r"
@@ -220,8 +272,10 @@ function RecipesWindow.Refresh()
       b.icon:Show()
       b.label:SetPoint("LEFT", 46, 0)
       b.label:SetText(r.name)
+      b.count:SetText(RecipesWindow.CountText(r))
     end
-    b.label:SetPoint("RIGHT", -4, 0)
+    local countWidth = b.count:GetStringWidth() or 0
+    b.label:SetPoint("RIGHT", -(countWidth > 0 and countWidth + 12 or 4), 0)
     b:Show()
     y = y + ROW_H
   end

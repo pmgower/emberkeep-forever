@@ -185,3 +185,42 @@ describe("who can make an item", function()
     assert.are.equal("alchemy", seen.profession)
   end)
 end)
+
+describe("Recipes and what a character carries", function()
+  local function item(id, count)
+    return { link = "|Hitem:" .. id .. "::::|h[Item]|h", count = count }
+  end
+  local function arcanite()
+    local r = recipe(17187, "Transmute: Arcanite", "Transmutes", 1)
+    r.reagents = { { item = 12359, count = 1 }, { item = 12363, count = 2 } }
+    return r
+  end
+
+  it("saves a recipe's reagents, and says so when only they changed", function()
+    local c = {}
+    Recipes.Observe(c, reading({ recipe(17187, "Transmute: Arcanite", "Transmutes", 1) }), 1, Professions)
+    assert.is_true(Recipes.Observe(c, reading({ arcanite() }), 2, Professions))
+    assert.are.same({ item = 12363, count = 2 }, c.recipes.Alchemy.list[17187].reagents[2])
+    assert.is_false(Recipes.Observe(c, reading({ arcanite() }), 3, Professions))
+  end)
+
+  it("counts what can be made from the bags, and with the bank, by the scarcest reagent", function()
+    local c = {
+      bags = { items = { item(12359, 5), item(12359, 4), item(12363, 3) } },
+      bank = { items = { item(12363, 4) } },
+    }
+    local fromBags, withBank = Recipes.Craftable(arcanite(), Recipes.Have(c))
+    assert.are.equal(1, fromBags)
+    assert.are.equal(3, withBank)
+    assert.is_nil((Recipes.Craftable({}, Recipes.Have(c))), "unknown until its reagents are saved")
+    Recipes.Observe(c, reading({ arcanite() }), 1, Professions)
+    local shown = Recipes.View(c, "Alchemy").categories[1].recipes[1]
+    assert.are.equal(1, shown.fromBags)
+    assert.are.equal(3, shown.withBank)
+  end)
+
+  it("reads a character whose bags were never saved as having nothing", function()
+    local fromBags, withBank = Recipes.Craftable(arcanite(), Recipes.Have({}))
+    assert.are.same({ 0, 0 }, { fromBags, withBank })
+  end)
+end)
