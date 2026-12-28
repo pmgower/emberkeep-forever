@@ -121,7 +121,31 @@ local function count(list)
   return n
 end
 
--- What the recipe window shows for one character's profession:
+-- A character's professions that have recipes, in the Professions tab's column
+-- order: { { key, skill = { name, skill, max } } }.
+function Recipes.ProfessionsOf(c, Professions)
+  local skills, out = c.professions and c.professions.skills or {}, {}
+  for _, column in ipairs(Professions.Columns({ c })) do
+    if skills[column.key] and Recipes.HasRecipes(column.key) then
+      out[#out + 1] = { key = column.key, skill = skills[column.key] }
+    end
+  end
+  return out
+end
+
+-- The other characters who know a recipe, highest level first, as keys.
+function Recipes.AlsoKnownBy(store, keys, id, profession, except)
+  local out = {}
+  for _, key in ipairs(keys) do
+    local saved = store[key].recipes and store[key].recipes[profession]
+    if key ~= except and saved and saved.list[id] then
+      out[#out + 1] = key
+    end
+  end
+  return out
+end
+
+-- What the recipes page shows for one character's profession:
 -- { state = "none" (no recipe list), "unread" or "list", at, total, shown,
 --   categories = { { name, recipes = { { id, name, icon, difficulty, reagents,
 --   fromBags, withBank } } } } }, the last two as Recipes.Craftable gives them.
@@ -147,8 +171,14 @@ function Recipes.View(c, key, search)
         byName[name] = cat
         categories[#categories + 1] = cat
       end
-      local entry =
-        { id = id, name = r.name, icon = r.icon, difficulty = r.difficulty, reagents = r.reagents }
+      local entry = {
+        id = id,
+        name = r.name,
+        icon = r.icon,
+        difficulty = r.difficulty,
+        reagents = r.reagents,
+        item = r.item,
+      }
       entry.fromBags, entry.withBank = Recipes.Craftable(r, have)
       cat.recipes[#cat.recipes + 1] = entry
       shown = shown + 1

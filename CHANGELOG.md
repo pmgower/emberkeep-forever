@@ -5,9 +5,9 @@
 - `/emberkeep debug` lists your healthstones and healing potions, and what EK Health will use
 - Roster tab: the Legacy list is now a full view. See where each alt's Legacy points went by tree, click an alt for all their perks and what they can take next, or switch to By perk to see who has what. A track along the bottom shows how far your account is from its next Legacy reward
 - Log in once on each alt so Emberkeep can read their perks
-- Recipes window: see how many of each recipe an alt can make from their bags, and with their bank. Hover a recipe for its reagents. Open each profession once more on each alt to save them
+- Recipes now open inside the Emberkeep window instead of a separate one, as a new section on the Professions tab. Click a recipe for its reagents, how many the alt can make from their bags and bank, and which other alts know it. Switch alts from the list on the left. Open each profession once more on each alt to save them
 - Professions tab: a new Cooldowns list shows every alt's transmute, Mooncloth and Salt Shaker timers: who is ready now, who is next and when, and how many they can make. They count down while you're on another character
-- A clock marks a skill with a cooldown on the Professions tab and the alt card: green when ready, purple while it counts down. Hover it for the time. The recipes window shows the timers too
+- A clock marks a skill with a cooldown on the Professions tab and the alt card: green when ready, purple while it counts down. Hover it for the time. The Recipes section shows the timers too
 - A chat line at login names the alts with a cooldown ready, and another says when one comes ready while you play. Turn both off with "Say when a profession cooldown is ready" in the options
 
 ## 0.8.2

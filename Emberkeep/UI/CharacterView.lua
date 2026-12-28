@@ -394,7 +394,7 @@ local function buildCard(stageW)
     r.hit:SetScript("OnLeave", hideTooltip)
     r.hit:SetScript("OnClick", function(self)
       if self.prof and ns.Recipes.HasRecipes(self.prof.title) then
-        ns.RecipesWindow.Show(CharacterView.Key(), self.prof.title)
+        ns.MainWindow.ShowRecipes(CharacterView.Key(), self.prof.title)
       end
     end)
     r.slotW = slotW

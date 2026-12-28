@@ -2,6 +2,17 @@
 -- saves the character on login, and the window and commands run without errors.
 local wow = dofile("spec/support/wow.lua")
 
+-- What the recipes page's details panel shows, as one string.
+local function recipeDetails(ns)
+  local words = {}
+  for _, line in ipairs(ns.RecipesView.parts.lines) do
+    if line._shown then
+      words[#words + 1] = (line.left._text or "") .. " " .. (line.right._text or "")
+    end
+  end
+  return table.concat(words, "\n")
+end
+
 describe("the addon in a stand-in client", function()
   local state, ns
 
@@ -1531,7 +1542,7 @@ describe("the addon in a stand-in client", function()
     assert.are.equal(2, drawn, "Brakka's row and the All characters total")
   end)
 
-  it("saves the recipes when a profession window opens, and shows them in the recipe window", function()
+  it("saves the recipes when a profession window opens, and shows them on the recipes page", function()
     wow.fire("PLAYER_ENTERING_WORLD", true, false)
     state.trade = {
       name = "Alchemy",
@@ -1564,7 +1575,7 @@ describe("the addon in a stand-in client", function()
     state.trade = nil
     wow.fire("TRADE_SKILL_LIST_UPDATE")
     assert.is_not_nil(c.recipes.Alchemy.list[1])
-    assert.is_true(ns.RecipesWindow.Show("Brakka-Nightfall", "Alchemy"))
+    ns.MainWindow.ShowRecipes("Brakka-Nightfall", "Alchemy")
     local drawn = {}
     for _, f in ipairs(wow.frames) do
       if f._shown and type(f._text) == "string" then
@@ -1572,8 +1583,10 @@ describe("the addon in a stand-in client", function()
       end
     end
     assert.truthy(table.concat(drawn, "\n"):find("Minor Healing Potion", 1, true))
-    assert.is_false(ns.RecipesWindow.Show("Brakka-Nightfall", "Alchemy"), "a second click closes it")
-    assert.is_true(ns.RecipesWindow.Show("Brakka-Nightfall", "Tailoring"), "one never read says so")
+    ns.MainWindow.ShowRecipes("Brakka-Nightfall", "Tailoring")
+    local message = ns.RecipesView.parts.view.message
+    assert.is_true(message._shown)
+    assert.truthy(message._text:find("Recipes not read yet", 1, true), "one never read says so")
     -- The Professions tab marks a skill whose recipes are saved with a book.
     c.professions = {
       at = 1000,
@@ -1582,8 +1595,7 @@ describe("the addon in a stand-in client", function()
         Cooking = { name = "Cooking", skill = 10, max = 75 },
       },
     }
-    EmberkeepDB.settings.focus = "professions"
-    SlashCmdList.EMBERKEEP("")
+    ns.MainWindow.ShowFocus("professions")
     local alchemy, cooking
     for _, f in ipairs(wow.frames) do
       local text = rawget(f, "_text")
@@ -1633,16 +1645,15 @@ describe("the addon in a stand-in client", function()
     assert.are.same({ { item = 2447, count = 1 } }, c.recipes.Alchemy.list[1].reagents)
     c.bags = { items = { { link = "|Hitem:2447::|h[Peacebloom]|h", count = 4 } } }
     c.bank = { items = { { link = "|Hitem:2447::|h[Peacebloom]|h", count = 3 } } }
-    ns.RecipesWindow.Show("Brakka-Nightfall", "Alchemy")
+    ns.MainWindow.ShowRecipes("Brakka-Nightfall", "Alchemy")
     local row
     for _, f in ipairs(wow.frames) do
-      if rawget(f, "recipe") and f._shown then
+      if rawget(f, "recipe") and rawget(f, "count") and f._shown then
         row = f
       end
     end
     assert.are.equal("|cff40c0404|r|cff8f98a5 +3 bank|r", row.count._text)
-    row._scripts.OnEnter(row)
-    local lines = table.concat(GameTooltip._lines, "\n")
+    local lines = recipeDetails(ns)
     assert.truthy(lines:find("7/1", 1, true), lines)
     assert.truthy(lines:find("Can make 4 from the bags, 7 with the bank", 1, true), lines)
   end)
@@ -1796,20 +1807,24 @@ describe("the addon in a stand-in client", function()
     assert.truthy(lines:find("Click to see the recipes", 1, true), lines)
     assert.falsy(lines:find("open their character", 1, true), lines)
     mine._scripts.OnClick(mine, "LeftButton")
-    local key, shown = ns.RecipesWindow.Shown()
-    assert.are.equal(mine.key, key)
+    assert.is_true(ns.MainWindow.IsShowing("recipes"))
+    local key, shown = ns.RecipesView.Shown()
+    assert.are.equal("Brakka-Nightfall", key)
     assert.are.equal("Alchemy", shown)
 
     -- Over Herbalism: no cell light, and a click opens the character instead.
-    ns.RecipesWindow.Show(key, shown) -- close it again
+    ns.MainWindow.GoBack()
+    assert.is_true(ns.MainWindow.IsShowing("professions"))
     over(herbCol)
+    mine._scripts.OnLeave(mine) -- the row hid under the mouse, and came back
+    mine._scripts.OnEnter(mine)
     mine._scripts.OnUpdate(mine)
     assert.is_false(mine.cellLight._shown)
     lines = table.concat(GameTooltip._lines, "\n")
     assert.truthy(lines:find("Click to open their character", 1, true), lines)
     assert.falsy(lines:find("see the recipes", 1, true), lines)
     mine._scripts.OnClick(mine, "LeftButton")
-    assert.is_false(ns.RecipesWindow.IsShown())
+    assert.is_false(ns.MainWindow.IsShowing("recipes"))
     assert.are.equal(mine.key, ns.CharacterView.Key())
 
     -- Leaving the row puts its light out.
@@ -2885,9 +2900,10 @@ describe("the addon in a stand-in client", function()
       quill._scripts.OnEnter(quill)
       assert.truthy(table.concat(GameTooltip._lines or {}, " "):find("see the recipes", 1, true))
       quill._scripts.OnClick(quill, "LeftButton")
-      local key, shown = ns.RecipesWindow.Shown()
-      assert.are.same({ "Quill-Nightfall", "Alchemy" }, { key, shown })
-      ns.RecipesWindow.Show(key, shown)
+      assert.are.same({ "Quill-Nightfall", "Alchemy" }, { ns.RecipesView.Shown() })
+      ns.MainWindow.GoBack()
+      assert.is_true(ns.MainWindow.IsShowing("search"))
+      assert.is_true(drawn("Recipes your alts know"), "the search is still there")
     end)
   end)
 
@@ -3336,7 +3352,7 @@ describe("the addon in a stand-in client", function()
           assert.truthy(#GameTooltip._lines > 2)
         end
         eiskalt._scripts.OnClick(eiskalt, "LeftButton")
-        assert.are.same({ "Eiskalt-Nightfall", "Tailoring" }, { ns.RecipesWindow.Shown() })
+        assert.are.same({ "Eiskalt-Nightfall", "Tailoring" }, { ns.RecipesView.Shown() })
       end)
 
       it("puts a clock after the skill, green when ready and purple while counting", function()
@@ -3373,23 +3389,86 @@ describe("the addon in a stand-in client", function()
           [11479] = { name = "Transmute: Iron to Gold", category = "Transmutes", order = 1 },
         }
         auf.cooldowns = { transmute = { readyAt = 1000 + 111600, total = 169200, profession = "Alchemy" } }
-        ns.RecipesWindow.Show("Auf-Nightfall", "Alchemy")
+        ns.MainWindow.ShowRecipes("Auf-Nightfall", "Alchemy")
         local head, rows = nil, {}
         for _, f in ipairs(wow.frames) do
           if f._shown and rawget(f, "category") == "Transmutes" then
             head = f
-          elseif f._shown and type(rawget(f, "recipe")) == "table" then
+          elseif f._shown and rawget(f, "count") and type(rawget(f, "recipe")) == "table" then
             rows[f.recipe.id] = f
           end
         end
         assert.truthy(head.count._text:find("1d 7h|r|cff8f98a5, shared", 1, true), head.count._text)
         assert.are.equal("", rows[17187].count._text)
         assert.truthy(rows[11479].count._text:find("Ready", 1, true))
-        rows[17187]._scripts.OnEnter(rows[17187])
-        local lines = table.concat(GameTooltip._lines, "\n")
+        rows[17187]._scripts.OnClick(rows[17187])
+        local lines = recipeDetails(ns)
         assert.truthy(lines:find("47 hour cooldown", 1, true), lines)
         assert.truthy(lines:find("Ready in 1d 7h (", 1, true), lines)
         assert.truthy(lines:find("Shared with the other transmutes", 1, true), lines)
+      end)
+
+      it("goes back to the section a recipe was opened from, and lists who else knows it", function()
+        local chars = EmberkeepDB.characters
+        local flask = { name = "Flask of Petrification", category = "Flasks", order = 1 }
+        chars["Auf-Nightfall"].recipes.Alchemy.list = { [17634] = flask }
+        chars["Jango-Nightfall"].recipes = { Alchemy = { at = 1, list = { [17634] = flask } } }
+        ns.MainWindow.ShowFocus("cooldowns")
+        ns.MainWindow.ShowRecipes("Auf-Nightfall", "Alchemy")
+        local parts = ns.RecipesView.parts
+        assert.are.equal("< Cooldowns", parts.head.back.label._text)
+
+        -- The left list switches alts, and keeps the way back and the recipe.
+        local entries, jango = ns.RecipesView.Side(), nil
+        for _, entry in ipairs(entries) do
+          assert.are_not.equal("Eiskalt-Nightfall", entry.key, "a tailor isn't an alchemist")
+          jango = entry.key == "Jango-Nightfall" and entry or jango
+        end
+        assert.truthy(entries[1].head:find("Alts with", 1, true))
+        jango.onClick({ key = jango.key }, "LeftButton")
+        assert.are.same({ "Jango-Nightfall", "Alchemy" }, { ns.RecipesView.Shown() })
+
+        -- So does an alt under "Also known by".
+        local auf
+        for _, line in ipairs(parts.lines) do
+          auf = line._shown and line.line.alt == "Auf-Nightfall" and line or auf
+        end
+        auf._scripts.OnClick(auf)
+        assert.are.same({ "Auf-Nightfall", "Alchemy" }, { ns.RecipesView.Shown() })
+        parts.head.back._scripts.OnClick(parts.head.back)
+        assert.is_true(ns.MainWindow.IsShowing("cooldowns"))
+
+        -- Picked from the sections, there's nothing to go back to.
+        ns.MainWindow.ShowFocus("recipes")
+        assert.is_false(parts.head.back._shown)
+      end)
+
+      it("folds a category, searches, and forgets a removed alt", function()
+        local chars = EmberkeepDB.characters
+        chars["Auf-Nightfall"].recipes.Alchemy.list = {
+          [1] = { name = "Flask of Petrification", category = "Flasks", order = 1 },
+          [2] = { name = "Swiftness Potion", category = "Potions", order = 2 },
+        }
+        ns.MainWindow.ShowRecipes("Auf-Nightfall", "Alchemy")
+        local parts = ns.RecipesView.parts
+        local function listed()
+          local names = {}
+          for _, row in ipairs(parts.rows) do
+            if row._shown then
+              names[#names + 1] = row.category or row.recipe.name
+            end
+          end
+          return names
+        end
+        assert.are.same({ "Flasks", "Flask of Petrification", "Potions", "Swiftness Potion" }, listed())
+        parts.rows[1]._scripts.OnClick(parts.rows[1])
+        assert.are.same({ "Flasks", "Potions", "Swiftness Potion" }, listed())
+        parts.head.search:SetText("petrif")
+        parts.head.search._scripts.OnTextChanged(parts.head.search, true)
+        assert.are.same({ "Flasks", "Flask of Petrification" }, listed(), "a search opens it")
+        chars["Auf-Nightfall"] = nil
+        ns.MainWindow.Render()
+        assert.are_not.equal("Auf-Nightfall", (ns.RecipesView.Shown()))
       end)
 
       it("says how to fill it while no alt has one, and hides on other sections", function()

@@ -224,3 +224,28 @@ describe("Recipes and what a character carries", function()
     assert.are.same({ 0, 0 }, { fromBags, withBank })
   end)
 end)
+
+describe("Recipes across characters", function()
+  it("lists a character's professions that have recipes", function()
+    local c = {
+      professions = {
+        skills = {
+          Alchemy = { name = "Alchemy", skill = 50, max = 75 },
+          Herbalism = { name = "Herbalism", skill = 60, max = 75 },
+        },
+      },
+    }
+    assert.are.same(
+      { { key = "Alchemy", skill = c.professions.skills.Alchemy } },
+      Recipes.ProfessionsOf(c, Professions)
+    )
+    assert.are.same({}, Recipes.ProfessionsOf({}, Professions), "professions never read")
+  end)
+
+  it("names who else knows a recipe, in the order given", function()
+    local store = { a = alchemist(), b = {}, c = alchemist(), d = alchemist() }
+    store.c.recipes.Alchemy.list[1] = nil
+    assert.are.same({ "d", "a" }, Recipes.AlsoKnownBy(store, { "d", "c", "b", "a" }, 1, "Alchemy"))
+    assert.are.same({ "d" }, Recipes.AlsoKnownBy(store, { "d", "c", "b", "a" }, 1, "Alchemy", "a"))
+  end)
+end)

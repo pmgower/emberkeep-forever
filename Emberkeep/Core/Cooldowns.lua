@@ -11,7 +11,7 @@ ns.Cooldowns = Cooldowns
 
 local HOUR = 3600
 -- Shorter ones are ready again before you'd log back in for them, so only the
--- recipes window shows them.
+-- recipes page shows them.
 Cooldowns.SHORT = 2 * HOUR
 -- Readings of the same countdown differ by a second or so; less than this
 -- isn't a change.

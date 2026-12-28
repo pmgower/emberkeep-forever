@@ -142,7 +142,7 @@ local function row(i)
     if button == "RightButton" then
       ns.MainWindow.RowMenu(self)
     elseif self.timer then
-      ns.RecipesWindow.Show(self.timer.character, self.timer.profession)
+      ns.MainWindow.ShowRecipes(self.timer.character, self.timer.profession)
     end
   end)
   b:SetScript("OnEnter", rowTooltip)
